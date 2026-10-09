@@ -47,6 +47,7 @@ const authPlugin: FastifyPluginAsync = async (app) => {
     DIRECTORY: "Join the Directory to use this.",
     CARD: "Join Privilege Pass to use this.",
     MARKETPLACE: "Join the Marketplace to use this.",
+    HUB: "Join BayConnect to use this.", // CLIENT-REVIEW
   };
   app.decorate("requireModule", (module: SiteModule) => {
     const signedIn = app.requireUser();

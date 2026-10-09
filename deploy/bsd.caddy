@@ -51,3 +51,13 @@ marketplace.bsd.wales {
 	encode gzip
 	reverse_proxy bsd-web:3000
 }
+
+# BayConnect hub (Phase 3). Same Next app as bsd.wales, the host decides which site it serves.
+bayconnect.uk {
+	encode gzip
+	reverse_proxy bsd-web:3000
+}
+
+www.bayconnect.uk {
+	redir https://bayconnect.uk{uri} permanent
+}

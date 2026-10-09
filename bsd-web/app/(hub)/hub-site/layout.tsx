@@ -1,0 +1,46 @@
+import type { Metadata, Viewport } from "next";
+import { Inter, Montserrat } from "next/font/google";
+import "../../globals.css";
+import { SITES } from "@/lib/site";
+import BottomNav from "@/components/BottomNav";
+import UtilityBar from "@/components/hub/UtilityBar";
+import MegaMenu from "@/components/hub/MegaMenu";
+import HubFab from "@/components/hub/HubFab";
+import LegalBanner from "@/components/hub/LegalBanner";
+
+const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
+const montserrat = Montserrat({ subsets: ["latin"], display: "swap", variable: "--font-montserrat" });
+
+const site = SITES.hub;
+
+export const metadata: Metadata = {
+  metadataBase: new URL(site.origin),
+  title: site.name,
+  description: site.description,
+  alternates: { canonical: "/" },
+  // The hub is not public yet: keep it out of search results until launch.
+  robots: { index: false, follow: false },
+  icons: { icon: "/pwa-icon/192", apple: "/pwa-icon/192" },
+};
+
+export const viewport: Viewport = { viewportFit: "cover", themeColor: site.themeColor };
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${inter.variable} ${montserrat.variable}`}>
+      <body className="flex min-h-[100dvh] flex-col bg-canvas-light font-sans text-slate-900 antialiased [-webkit-tap-highlight-color:transparent]">
+        <UtilityBar />
+        <MegaMenu />
+        <div className="flex-1">{children}</div>
+        <LegalBanner />
+        <footer className="bg-navy-shell px-4 py-6 text-sm text-slate-300">
+          <p className="mx-auto max-w-5xl">
+            {site.name} is part of the <a href={SITES.bsd.origin} className="inline-flex min-h-12 items-center underline hover:text-white focus-visible:outline-white">BSD Wales</a> network.
+          </p>
+        </footer>
+        <HubFab />
+        <BottomNav site="hub" />
+      </body>
+    </html>
+  );
+}

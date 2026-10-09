@@ -27,6 +27,13 @@ const config: Config = {
           green: "#16A34A",
           canvas: "#F8FAFC",
         },
+        // BayConnect hub tokens, named as in the client spec (page 4). Additive, same values as bc above.
+        "navy-shell": "#0F172A",
+        "top-bar": "#005A8C",
+        "impact-teal": "#0D9488",
+        "amber-gold": "#D97706",
+        "status-green": "#16A34A",
+        "canvas-light": "#F8FAFC",
       },
       keyframes: {
         rise: { from: { opacity: "0", transform: "translateY(8px)" }, to: { opacity: "1", transform: "translateY(0)" } },

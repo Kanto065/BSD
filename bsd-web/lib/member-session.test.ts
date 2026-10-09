@@ -16,5 +16,7 @@ describe("sessionView", () => {
   it("is in once the site is joined", () => {
     expect(sessionView({ modules: ["DIRECTORY", "CARD"] }, "card")).toBe("in");
     expect(sessionView({ modules: ["MARKETPLACE"] }, "market")).toBe("in");
+    expect(sessionView({ modules: ["HUB"] }, "hub")).toBe("in");
+    expect(sessionView({ modules: ["CARD"] }, "hub")).toBe("join");
   });
 });

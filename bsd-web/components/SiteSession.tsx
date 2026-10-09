@@ -13,9 +13,9 @@ const press = "touch-manipulation select-none motion-safe:transition-transform m
 const solid = `min-h-[44px] rounded-full px-5 py-2.5 text-sm font-semibold text-white ring-1 ring-white/25 focus-visible:outline-white disabled:opacity-60 ${press}`;
 const outline = `inline-flex min-h-[44px] items-center rounded-full border border-white/30 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline-white ${press}`;
 // Darker shade of the site colour so white button text passes AA (teal #0D9488 is only 3.7:1 on white).
-const BUTTON = { card: "#0F766E", market: "#005A8C" } as const;
+const BUTTON = { card: "#0F766E", market: "#005A8C", hub: "#005A8C" } as const;
 
-export default function SiteSession({ site, apiBase }: { site: "card" | "market"; apiBase: string }) {
+export default function SiteSession({ site, apiBase }: { site: "card" | "market" | "hub"; apiBase: string }) {
   const info = SITES[site];
   const [member, setMember] = useState<Member | null>(null);
   const [checking, setChecking] = useState(true);

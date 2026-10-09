@@ -36,7 +36,7 @@ export async function memberCall(apiBase: string, path: string, body?: unknown):
   return apiCall(apiBase, `auth/${path}`, { method: body === undefined && path === "me" ? "GET" : "POST", body });
 }
 
-export const joinModule = (apiBase: string, module: "DIRECTORY" | "CARD" | "MARKETPLACE") =>
+export const joinModule = (apiBase: string, module: "DIRECTORY" | "CARD" | "MARKETPLACE" | "HUB") =>
   memberCall(apiBase, "modules", { module });
 
 export const updateProfile = (apiBase: string, body: Partial<Pick<Member, "name" | "phone" | "postcode" | "accountType">>) =>

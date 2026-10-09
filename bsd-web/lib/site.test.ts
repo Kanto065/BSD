@@ -8,6 +8,10 @@ describe("siteFromHost", () => {
     ["card.localhost:3000", "card"],
     ["marketplace.bsd.wales", "market"],
     ["marketplace.localhost", "market"],
+    ["bayconnect.uk", "hub"],
+    ["WWW.BAYCONNECT.UK:443", "hub"],
+    ["bayconnect.localhost:3000", "hub"],
+    ["bayconnect.uk.evil.com", "bsd"],
     ["bsd.wales", "bsd"],
     ["www.bsd.wales", "bsd"],
     ["localhost:3000", "bsd"],
@@ -27,11 +31,12 @@ describe("siteFromHost", () => {
 describe("resolveRoute", () => {
   it("passes bsd paths through and hides internal folders", () => {
     for (const p of ["/", "/categories", "/admin"]) expect(resolveRoute("bsd", p)).toEqual({ action: "next" });
-    for (const p of ["/card-site", "/market-site/x"]) expect(resolveRoute("bsd", p)).toEqual({ action: "notFound" });
+    for (const p of ["/card-site", "/market-site/x", "/hub-site"]) expect(resolveRoute("bsd", p)).toEqual({ action: "notFound" });
   });
   it.each([
     ["card", "/card-site"],
     ["market", "/market-site"],
+    ["hub", "/hub-site"],
   ] as const)("rewrites %s paths under %s", (site, prefix) => {
     expect(resolveRoute(site, "/")).toEqual({ action: "rewrite", to: prefix });
     expect(resolveRoute(site, "/foo/bar")).toEqual({ action: "rewrite", to: prefix + "/foo/bar" });
@@ -48,6 +53,7 @@ describe("buildManifest", () => {
     ["bsd", "Bangladeshi Business & Service Directory", "BSD", "#0C2E42"],
     ["card", "BSD Privilege Pass", "Pass", "#0D9488"],
     ["market", "BSD Marketplace", "Market", "#005A8C"],
+    ["hub", "BayConnect", "BayConnect", "#0F172A"],
   ] as const)("%s", (site, name, short, theme) => {
     const m = buildManifest(site);
     expect(m).toMatchObject({ name, short_name: short, theme_color: theme, start_url: "/" });

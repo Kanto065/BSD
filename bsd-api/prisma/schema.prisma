@@ -341,6 +341,7 @@ enum SiteModule {
   DIRECTORY
   CARD
   MARKETPLACE
+  HUB
 }
 
 enum MemberBadge {

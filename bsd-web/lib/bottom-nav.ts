@@ -9,6 +9,7 @@ const PATHS: Record<"home" | "search" | "profile", string> = { home: "/", search
 export function navHref(site: SiteKey, key: NavKey): string {
   if (key === "pass") return SITES.card.origin;
   if (key === "market") return SITES.market.origin;
+  if (site === "hub" && key === "home") return "/";
   return (site === "bsd" ? "" : SITES.bsd.origin) + PATHS[key];
 }
 
@@ -19,6 +20,7 @@ function under(pathname: string, base: string): boolean {
 export function activeKey(site: SiteKey, pathname: string): NavKey | null {
   if (site === "card") return "pass";
   if (site === "market") return "market";
+  if (site === "hub" && pathname === "/") return "home";
   if (pathname === "/") return "home";
   if (under(pathname, "/search")) return "search";
   if (under(pathname, "/account")) return "profile";

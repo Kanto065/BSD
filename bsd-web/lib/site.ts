@@ -1,7 +1,7 @@
 // Local dev: card.localhost:3000 and marketplace.localhost:3000 work in Chrome without a hosts file.
 import { SITE_URL } from "@/lib/content";
 
-export type SiteKey = "bsd" | "card" | "market";
+export type SiteKey = "bsd" | "card" | "market" | "hub";
 
 export const SITES = {
   bsd: {
@@ -31,6 +31,16 @@ export const SITES = {
     prefix: "/market-site",
     letter: "M",
   },
+  hub: {
+    name: "BayConnect",
+    shortName: "BayConnect",
+    origin: "https://bayconnect.uk",
+    // CLIENT-REVIEW
+    description: "Guides, tools and community services for South Wales, in one place.",
+    themeColor: "#0F172A",
+    prefix: "/hub-site",
+    letter: "B",
+  },
 } as const;
 
 export type SiteInfo = (typeof SITES)[SiteKey];
@@ -40,6 +50,9 @@ const HOSTS: Record<string, SiteKey> = {
   "card.localhost": "card",
   "marketplace.bsd.wales": "market",
   "marketplace.localhost": "market",
+  "bayconnect.uk": "hub",
+  "www.bayconnect.uk": "hub",
+  "bayconnect.localhost": "hub",
 };
 
 export function siteFromHost(host?: string | null): SiteKey {
@@ -49,7 +62,7 @@ export function siteFromHost(host?: string | null): SiteKey {
 
 export type RouteResult = { action: "next" } | { action: "rewrite"; to: string } | { action: "notFound" };
 
-const INTERNAL = ["/card-site", "/market-site"];
+const INTERNAL = ["/card-site", "/market-site", "/hub-site"];
 const isInternal = (p: string) => INTERNAL.some((i) => p === i || p.startsWith(i + "/"));
 const SHARED = ["/manifest.webmanifest", "/robots.txt", "/favicon.ico"];
 

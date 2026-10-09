@@ -20,7 +20,7 @@ const LOCK_MINUTES = 15;
 const WRONG = "Email or password is incorrect.";
 export const DELETED_NAME = "Deleted account";
 
-const moduleField = z.enum(["DIRECTORY", "CARD", "MARKETPLACE"]);
+const moduleField = z.enum(["DIRECTORY", "CARD", "MARKETPLACE", "HUB"]);
 
 const accountType = z.enum(["GENERAL", "STUDENT"], { errorMap: () => ({ message: "Choose General or Student." }) });
 const optionalPhone = fieldRules.phone.optional().or(z.literal("")).transform((v) => v || undefined);

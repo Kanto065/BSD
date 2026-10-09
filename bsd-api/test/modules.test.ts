@@ -46,6 +46,7 @@ beforeAll(async () => {
   app.register(async (i) => {
     i.get("/_probe/card", { preHandler: i.requireModule("CARD") }, async (req) => ({ id: req.user!.id }));
     i.get("/_probe/market", { preHandler: i.requireModule("MARKETPLACE") }, async (req) => ({ id: req.user!.id }));
+    i.get("/_probe/hub", { preHandler: i.requireModule("HUB") }, async (req) => ({ id: req.user!.id }));
   });
   await app.ready();
 });
@@ -76,6 +77,15 @@ describe("requireModule", () => {
     expect((await call("POST", "/auth/modules", { cookie, body: { module: "CARD" } })).status).toBe(200);
     expect((await call("GET", "/_probe/card", { cookie })).status).toBe(200);
     expect((await call("GET", "/_probe/market", { cookie })).status).toBe(403);
+  });
+
+  it("HUB: 403 until joined with POST /auth/modules, then 200", async () => {
+    const cookie = await makeMember("hub@test.example");
+    const no = await call("GET", "/_probe/hub", { cookie });
+    expect(no.status).toBe(403);
+    expect(no.body.error).toBe("Join BayConnect to use this.");
+    expect((await call("POST", "/auth/modules", { cookie, body: { module: "HUB" } })).status).toBe(200);
+    expect((await call("GET", "/_probe/hub", { cookie })).status).toBe(200);
   });
 
   it("rejects a deleted user even with the row and an old cookie", async () => {

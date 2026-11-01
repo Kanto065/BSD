@@ -35,6 +35,8 @@ import portalRoutes from "./modules/portal/portal.routes.js";
 import portalAdminRoutes from "./modules/portal/portal.admin.js";
 import jobsRoutes from "./modules/jobs/jobs.routes.js";
 import jobsAdminRoutes from "./modules/admin/admin.jobs.js";
+import eventsRoutes from "./modules/events/events.routes.js";
+import eventsAdminRoutes from "./modules/events/events.admin.js";
 import { startCareScrub } from "./common/care-scrub.js";
 import { careKeyConfigured } from "./common/care-crypto.js";
 import { passSecretConfigured } from "./common/pass-token.js";
@@ -110,6 +112,8 @@ export function buildApp(opts: AppOptions = {}) {
   app.register(careAdminRoutes, { prefix: "/admin/care" });
   app.register(portalRoutes, { prefix: "/portal" });
   app.register(portalAdminRoutes, { prefix: "/admin/portal" });
+  app.register(eventsRoutes, { prefix: "/events" });
+  app.register(eventsAdminRoutes, { prefix: "/admin/events" });
 
   return app;
 }

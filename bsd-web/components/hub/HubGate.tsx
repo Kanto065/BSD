@@ -49,6 +49,9 @@ export default function HubGate({ apiBase, title, children }: { apiBase: string;
           <h2 className="font-heading text-xl font-bold text-navy-shell">Hello, {member.name}</h2>
           <p className="mt-2 text-slate-600">You have not joined {SITES.hub.name} yet.</p>
           <button type="button" onClick={join} disabled={busy} className={`${press} mt-5 min-h-11 rounded-full bg-top-bar px-6 text-base font-semibold text-white hover:bg-navy-shell disabled:opacity-60`}>
+          <h2 className="font-heading text-xl font-bold text-bc-shell">Hello, {member.name}</h2>
+          <p className="mt-2 text-slate-600">You have not joined {SITES.hub.name} yet.</p>
+          <button type="button" onClick={join} disabled={busy} className={`${press} mt-5 min-h-11 rounded-full bg-bc-bar px-6 text-base font-semibold text-white hover:bg-bc-shell disabled:opacity-60`}>
             {busy ? "Joining..." : `Join ${SITES.hub.shortName}`}
           </button>
           {failed && <p role="alert" className="mt-2 text-sm text-red-700">Could not join. Please try again.</p>}
@@ -57,6 +60,8 @@ export default function HubGate({ apiBase, title, children }: { apiBase: string;
         <>
           <h2 className="font-heading text-xl font-bold text-navy-shell">{title}</h2>
           <p className="mt-2 text-slate-600">One BayConnect account works on every hub.</p>
+          <h2 className="font-heading text-xl font-bold text-bc-shell">{title}</h2>
+          <p className="mt-2 text-slate-600">One account works on the directory, the Privilege Pass, the Marketplace and BayConnect.</p>
           <div className="mt-6 max-w-md">
             <AccountForm apiBase={apiBase} compact onSignedIn={(u) => setMember(u)} />
           </div>

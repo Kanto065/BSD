@@ -410,6 +410,8 @@ model User {
   voiceSignatures      VoiceSignature[]
   voiceProfile         VoiceProfile?
   creditLedger         ImpactCreditLedger[]
+  events               Event[]
+  eventTickets         EventTicket[]
 }
 
 // The saved business details of one member, reused to prefill forms. Json until a field needs to be queried.
@@ -1465,4 +1467,110 @@ model ImpactCreditLedger {
 
   @@unique([reason, sourceId, userId])
   @@index([userId])
+// MOD-008 Events (E1 to E3). No payments: price is display only and the organiser is paid directly. A ticket holds a
+// per ticket seed that drives the rotating QR (common/pass-token.ts). Capacity counts people (adults + children),
+// a ticket type quota counts tickets. Booking locks the Event row so neither can be oversold.
+enum EventCategory {
+  COMMUNITY
+  CULTURAL
+  STUDENT
+  FAMILY
+  NETWORKING
+  FAITH
+  WORKSHOP
+  SPORTS
+}
+
+enum EventStatus {
+  PENDING
+  PUBLISHED
+  CANCELLED
+}
+
+enum EventTicketKind {
+  FREE
+  STANDARD
+  STUDENT
+  FAMILY
+  VOLUNTEER
+  PASS
+}
+
+enum EventTicketStatus {
+  ISSUED
+  CHECKED_IN
+}
+
+model Event {
+  id                String            @id @default(cuid())
+  ref               String            @unique // "BC-EVT-2026-8842", shown to the public and in the WhatsApp message
+  organiserId       String
+  organiser         User              @relation(fields: [organiserId], references: [id], onDelete: Cascade)
+  title             String
+  description       String
+  category          EventCategory
+  startsAt          DateTime
+  endsAt            DateTime?
+  venueName         String
+  postcode          String
+  postcodeDistrict  String
+  capacity          Int
+  prayerRoom        Boolean           @default(false)
+  halalCatering     Boolean           @default(false)
+  familyFriendly    Boolean           @default(false)
+  wheelchairAccess  Boolean           @default(false)
+  pramFriendly      Boolean           @default(false)
+  separateSeating   Boolean           @default(false)
+  newcomerFriendly  Boolean           @default(false)
+  studentFriendly   Boolean           @default(false)
+  organiserName     String
+  organiserWhatsapp String
+  imageKey          String?
+  imageThumbKey     String?
+  imageWidth        Int?
+  imageHeight       Int?
+  status            EventStatus       @default(PENDING)
+  decisionReason    String? // why it was declined or cancelled, shown to the organiser
+  createdAt         DateTime          @default(now())
+  ticketTypes       EventTicketType[]
+  tickets           EventTicket[]
+
+  @@index([status, startsAt])
+  @@index([organiserId])
+}
+
+model EventTicketType {
+  id              String          @id @default(cuid())
+  eventId         String
+  event           Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  kind            EventTicketKind
+  pricePence      Int             @default(0) // display only, the organiser collects payment
+  discountPercent Int? // PASS only: taken off pricePence for Privilege Pass holders
+  quota           Int
+  maxAdults       Int? // FAMILY only
+  maxChildren     Int? // FAMILY only
+  tickets         EventTicket[]
+
+  @@unique([eventId, kind])
+}
+
+model EventTicket {
+  id          String            @id @default(cuid())
+  code        String            @unique // typed at the door when the camera fails, "EV-7K3QXP"
+  eventId     String
+  event       Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  typeId      String
+  type        EventTicketType   @relation(fields: [typeId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  seed        String // per ticket secret for the rotating QR, never leaves the API
+  adults      Int               @default(1)
+  children    Int               @default(0)
+  status      EventTicketStatus @default(ISSUED)
+  checkedInAt DateTime?
+  createdAt   DateTime          @default(now())
+
+  @@unique([eventId, userId])
+  @@index([userId])
+  @@index([typeId])
 }

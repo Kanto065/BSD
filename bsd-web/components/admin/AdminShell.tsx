@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { BadgeCheck, BookOpen, Briefcase, ClipboardList, Download, ExternalLink, FileClock, FilePen, FolderTree, Globe, GraduationCap, HandHeart, HeartHandshake, Home, Inbox, KeyRound, Languages, LayoutDashboard, ListChecks, LogOut, Megaphone, MessageSquare, Store, Tag, Users } from "lucide-react";
+import { BadgeCheck, BookOpen, Briefcase, CalendarDays, ClipboardList, Download, ExternalLink, FileClock, FilePen, FolderTree, Globe, GraduationCap, HandHeart, HeartHandshake, Home, Inbox, KeyRound, Languages, LayoutDashboard, ListChecks, LogOut, Megaphone, MessageSquare, Store, Tag, Users } from "lucide-react";
 import { atLeast, useSession, type Role } from "@/lib/admin-session";
 import { Skeleton, useAdminData } from "@/components/admin/ui";
 
@@ -18,6 +18,7 @@ type Counts = {
   market: number;
   offers: number;
   voice: number;
+  events: number;
 };
 
 type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; minimum: Role; roles?: Role[]; count?: (c: Counts) => number };
@@ -39,6 +40,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/admin/voice", label: "Voice", icon: Megaphone, minimum: "MODERATOR", count: (c) => c.voice },
       { href: "/admin/offers", label: "Offers", icon: Tag, minimum: "MODERATOR", count: (c) => c.offers },
       { href: "/admin/jobs", label: "Jobs", icon: Briefcase, minimum: "MODERATOR" },
+      { href: "/admin/events", label: "Events", icon: CalendarDays, minimum: "MODERATOR", count: (c) => c.events },
     ],
   },
   { group: "Care", items: [{ href: "/admin/care", label: "Community Care", icon: HeartHandshake, minimum: "SUPER_ADMIN", roles: ["SUPER_ADMIN", "SAFEGUARDING_LEAD", "COORDINATOR"] }] },
@@ -95,20 +97,26 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const careOnly = !atLeast(admin?.role, "VOLUNTEER"); // Community Care roles reach only the Care vault
   const { data: dash, reload } = useAdminData<Omit<Counts, "market" | "offers">>(ready && !careOnly ? "/dashboard" : null);
   const { data: dash, reload } = useAdminData<Omit<Counts, "market" | "offers" | "voice">>(ready ? "/dashboard" : null);
+  const { data: dash, reload } = useAdminData<Omit<Counts, "market" | "offers" | "events">>(ready ? "/dashboard" : null);
   const { data: mk, reload: reloadMk } = useAdminData<{ pending: number; reported: number; openTickets: number }>(ready && atLeast(admin?.role, "MODERATOR") ? "/market/counts" : null);
   const { data: vc, reload: reloadVc } = useAdminData<{ pending: number; reported: number; reportedAnswers: number }>(ready && atLeast(admin?.role, "MODERATOR") ? "/voice/counts" : null);
   const { data: of, reload: reloadOf } = useAdminData<{ total: number }>(ready && atLeast(admin?.role, "MODERATOR") ? "/offers?status=PENDING&pageSize=1" : null);
   const counts: Counts | null = dash ? { ...dash, market: mk ? mk.pending + mk.reported + mk.openTickets : 0, offers: of?.total ?? 0, voice: vc ? vc.pending + vc.reported + vc.reportedAnswers : 0 } : null;
+  const { data: ev, reload: reloadEv } = useAdminData<{ pending: number }>(ready && atLeast(admin?.role, "MODERATOR") ? "/events/counts" : null);
+  const counts: Counts | null = dash ? { ...dash, market: mk ? mk.pending + mk.reported + mk.openTickets : 0, offers: of?.total ?? 0, events: ev?.pending ?? 0 } : null;
   useEffect(() => {
     const f = () => void reloadMk();
     const g = () => void reloadOf();
     window.addEventListener("market-counts-changed", f);
     window.addEventListener("offers-counts-changed", g);
+    const h = () => void reloadEv();
+    window.addEventListener("events-counts-changed", h);
     return () => {
       window.removeEventListener("market-counts-changed", f);
       window.removeEventListener("offers-counts-changed", g);
+      window.removeEventListener("events-counts-changed", h);
     };
-  }, [reloadMk, reloadOf]);
+  }, [reloadMk, reloadOf, reloadEv]);
   const lastPath = useRef(pathname);
   useEffect(() => {
     if (!ready || lastPath.current === pathname) return;
@@ -116,7 +124,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     void reload();
     void reloadMk();
     void reloadOf();
-  }, [pathname, ready, reload, reloadMk, reloadOf]);
+    void reloadEv();
+  }, [pathname, ready, reload, reloadMk, reloadOf, reloadEv]);
 
   if (onLogin) return <div className="min-h-screen bg-slate-50">{children}</div>;
   if (status !== "signed-in" || !admin) return <ShellSkeleton />;

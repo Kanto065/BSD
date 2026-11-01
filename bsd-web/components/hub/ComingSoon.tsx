@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { LOCAL_MODULES } from "@/lib/hub";
+import { pageByPath } from "@/lib/hub";
 
 // Placeholder for a hub module that is not built yet. The legal banner comes from the layout.
 
 export default function ComingSoon({ path, children }: { path: string; children?: React.ReactNode }) {
-  const m = LOCAL_MODULES.find((x) => x.href === path)!;
+  const m = pageByPath(path)!;
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
       <div className="motion-safe:animate-rise">

@@ -16,6 +16,7 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
   if (result.action === "notFound") return new NextResponse(null, { status: 404 });
+  if (result.action === "redirect") return NextResponse.redirect(result.to.startsWith("/") ? new URL(result.to, req.nextUrl) : result.to, 308);
   const url = req.nextUrl.clone();
   url.pathname = result.to;
   return NextResponse.rewrite(url);

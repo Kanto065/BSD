@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { DATA_SAVER_KEY, FAB_ACTIONS, LEGAL_BLOCKS, LOCAL_MODULES, MEGA_MENU, MODULES, TIERS, readDataSaver, writeDataSaver } from "./hub";
+import {
+  CREDIT_STRIP, NONPROFIT_LINE, DATA_SAVER_KEY, EXTRA_PAGES, FAB_ACTIONS, FAB_WHATSAPP, FOOTER, HEADER_ACTIONS, LEGAL_BLOCKS, LEGAL_NOTICES,
+  LOCAL_MODULES, MEGA_MENU, MODULES, SOS, TIERS, UTILITY, applyDataSaver, pageByPath, readDataSaver, writeDataSaver,
+} from "./hub";
 
 const read = (p: string) => readFileSync(path.resolve(__dirname, "..", p), "utf8");
 const store = () => {
@@ -9,35 +12,98 @@ const store = () => {
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
 };
 
-describe("hub content", () => {
-  it("has the 9 menu items in the spec order", () => {
-    expect(MEGA_MENU.map((m) => m.label)).toEqual([
-      "Home",
-      "Newcomer & Students",
-      "Housing & Sublet",
-      "Jobs & Careers",
-      "Directory (BSD)",
-      "Privilege Pass",
-      "Marketplace & Travel",
-      "Community, Events & Voice",
-      "Impact & Volunteer Hub",
+describe("hub menu (Revision 2)", () => {
+  it("has Home, Services, Community, About, Support with the document's item names", () => {
+    expect(MEGA_MENU.map((m) => m.label)).toEqual(["Home", "Services", "Community", "About", "Support"]);
+    const names = (l: string) => MEGA_MENU.find((m) => m.label === l)!.sub.map((s) => s.label);
+    expect(names("Services")).toEqual([
+      "BSD Wales Directory", "Privilege Pass & Deals", "Community Marketplace", "Housing & Sublet Shield", "Jobs, Skills & Career", "Travel & Mobility Guide",
     ]);
+    expect(names("Community")).toEqual([
+      "Student Portal", "Newcomer Portal", "Events & Culture", "Community Voice & Q&A", "Community Care & Support Hub", "Resources & Heritage", "Impact & Volunteer Hub",
+    ]);
+    expect(names("About")).toEqual(["Mission", "Vision", "Strategic Pillars & CIC Roadmap"]);
+    expect(names("Support")).toEqual(["Helpdesk", "Direct Support & Inquiries"]);
+    expect(HEADER_ACTIONS.map((a) => a.label)).toEqual(["Search", "Saved Items", "My BayConnect"]);
   });
 
-  it("lists 12 modules in 4 tiers, 9 of them local with a page each", () => {
+  it("points the portal items at the /portal paths and every local link at a real page", () => {
+    const hrefs = MEGA_MENU.flatMap((m) => m.sub.map((s) => s.href));
+    expect(hrefs).toContain("/portal/students");
+    expect(hrefs).toContain("/portal/newcomers");
+    expect(hrefs).not.toContain("/students");
+    for (const h of hrefs.filter((x) => x.startsWith("/"))) expect(pageByPath(h), h).toBeDefined();
+  });
+});
+
+describe("hub modules and stub routes", () => {
+  it("lists 12 hubs in 4 tiers, 9 of them local with a page each", () => {
     expect(MODULES).toHaveLength(12);
     expect(new Set(MODULES.map((m) => m.tier))).toEqual(new Set(TIERS));
-    expect(LOCAL_MODULES.map((m) => m.href)).toEqual(["/students", "/housing", "/jobs", "/community-voice", "/events", "/resources", "/travel", "/volunteer", "/legal"]);
+    expect(LOCAL_MODULES.map((m) => m.href)).toEqual(["/portal", "/housing", "/jobs", "/community-voice", "/events", "/resources", "/travel", "/volunteer", "/care"]);
     for (const m of LOCAL_MODULES) expect(read(`app/(hub)/hub-site${m.href}/page.tsx`)).toContain(`path="${m.href}"`);
   });
 
-  it("has the five FAB actions and four legal blocks", () => {
-    expect(FAB_ACTIONS.map((a) => a.label)).toEqual(["Post Job", "Post Housing", "Post Item", "Offer Ride", "Ask Community"]);
-    expect(LEGAL_BLOCKS.map((b) => b.title)).toEqual(["OISC IMMIGRATION DISCLAIMER", "UKVI STUDENT VISA COMPLIANCE", "UK GDPR 24-HOUR DATA PURGE", "DVLA CARPOOLING COMPLIANCE"]);
+  it("has a stub page for the portal sub pages and the three policy hubs, and none for the old /students", () => {
+    expect(EXTRA_PAGES.map((p) => p.href)).toEqual(["/portal/students", "/portal/newcomers", "/legal", "/terms", "/governance"]);
+    for (const p of EXTRA_PAGES) expect(read(`app/(hub)/hub-site${p.href}/page.tsx`)).toContain(`path="${p.href}"`);
+    expect(() => read("app/(hub)/hub-site/students/page.tsx")).toThrow();
+  });
+});
+
+describe("FAB sheet", () => {
+  it("has the six actions of the document and WhatsApp Support only inside the sheet", () => {
+    expect(FAB_ACTIONS.map((a) => a.label)).toEqual(["Post Business", "Post Item", "Post Housing", "Post Job", "Ask Community", "Request Care"]);
+    expect(FAB_WHATSAPP.label).toBe("WhatsApp Support");
+    const fab = read("components/hub/HubFab.tsx");
+    expect(fab).toContain("bottom-[calc(80px+env(safe-area-inset-bottom))] right-5");
+    expect(fab.match(/<dialog/g)).toHaveLength(1);
+    expect(read("app/(hub)/hub-site/layout.tsx")).not.toMatch(/whatsapp/i);
   });
 
-  it("uses no em dashes in hub copy", () => {
-    expect(read("lib/hub.ts")).not.toContain("—");
+  it("keeps the 64px bottom nav", () => {
+    expect(read("components/BottomNav.tsx")).toContain("h-[calc(4rem+env(safe-area-inset-bottom))]");
+  });
+});
+
+describe("footer and legal banner", () => {
+  it("has 12 hubs in the document order, the six utilities and the four governance links", () => {
+    const hubs = FOOTER.hubCodes.map((c) => MODULES.find((m) => m.code === c)?.name);
+    expect(hubs).toEqual([
+      "Newcomer & Student Portal", "BSD Wales Directory", "Privilege Pass & Deals", "Community Marketplace", "Housing & Sublet Shield", "Jobs, Skills & Career",
+      "Travel & Mobility Guide", "Events & Culture", "Community Voice & Q&A", "Community Care & Support Hub", "Resources & Heritage", "Impact & Volunteer Hub",
+    ]);
+    expect(FOOTER.utilities.map((u) => u.label)).toEqual(["Smart Bin Day", "DVLA Ride Share", "Privilege Pass & Local Deals", "30-Day Newcomer Guide", "NVR Helper", "Print Book Order"]);
+    expect(FOOTER.governance.map((g) => g.href.replace(/^https?:\/\/[^/]+/, ""))).toEqual(["/legal", "/terms", "/governance", "/contact"]);
+    expect(FOOTER.socials).toHaveLength(8);
+    expect(FOOTER.about).toContain("(SA1-SA7)");
+  });
+
+  it("has five short notices, the exact credit strip and the long text kept verbatim for /legal", () => {
+    expect(LEGAL_NOTICES.map((n) => n.title)).toEqual(["OISC", "UKVI", "GDPR", "DVLA", "Hadiya"]);
+    expect(CREDIT_STRIP).toBe("© 2026 BayConnect Ecosystem. All Rights Reserved. | Creative Partner: CREOVA Studio.");
+    expect(NONPROFIT_LINE).toBe("A Non-Profit Community Initiative | CIC Incorporation in Progress");
+    expect(read("components/hub/LegalBanner.tsx")).toContain("NONPROFIT_LINE");
+    expect(LEGAL_BLOCKS.map((b) => b.title)).toEqual(["OISC IMMIGRATION DISCLAIMER", "UKVI STUDENT VISA COMPLIANCE", "UK GDPR 24-HOUR DATA PURGE", "DVLA CARPOOLING COMPLIANCE"]);
+    expect(LEGAL_BLOCKS[3].text).toContain("non-commercial,fuel");
+  });
+});
+
+describe("utility bar", () => {
+  it("is 36px, static, English only, with four notification groups and SOS dial links", () => {
+    expect(UTILITY.place).toBe("Swansea SA1");
+    expect(UTILITY.languages).toEqual(["EN", "বাংলা", "Cymraeg"]);
+    expect(UTILITY.notifications).toEqual(["Care & SOS", "Jobs & Visas", "Housing & Market", "Pass & Deals"]);
+    expect(read("components/hub/UtilityBar.tsx")).toContain("h-9 bg-top-bar");
+    expect(SOS.hotlines.map((h) => h.tel)).toEqual(["tel:111", "tel:116123", "tel:999", "tel:+442075840081"]);
+    expect(SOS.hubs).toHaveLength(4);
+  });
+});
+
+describe("hub copy", () => {
+  it("uses no em dashes", () => {
+    for (const f of ["lib/hub.ts", "components/hub/HubFab.tsx", "components/hub/UtilityBar.tsx", "components/hub/SosModal.tsx", "components/hub/Footer.tsx", "components/hub/LegalBanner.tsx"])
+      expect(read(f), f).not.toContain("—");
   });
 });
 
@@ -57,13 +123,25 @@ describe("data saver", () => {
     expect(readDataSaver(bad)).toBe(false);
     expect(() => writeDataSaver(true, bad)).not.toThrow();
   });
+
+  it("sets and clears the data-saver class, and the stylesheet hides images under it", () => {
+    const set = new Set<string>();
+    const root = { classList: { toggle: (c: string, on?: boolean) => { if (on) set.add(c); else set.delete(c); return !!on; } } };
+    applyDataSaver(true, root);
+    expect(set.has("data-saver")).toBe(true);
+    applyDataSaver(false, root);
+    expect(set.has("data-saver")).toBe(false);
+    expect(read("app/globals.css")).toMatch(/\.data-saver img:not\(\[data-essential\]\)/);
+  });
 });
 
 describe("hub touch targets (48px)", () => {
-  it("menu, utility bar, fab and sheet controls are min-h-12 / 48px", () => {
-    expect(read("components/hub/MegaMenu.tsx").match(/min-h-12/g)!.length).toBeGreaterThanOrEqual(4);
+  it("menu, utility bar, fab, sos and footer controls keep a 48px target", () => {
+    expect(read("components/hub/MegaMenu.tsx").match(/min-h-12/g)!.length).toBeGreaterThanOrEqual(3);
     expect(read("components/hub/MegaMenu.tsx")).toContain("h-12 w-12");
-    expect(read("components/hub/UtilityBar.tsx").match(/min-h-12/g)!.length).toBeGreaterThanOrEqual(3);
-    expect(read("components/hub/HubFab.tsx").match(/min-h-12|h-12 w-12/g)!.length).toBeGreaterThanOrEqual(3);
+    expect(read("components/hub/UtilityBar.tsx")).toContain("before:-inset-y-1.5"); // 36px + 12px = 48px
+    expect(read("components/hub/HubFab.tsx").match(/min-h-12|h-12 w-12/g)!.length).toBeGreaterThanOrEqual(2);
+    expect(read("components/hub/SosModal.tsx").match(/min-h-12|h-12 w-12/g)!.length).toBeGreaterThanOrEqual(3);
+    expect(read("components/hub/Footer.tsx").match(/min-h-12/g)!.length).toBeGreaterThanOrEqual(3);
   });
 });

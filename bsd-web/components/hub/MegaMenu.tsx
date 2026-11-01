@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Menu, X } from "lucide-react";
-import { MEGA_MENU } from "@/lib/hub";
+import { HEADER_ACTIONS, MEGA_MENU } from "@/lib/hub";
 import { SITES } from "@/lib/site";
 
-// Sticky header with the 9 item menu. Each dropdown is a disclosure button (works with tap, Enter and Space), Escape
+// Sticky header with the Revision 2 menu (Home, Services, Community, About, Support) and the right action hub. Each dropdown is a disclosure button (works with tap, Enter and Space), Escape
 // closes it and returns focus, and a tap outside closes it. Below lg the whole menu folds behind one button.
 
 const ring = "focus-visible:outline-white";
@@ -91,11 +91,6 @@ export default function MegaMenu() {
                   hidden={open !== i}
                   className="mt-1 rounded-lg bg-slate-800 p-1 motion-safe:animate-menu-in lg:absolute lg:left-0 lg:top-full lg:z-40 lg:w-60 lg:bg-white lg:text-slate-900 lg:shadow-lg lg:ring-1 lg:ring-slate-200"
                 >
-                  <li>
-                    <Anchor href={m.href} className={`flex min-h-12 items-center rounded-md px-3 text-sm font-semibold text-white hover:bg-white/10 lg:text-top-bar lg:hover:bg-slate-100 ${ring} lg:focus-visible:outline-top-bar`}>
-                      All of {m.label}
-                    </Anchor>
-                  </li>
                   {m.sub.map((s) => (
                     <li key={s.label}>
                       <Anchor href={s.href} className={`flex min-h-12 items-center rounded-md px-3 text-sm text-slate-100 hover:bg-white/10 lg:text-slate-800 lg:hover:bg-slate-100 ${ring} lg:focus-visible:outline-top-bar`}>
@@ -107,6 +102,15 @@ export default function MegaMenu() {
               </li>
             ),
           )}
+          <li className="lg:ml-auto lg:flex">
+            <ul role="list" aria-label="Your BayConnect" className="lg:flex">
+              {HEADER_ACTIONS.map((a) => (
+                <li key={a.label}>
+                  <Anchor href={a.href} className={item}>{a.label}</Anchor>
+                </li>
+              ))}
+            </ul>
+          </li>
         </ul>
       </nav>
     </header>

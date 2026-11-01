@@ -1,8 +1,8 @@
 import { SITES } from "@/lib/site";
 
-// Content and small helpers for the BayConnect hub (bayconnect.uk). Module names, tiers, paths, menu items and the
-// legal disclaimers come from the client's BayConnect Ecosystem package (pages 2, 5 and 6). Wording marked
-// CLIENT-REVIEW is ours and needs the client's sign off.
+// Content and small helpers for the BayConnect hub (bayconnect.uk). Names, menu items, footer and SOS text follow the
+// client's Revision 2 master document (BayConnect_Complete_Master_Document, v1.1). Wording marked CLIENT-REVIEW is ours
+// and needs the client's sign off.
 
 export type HubModule = { code: string; name: string; href: string; tier: string; line: string; external: boolean };
 
@@ -17,70 +17,127 @@ const mod = (code: string, name: string, tier: string, href: string, line: strin
 
 export const TIERS = ["COMMERCE & LOCAL ECONOMY", "LIFE, SURVIVAL & CAREER", "CIVIC, CULTURE & COMMUNITY", "IMPACT & POLICY GOVERNANCE"] as const;
 
-// CLIENT-REVIEW: the one line per module is our wording.
+// CLIENT-REVIEW: the one line per module is our wording. Twelve hubs as listed in the document footer.
 export const MODULES: HubModule[] = [
-  mod("MOD-001-PASS", "Privilege Pass Engine", TIERS[0], SITES.card.origin, "A digital pass with offers from local businesses."),
+  mod("MOD-001-PASS", "Privilege Pass & Deals", TIERS[0], SITES.card.origin, "A digital pass with offers from local businesses."),
   mod("MOD-002-DIR", "BSD Wales Directory", TIERS[0], SITES.bsd.origin, "Find Bangladeshi businesses and services across Swansea Bay."),
-  mod("MOD-003-MARKET", "Hyperlocal Marketplace", TIERS[0], SITES.market.origin, "Buy, sell and give away within the community."),
-  mod("MOD-004-STUDENTS", "Student & Newcomer Hub", TIERS[1], "/students", "A checklist and guides for your first 30 days in South Wales."),
+  mod("MOD-003-MARKET", "Community Marketplace", TIERS[0], SITES.market.origin, "Buy, sell and give away within the community."),
+  mod("MOD-004-PORTAL", "Newcomer & Student Portal", TIERS[1], "/portal", "A checklist and guides for your first 30 days in South Wales."),
   mod("MOD-005-HOUSING", "Housing & Sublet Shield", TIERS[1], "/housing", "Verified rooms, scam warnings and rent and deposit tools."),
   mod("MOD-006-JOBS", "Jobs, Skills & Career", TIERS[1], "/jobs", "Local jobs, a student work hours tracker and a CV helper."),
-  mod("MOD-007-VOICE", "Community Voice Hub", TIERS[2], "/community-voice", "Ask questions, report lost items and back local petitions."),
-  mod("MOD-008-EVENTS", "Events, Culture & Ticket", TIERS[2], "/events", "A calendar of local events with free tickets."),
+  mod("MOD-007-VOICE", "Community Voice & Q&A", TIERS[2], "/community-voice", "Ask questions, report lost items and back local petitions."),
+  mod("MOD-008-EVENTS", "Events & Culture", TIERS[2], "/events", "A calendar of local events with free tickets."),
   mod("MOD-009-RESOURCES", "Resources & Heritage", TIERS[2], "/resources", "Drop-in sessions, downloadable guides and community heritage."),
   mod("MOD-010-TRAVEL", "Travel & Mobility Guide", TIERS[2], "/travel", "Travel guides and cost-sharing ride listings."),
   mod("MOD-011-IMPACT", "Impact & Volunteer Hub", TIERS[3], "/volunteer", "Log volunteer hours and earn reference letters."),
-  mod("MOD-012-LEGAL", "Policy, Legal & GDPR Hub", TIERS[3], "/legal", "Our policies, safeguarding and how we use your data."),
+  mod("MOD-013-CARE", "Community Care & Support Hub", TIERS[3], "/care", "Ask for help in confidence and give support to neighbours."),
 ];
 
 /** The local placeholder modules (not the three that live on other hosts). */
 export const LOCAL_MODULES = MODULES.filter((m) => !m.external);
 
-export const moduleByPath = (path: string) => LOCAL_MODULES.find((m) => m.href === path);
+// Local pages that are not modules: the portal sub pages and the policy hubs. CLIENT-REVIEW: the lines are ours.
+export const EXTRA_PAGES = [
+  { name: "Student Portal", href: "/portal/students", line: "Settlement support for international and local students." },
+  { name: "Newcomer Portal", href: "/portal/newcomers", line: "Arrival, GP, banking, eVisa and council services for newcomers." },
+  { name: "Legal & Privacy Hub", href: "/legal", line: "Terms, GDPR, cookie policy and legal disclaimers." },
+  { name: "Community & Platform Terms Hub", href: "/terms", line: "Marketplace, housing, ride disclaimers and Privilege Pass terms." },
+  { name: "Governance & Trust Hub", href: "/governance", line: "CIC roadmap, merchant rules, safeguarding and dispute resolution." },
+] as const;
+
+/** Name and line for any local stub page. */
+export const pageByPath = (path: string): { name: string; line: string } | undefined =>
+  LOCAL_MODULES.find((m) => m.href === path) ?? EXTRA_PAGES.find((p) => p.href === path);
 
 export type MenuItem = { label: string; href: string; sub: { label: string; href: string }[] };
 
 const link = (label: string, href: string) => ({ label, href });
+const bsd = (path: string) => SITES.bsd.origin + path;
 
-// The 9 item mega menu, exactly as listed on page 5 of the spec. Sub items open the module page for now.
+// The mega menu of the Revision 2 master document: Home, Services, Community, About, Support. Item names are verbatim.
+// About and Support items open the governance and contact pages until those have their own sections.
 export const MEGA_MENU: MenuItem[] = [
   { label: "Home", href: "/", sub: [] },
-  { label: "Newcomer & Students", href: "/students", sub: ["Arrival", "BRP", "NHS", "Exemption", "University"].map((l) => link(l, "/students")) },
-  { label: "Housing & Sublet", href: "/housing", sub: ["Anti-Scam Shield", "Verified Rooms", "Deposit Calc"].map((l) => link(l, "/housing")) },
-  { label: "Jobs & Careers", href: "/jobs", sub: ["Student 20h Safe", "Local Jobs", "ATS CV Helper"].map((l) => link(l, "/jobs")) },
   {
-    label: "Directory (BSD)",
-    href: SITES.bsd.origin,
-    sub: ["Halal Dining", "Trades", "Driving Instructors", "Print Book"].map((l) => link(l, SITES.bsd.origin)),
+    label: "Services",
+    href: "",
+    sub: [
+      link("BSD Wales Directory", SITES.bsd.origin),
+      link("Privilege Pass & Deals", SITES.card.origin),
+      link("Community Marketplace", SITES.market.origin),
+      link("Housing & Sublet Shield", "/housing"),
+      link("Jobs, Skills & Career", "/jobs"),
+      link("Travel & Mobility Guide", "/travel"),
+    ],
   },
   {
-    label: "Privilege Pass",
-    href: SITES.card.origin,
-    sub: ["Digital Pass", "Merchant Deals", "Apple/Google Wallet"].map((l) => link(l, SITES.card.origin)),
+    label: "Community",
+    href: "",
+    sub: [
+      link("Student Portal", "/portal/students"),
+      link("Newcomer Portal", "/portal/newcomers"),
+      link("Events & Culture", "/events"),
+      link("Community Voice & Q&A", "/community-voice"),
+      link("Community Care & Support Hub", "/care"),
+      link("Resources & Heritage", "/resources"),
+      link("Impact & Volunteer Hub", "/volunteer"),
+    ],
   },
-  {
-    label: "Marketplace & Travel",
-    href: SITES.market.origin,
-    sub: [link("Buy/Sell", SITES.market.origin), link("Free Items", SITES.market.origin), link("DVLA Capped Ride Share", "/travel"), link("NVR", "/travel")],
-  },
-  {
-    label: "Community, Events & Voice",
-    href: "/community-voice",
-    sub: [link("Ask Forum", "/community-voice"), link("Lost & Found", "/community-voice"), link("Events", "/events"), link("Drop-ins", "/resources"), link("Heritage", "/resources")],
-  },
-  { label: "Impact & Volunteer Hub", href: "/volunteer", sub: ["Spot QR", "Time-Bank", "UK Reference Generator"].map((l) => link(l, "/volunteer")) },
+  { label: "About", href: "", sub: ["Mission", "Vision", "Strategic Pillars & CIC Roadmap"].map((l) => link(l, "/governance")) },
+  { label: "Support", href: "", sub: [link("Helpdesk", bsd("/contact")), link("Direct Support & Inquiries", bsd("/contact"))] },
 ];
 
-// The five actions of the + button (spec page 4), linking to the future module routes.
-export const FAB_ACTIONS = [
-  { label: "Post Job", href: "/jobs" },
-  { label: "Post Housing", href: "/housing" },
-  { label: "Post Item", href: `${SITES.market.origin}/post-listing` },
-  { label: "Offer Ride", href: "/travel" },
-  { label: "Ask Community", href: "/community-voice" },
+// Right action hub of the header. CLIENT-REVIEW: Saved Items and My BayConnect point at the BSD account until the hub has its own.
+export const HEADER_ACTIONS = [
+  { label: "Search", href: bsd("/search") },
+  { label: "Saved Items", href: bsd("/account") },
+  { label: "My BayConnect", href: bsd("/account") },
 ] as const;
 
-// Page 6 of the spec, word for word (including "non-commercial,fuel" as printed). Do not edit without the client.
+// CLIENT-REVIEW: the WhatsApp support number was not in the document, so this opens WhatsApp without a chat.
+export const WHATSAPP_SUPPORT_URL = "https://wa.me/";
+
+// The + button sheet. WhatsApp Support lives only inside this sheet, never as a floating button.
+export const FAB_ACTIONS = [
+  { label: "Post Business", href: bsd("/submit") },
+  { label: "Post Item", href: `${SITES.market.origin}/post-listing` },
+  { label: "Post Housing", href: "/housing" },
+  { label: "Post Job", href: "/jobs" },
+  { label: "Ask Community", href: "/community-voice" },
+  { label: "Request Care", href: "/care" },
+] as const;
+export const FAB_WHATSAPP = { label: "WhatsApp Support", href: WHATSAPP_SUPPORT_URL } as const;
+
+// Footer, 4 columns. Socials are plain text until the client gives the real addresses.
+export const FOOTER = {
+  slogan: "Connect. Celebrate. Empower.",
+  about:
+    "South Wales' premier community empowerment portal serving Greater Swansea (SA1-SA7), Neath Port Talbot (SA8-SA13) & Carmarthenshire (SA14-SA34).",
+  socials: ["Facebook", "WhatsApp Channel", "YouTube", "Instagram", "X", "Threads", "TikTok", "LinkedIn"], // CLIENT-REVIEW: no addresses yet
+  pwa: "Add to Home Screen",
+  hubCodes: [
+    "MOD-004-PORTAL", "MOD-002-DIR", "MOD-001-PASS", "MOD-003-MARKET", "MOD-005-HOUSING", "MOD-006-JOBS",
+    "MOD-010-TRAVEL", "MOD-008-EVENTS", "MOD-007-VOICE", "MOD-013-CARE", "MOD-009-RESOURCES", "MOD-011-IMPACT",
+  ],
+  // CLIENT-REVIEW: these tools are not built yet, so they open the closest page.
+  utilities: [
+    { label: "Smart Bin Day", href: "/portal/newcomers" },
+    { label: "DVLA Ride Share", href: "/travel" },
+    { label: "Privilege Pass & Local Deals", href: SITES.card.origin },
+    { label: "30-Day Newcomer Guide", href: "/portal/newcomers" },
+    { label: "NVR Helper", href: "/travel" },
+    { label: "Print Book Order", href: bsd("/download-pdf") },
+  ],
+  governance: [
+    { label: "Legal & Privacy Hub", note: "Terms, GDPR, Cookie Policy, Legal Disclaimer", href: "/legal" },
+    { label: "Community & Platform Terms Hub", note: "Marketplace, Housing, Ride Disclaimers, Privilege Pass", href: "/terms" },
+    { label: "Governance & Trust Hub", note: "CIC Roadmap, Merchant Rules, Safeguarding, Dispute Resolution", href: "/governance" },
+    { label: "Contact & Support", note: "Helpdesk, Direct Support & Inquiries", href: bsd("/contact") },
+  ],
+} as const;
+
+// The client's long statutory text, word for word (including "non-commercial,fuel" as printed). It is shown on /legal,
+// marked CLIENT-REVIEW. Do not edit without the client.
 export const LEGAL_HEADING = "MANDATORY STATUTORY LEGAL DISCLAIMERS";
 export const LEGAL_BLOCKS = [
   {
@@ -100,16 +157,50 @@ export const LEGAL_BLOCKS = [
     text: "BayConnect Ride Share operates strictly on a non-commercial,fuel cost-sharing basis under Section 9 of the BayConnect Platform Terms.",
   },
 ] as const;
-export const LEGAL_COPYRIGHT = "© 2026 BayConnect CIC & BSD Wales (bsd.wales). All Rights Reserved. Designed for South Wales (SA1–SA34).";
+export const LEGAL_COPYRIGHT = "© 2026 BayConnect CIC & BSD Wales (bsd.wales). All Rights Reserved. Designed for South Wales (SA1–SA34)."; // older wording, shown on /legal only
 
-// Utility bar. Weather is left out for now (needs an external service), so only the place name shows.
+// Short notices for the banner on every page, each linking to the Governance Hub. CLIENT-REVIEW: the wording is ours.
+export const LEGAL_NOTICES = [
+  { title: "OISC", text: "Signposting only. We do not give immigration advice (Immigration and Asylum Act 1999, s.82)." },
+  { title: "UKVI", text: "Term-time student work is capped at 20 hours a week." },
+  { title: "GDPR", text: "Verification documents are purged within 24 hours." },
+  { title: "DVLA", text: "Ride share is fuel cost-sharing only, never a paid service." },
+  { title: "Hadiya", text: "Community guidelines apply to every post." },
+] as const;
+export const GOVERNANCE_HREF = "/governance";
+export const CREDIT_STRIP = "© 2026 BayConnect Ecosystem. All Rights Reserved. | Creative Partner: CREOVA Studio.";
+export const NONPROFIT_LINE = "A Non-Profit Community Initiative | CIC Incorporation in Progress";
+
+// Utility bar. Weather is left out (needs an external service), so the place is static with a Met Office link.
 export const UTILITY = {
-  place: "Swansea SA1", // CLIENT-REVIEW
-  alert: "No active alerts.", // CLIENT-REVIEW placeholder until alerts exist
-  sos: "SOS", // CLIENT-REVIEW
-  language: "English", // CLIENT-REVIEW
-  sosHref: "/legal#sos",
+  place: "Swansea SA1",
+  warningsLabel: "Met Office warnings",
+  warningsHref: "https://www.metoffice.gov.uk/weather/warnings-and-advice/uk-warnings",
+  languages: ["EN", "বাংলা", "Cymraeg"], // only EN is active until the client supplies translations
+  notifications: ["Care & SOS", "Jobs & Visas", "Housing & Market", "Pass & Deals"],
 };
+
+// SOS modal content from the Care module of the master document. Numbers are dialled with tel: links.
+export const SOS = {
+  title: "Emergency Crisis & Warm Hub Assistance",
+  tagline: "Instant access to emergency hotlines, mental health support, and warm community spaces across South Wales.",
+  dignity: "Confidential & Safe: Dialing hotlines via BayConnect does not log or store your personal identity.",
+  hotlines: [
+    { title: "NHS Urgent Medical Helpline (111)", sub: "For urgent non-life-threatening medical advice & NHS Wales signposting.", cta: "Call NHS 111", tel: "tel:111" },
+    { title: "Samaritans Mental Wellbeing (116 123)", sub: "Free 24/7 confidential emotional support & mental health listening.", cta: "Call Samaritans 116 123", tel: "tel:116123" },
+    { title: "UK Police, Fire & Emergency (999 / 101)", sub: "Dial 999 for immediate danger or 101 for non-emergency police reporting.", cta: "Call Emergency 999", tel: "tel:999" },
+    { title: "Bangladesh High Commission London (+44 20 7584 0081)", sub: "Consular assistance, passport loss, and emergency diaspora advice.", cta: "Call Consular Desk", tel: "tel:+442075840081" },
+  ],
+  hubsHeading: "Localized Warm Hubs & Foodbank Spaces (Swansea)",
+  hubs: [
+    { name: "SASS (Swansea Asylum Seekers Support)", where: "St Mark's Church, Uplands (SA2)", services: "Open Drop-in, hot drinks, friendly advice, and community support." },
+    { name: "EYST (Ethnic Youth Support Team)", where: "Bryn Y Mor Rd (SA1)", services: "BAME Family & Youth advice, legal signposting, and advocacy." },
+    { name: "Manselton Community Drop-In", where: "Manselton Area (SA5)", services: "Local warm space, free tea/coffee, and neighborly connection." },
+    { name: "Dyfatty Junction Community Spaces", where: "Units 106–109 Dyfatty (SA1)", services: "Community Kitchen (Unit 106), Connect Zone (Unit 107), and Pop-up Support (Unit 108)." },
+  ],
+  mapLabel: "Open Interactive Crisis Map in Google Maps",
+  mapHref: "https://www.google.com/maps/search/?api=1&query=warm+hub+drop-in+Swansea",
+} as const;
 
 export const DATA_SAVER_KEY = "bc-data-saver";
 
@@ -130,4 +221,9 @@ export function writeDataSaver(on: boolean, store?: KV | null): void {
   } catch {
     // Not remembered, the toggle still works for this visit.
   }
+}
+
+/** Sets the data-saver class on the page. globals.css hides non-essential images under it. */
+export function applyDataSaver(on: boolean, root: { classList: Pick<DOMTokenList, "toggle"> } = document.documentElement): void {
+  root.classList.toggle("data-saver", on);
 }

@@ -2,11 +2,13 @@
 
 import { useRef } from "react";
 import Link from "next/link";
-import { Plus, X } from "lucide-react";
-import { FAB_ACTIONS } from "@/lib/hub";
+import { MessageCircle, Plus, X } from "lucide-react";
+import { FAB_ACTIONS, FAB_WHATSAPP } from "@/lib/hub";
 
 // The + button and its bottom sheet. A native modal dialog gives the focus trap, Escape to close and focus return.
-// Hidden from lg up where the menu and the pages carry the same links.
+// It is the only floating control: WhatsApp Support sits inside the sheet. Hidden from lg up where the menu carries the links.
+
+const row = "flex min-h-12 items-center rounded-lg px-3 text-base font-semibold text-top-bar hover:bg-slate-100";
 
 export default function HubFab() {
   const sheet = useRef<HTMLDialogElement>(null);
@@ -17,7 +19,7 @@ export default function HubFab() {
         aria-label="Add something"
         aria-haspopup="dialog"
         onClick={() => sheet.current?.showModal()}
-        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 touch-manipulation items-center justify-center rounded-full bg-top-bar text-white shadow-lg motion-safe:transition-transform active:scale-95 print:hidden lg:hidden"
+        className="fixed bottom-[calc(80px+env(safe-area-inset-bottom))] right-5 z-40 flex h-14 w-14 touch-manipulation items-center justify-center rounded-full bg-top-bar text-white shadow-lg motion-safe:transition-transform active:scale-95 print:hidden lg:hidden"
       >
         <Plus className="h-7 w-7" aria-hidden="true" />
       </button>
@@ -38,12 +40,18 @@ export default function HubFab() {
             {FAB_ACTIONS.map((a) => (
               <li key={a.label}>
                 {a.href.startsWith("/") ? (
-                  <Link href={a.href} onClick={() => sheet.current?.close()} className="flex min-h-12 items-center rounded-lg px-3 text-base font-semibold text-top-bar hover:bg-slate-100">{a.label}</Link>
+                  <Link href={a.href} onClick={() => sheet.current?.close()} className={row}>{a.label}</Link>
                 ) : (
-                  <a href={a.href} className="flex min-h-12 items-center rounded-lg px-3 text-base font-semibold text-top-bar hover:bg-slate-100">{a.label}</a>
+                  <a href={a.href} className={row}>{a.label}</a>
                 )}
               </li>
             ))}
+            <li className="mt-1 border-t border-slate-200 pt-1">
+              <a href={FAB_WHATSAPP.href} target="_blank" rel="noopener noreferrer" className={`${row} gap-2`}>
+                <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                {FAB_WHATSAPP.label}
+              </a>
+            </li>
           </ul>
         </div>
       </dialog>

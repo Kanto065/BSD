@@ -81,3 +81,10 @@ body {
 @keyframes maint-scroll {
   to { transform: translateX(-100%); }
 }
+
+/* Hub SOS and notification dialogs: blurred backdrop. */
+.sos-dialog::backdrop { background: rgb(15 23 42 / 0.5); backdrop-filter: blur(4px); }
+
+/* Hub data saver (set from the utility bar): hide images that are not essential. Mark an image data-essential to keep it. */
+.data-saver img:not([data-essential]),
+.data-saver video { display: none; }

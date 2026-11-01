@@ -7,6 +7,7 @@ import UtilityBar from "@/components/hub/UtilityBar";
 import MegaMenu from "@/components/hub/MegaMenu";
 import HubFab from "@/components/hub/HubFab";
 import LegalBanner from "@/components/hub/LegalBanner";
+import Footer from "@/components/hub/Footer";
 
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 const montserrat = Montserrat({ subsets: ["latin"], display: "swap", variable: "--font-montserrat" });
@@ -32,12 +33,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <UtilityBar />
         <MegaMenu />
         <div className="flex-1">{children}</div>
+        <Footer />
         <LegalBanner />
-        <footer className="bg-navy-shell px-4 py-6 text-sm text-slate-300">
-          <p className="mx-auto max-w-5xl">
-            {site.name} is part of the <a href={SITES.bsd.origin} className="inline-flex min-h-12 items-center underline hover:text-white focus-visible:outline-white">BSD Wales</a> network.
-          </p>
-        </footer>
         <HubFab />
         <BottomNav site="hub" />
       </body>

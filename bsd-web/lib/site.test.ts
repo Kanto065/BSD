@@ -48,6 +48,21 @@ describe("resolveRoute", () => {
   });
 });
 
+describe("portal redirects", () => {
+  it.each([
+    ["/students", "/portal/students"],
+    ["/newcomer", "/portal/newcomers"],
+    ["/welcome", "/portal/newcomers"],
+  ])("%s goes to %s on the hub and bsd.wales", (from, to) => {
+    expect(resolveRoute("hub", from)).toEqual({ action: "redirect", to });
+    expect(resolveRoute("bsd", from)).toEqual({ action: "redirect", to: "https://bayconnect.uk" + to });
+  });
+  it("leaves the card and market hosts and the portal paths alone", () => {
+    expect(resolveRoute("card", "/students")).toEqual({ action: "rewrite", to: "/card-site/students" });
+    expect(resolveRoute("hub", "/portal/students")).toEqual({ action: "rewrite", to: "/hub-site/portal/students" });
+  });
+});
+
 describe("buildManifest", () => {
   it.each([
     ["bsd", "Bangladeshi Business & Service Directory", "BSD", "#0C2E42"],

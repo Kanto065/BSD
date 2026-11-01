@@ -60,7 +60,10 @@ export function siteFromHost(host?: string | null): SiteKey {
   return HOSTS[h] ?? "bsd";
 }
 
-export type RouteResult = { action: "next" } | { action: "rewrite"; to: string } | { action: "notFound" };
+export type RouteResult = { action: "next" } | { action: "rewrite"; to: string } | { action: "notFound" } | { action: "redirect"; to: string };
+
+// Old portal addresses go to the portal paths of the Revision 2 document. From bsd.wales the target is absolute.
+const PORTAL_REDIRECTS: Record<string, string> = { "/students": "/portal/students", "/newcomer": "/portal/newcomers", "/welcome": "/portal/newcomers" };
 
 const INTERNAL = ["/card-site", "/market-site", "/hub-site"];
 const isInternal = (p: string) => INTERNAL.some((i) => p === i || p.startsWith(i + "/"));
@@ -68,6 +71,8 @@ const SHARED = ["/manifest.webmanifest", "/robots.txt", "/favicon.ico"];
 
 export function resolveRoute(site: SiteKey, pathname: string): RouteResult {
   if (isInternal(pathname)) return { action: "notFound" };
+  const portal = PORTAL_REDIRECTS[pathname];
+  if (portal && (site === "hub" || site === "bsd")) return { action: "redirect", to: site === "hub" ? portal : SITES.hub.origin + portal };
   if (site === "bsd") return { action: "next" };
   if (SHARED.includes(pathname) || pathname.startsWith("/pwa-icon/")) return { action: "next" };
   return { action: "rewrite", to: pathname === "/" ? SITES[site].prefix : SITES[site].prefix + pathname };

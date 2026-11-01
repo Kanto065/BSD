@@ -18,7 +18,7 @@ export default function Page() {
           <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-5xl">{SITES.hub.name}</h1>
           {/* CLIENT-REVIEW: the tagline is the spec's ecosystem principle, the sentence after it is ours. */}
           <p className="mt-3 text-lg font-medium text-teal-300">One Account. One Pass. One Dashboard.</p>
-          <p className="mt-2 max-w-[55ch] text-slate-200">Twelve services for South Wales, from housing and jobs to events and volunteering.</p>
+          <p className="mt-2 max-w-[55ch] text-slate-200">Twelve hubs for South Wales, from housing and jobs to events and volunteering.</p>
           <div className="mt-6 max-w-md rounded-2xl bg-white/[0.06] px-5 py-4 ring-1 ring-white/15">
             <SiteSession site="hub" apiBase={apiBase} />
           </div>

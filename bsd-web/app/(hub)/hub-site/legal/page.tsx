@@ -1,16 +1,21 @@
 import ComingSoon from "@/components/hub/ComingSoon";
+import { LEGAL_BLOCKS, LEGAL_COPYRIGHT, LEGAL_HEADING } from "@/lib/hub";
 
 export default function Page() {
   return (
     <ComingSoon path="/legal">
-      {/* CLIENT-REVIEW: the SOS wording below is ours. The top bar SOS link points here. */}
-      <section id="sos" aria-labelledby="sos-title" className="mt-10 max-w-[60ch] scroll-mt-24 rounded-2xl border border-red-200 bg-white p-5">
-        <h2 id="sos-title" className="font-heading text-xl font-bold text-navy-shell">In an emergency</h2>
-        <p className="mt-2 text-slate-700">
-          If you or someone else is in danger, call{" "}
-          <a href="tel:999" className="inline-flex min-h-12 items-center font-bold text-top-bar underline">999</a> now. More help and support links
-          will be listed here.
-        </p>
+      {/* CLIENT-REVIEW: the client's long statutory text, verbatim (including "non-commercial,fuel"). The banner on every page carries the short notices. */}
+      <section aria-labelledby="statutory" className="mt-10 max-w-[70ch] rounded-2xl border border-slate-200 bg-white p-5">
+        <h2 id="statutory" className="font-heading text-lg font-bold text-navy-shell">{LEGAL_HEADING}</h2>
+        <dl className="mt-3 space-y-4 text-sm leading-relaxed text-slate-800">
+          {LEGAL_BLOCKS.map((b) => (
+            <div key={b.title}>
+              <dt className="font-bold">{b.title}:</dt>
+              <dd>{b.text}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-4 border-t border-slate-200 pt-3 text-xs text-slate-700">{LEGAL_COPYRIGHT}</p>
       </section>
     </ComingSoon>
   );

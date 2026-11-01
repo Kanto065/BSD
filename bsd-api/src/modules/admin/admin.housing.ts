@@ -3,7 +3,8 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { rolesFrom } from "../../plugins/auth.js";
 import { sanitizeText } from "../../common/sanitize.js";
-import { ADMIN_BADGES, HOUSING_LISTING_DAYS, SETTING_KEY } from "../../common/housing.js";
+import { ADMIN_BADGES, EPC_SETTING_KEY, HOUSING_LISTING_DAYS, SETTING_KEY } from "../../common/housing.js";
+import { readEpcSettings } from "../housing/housing.extras.js";
 import { depositCapWeeks } from "../housing/housing.routes.js";
 import { audit, idParams, invalid, page, pageQuery } from "./admin.service.js";
 
@@ -113,6 +114,20 @@ const adminHousingRoutes: FastifyPluginAsync = async (app) => {
       audit(app.prisma, req.admin!.id, "HOUSING_SETTINGS", "SiteSetting", SETTING_KEY, b.data),
     ]);
     return { ok: true, ...b.data };
+  });
+
+  // ---- HS5 heating estimate coefficients (CLIENT-REVIEW placeholders) ----
+
+  app.get("/epc-settings", admin, async () => readEpcSettings(app.prisma));
+  app.put("/epc-settings", admin, async (req, reply) => {
+    const rate = z.number().min(1).max(5000);
+    const b = z.object({ kwhPerM2: z.object({ A: rate, B: rate, C: rate, D: rate, E: rate, F: rate, G: rate }).strict(), pencePerKwh: z.number().min(0.1).max(200) }).strict().safeParse(req.body);
+    if (!b.success) return invalid(reply, b.error);
+    await app.prisma.$transaction([
+      app.prisma.siteSetting.upsert({ where: { key: EPC_SETTING_KEY }, create: { key: EPC_SETTING_KEY, value: b.data, updatedById: req.admin!.id }, update: { value: b.data, updatedById: req.admin!.id } }),
+      audit(app.prisma, req.admin!.id, "HOUSING_EPC_SETTINGS", "SiteSetting", EPC_SETTING_KEY, b.data),
+    ]);
+    return { ok: true };
   });
 
   // ---- council tax reference ----

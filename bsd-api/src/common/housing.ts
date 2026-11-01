@@ -52,3 +52,22 @@ export const femaleOnlyAllowed = (kind: string) => kind === "ROOM_SHARE";
 
 /** The prefilled WhatsApp text, with the sector of the listing. Spec section 4. */
 export const whatsappDraft = (sector: string) => `Hi, I saw your room listing on BayConnect Housing (${sector}). Is it available for viewing?`;
+
+// ---- HS3 vault and HS5 heating estimate ----
+
+export const VAULT_MAX_VAULTS = 10;
+export const VAULT_MAX_PHOTOS = 40;
+export const EPC_SETTING_KEY = "housing_epc";
+
+/** CLIENT-REVIEW: placeholder coefficients. kWh of heating per square metre per year for each EPC band, and a price per kWh. An admin edits both. */
+export type EpcSettings = { kwhPerM2: Record<string, number>; pencePerKwh: number };
+export const DEFAULT_EPC: EpcSettings = { kwhPerM2: { A: 50, B: 90, C: 140, D: 200, E: 280, F: 380, G: 480 }, pencePerKwh: 7 };
+
+/** Rough monthly heating cost in pence for a rating and floor area. Null for an unknown rating or a silly area. */
+export function heatingEstimate(rating: string, floorM2: number, s: EpcSettings = DEFAULT_EPC): number | null {
+  const kwh = s.kwhPerM2[rating.toUpperCase()];
+  if (kwh === undefined || !(floorM2 >= 5 && floorM2 <= 1000)) return null;
+  return Math.round((kwh * floorM2 * s.pencePerKwh) / 12);
+}
+
+export const vaultStamp = (now = new Date()) => `BayConnect Move-In ${now.toISOString().slice(0, 16).replace("T", " ")} UTC`;

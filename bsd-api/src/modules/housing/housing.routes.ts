@@ -58,7 +58,10 @@ const messageSelect = {
   listing: { select: { slug: true, title: true, postcodeDistrict: true } },
 } as const;
 
+import housingExtras from "./housing.extras.js";
+
 const housingRoutes: FastifyPluginAsync = async (app) => {
+  await app.register(housingExtras);
   app.addHook("onSend", async (_req, reply) => {
     reply.header("Cache-Control", "no-store");
   });

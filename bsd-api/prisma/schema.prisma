@@ -417,6 +417,7 @@ model User {
   voiceSupports        VoiceSupport[]
   eventVolunteerSignups EventVolunteerSignup[]
   eventMemberVoices    EventMemberVoice[]
+  housingVaults        HousingVault[]
 }
 
 // The saved business details of one member, reused to prefill forms. Json until a field needs to be queried.
@@ -1710,4 +1711,35 @@ model EventMilestone {
   whenText  String? // free text such as "Spring", dates are not given in the document
   sortOrder Int     @default(0)
   active    Boolean @default(true)
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// MOD-005 Housing extras (migration 33_housing_extras). HS3 Move-In Vault: dated photos of a rental at move-in, kept in
+// private storage (never a public URL) and shown only to their owner. The hash and server time make a photo hard to dispute.
+// ---------------------------------------------------------------------------------------------------------------
+
+model HousingVault {
+  id        String               @id @default(cuid())
+  userId    String
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String
+  createdAt DateTime             @default(now())
+  photos    HousingVaultPhoto[]
+
+  @@index([userId])
+}
+
+model HousingVaultPhoto {
+  id        String       @id @default(cuid())
+  vaultId   String
+  vault     HousingVault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  room      String
+  note      String?
+  key       String // private object storage key
+  sha256    String
+  width     Int
+  height    Int
+  takenAt   DateTime     @default(now())
+
+  @@index([vaultId, takenAt])
 }

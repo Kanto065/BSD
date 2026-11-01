@@ -9,22 +9,28 @@ export const MARKET_MAX_SIDE = 1600;
 export const MARKET_MAX_BYTES = 300 * 1024;
 export const MARKET_THUMB_SIDE = 480;
 export const MARKET_MAX_IMAGES = 5;
+export const DEFAULT_MARK = "bsd.wales";
 
 export type MarketImageResult = { master: Buffer; thumb: Buffer; width: number; height: number };
 
 const open = (buf: Buffer) => sharp(buf, { limitInputPixels: MAX_INPUT_PIXELS, failOn: "error" });
 
-function watermark(width: number, height: number): Buffer {
-  const size = Math.max(14, Math.round(Math.min(width, height) * 0.045));
-  const w = Math.round(size * 6.4);
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** The stamp text defaults to "bsd.wales". A longer text (Housing) is shrunk so it always fits inside 95 percent of the image width. */
+function watermark(width: number, height: number, text: string): Buffer {
+  let size = Math.max(14, Math.round(Math.min(width, height) * 0.045));
+  const charW = text === DEFAULT_MARK ? 0.71 : 0.62;
+  size = Math.max(8, Math.min(size, Math.floor((width * 0.95 - 8) / (text.length * charW))));
+  const w = Math.min(width, Math.round(size * charW * text.length) + 8);
   const h = Math.round(size * 1.6);
   return Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">` +
-      `<text x="${w - 4}" y="${Math.round(size * 1.2)}" font-family="sans-serif" font-size="${size}" font-weight="bold" text-anchor="end" fill="#ffffff" fill-opacity="0.85" stroke="#000000" stroke-opacity="0.45" stroke-width="${Math.max(1, size / 14)}" paint-order="stroke">bsd.wales</text></svg>`
+      `<text x="${w - 4}" y="${Math.round(size * 1.2)}" font-family="sans-serif" font-size="${size}" font-weight="bold" text-anchor="end" fill="#ffffff" fill-opacity="0.85" stroke="#000000" stroke-opacity="0.45" stroke-width="${Math.max(1, size / 14)}" paint-order="stroke">${esc(text)}</text></svg>`
   );
 }
 
-export async function processMarketImage(input: Buffer): Promise<MarketImageResult> {
+export async function processMarketImage(input: Buffer, mark: string = DEFAULT_MARK): Promise<MarketImageResult> {
   if (!sniffImageType(input)) throw new ImageRejected("unsupported_type", "Only JPEG, PNG and WebP images are accepted");
   try {
     const meta = await open(input).metadata();
@@ -38,9 +44,9 @@ export async function processMarketImage(input: Buffer): Promise<MarketImageResu
         .rotate()
         .resize({ width: side, height: side, fit: "inside", withoutEnlargement: true })
         .toBuffer({ resolveWithObject: true });
-      const mark = watermark(info.width, info.height);
+      const stamp = watermark(info.width, info.height, mark);
       for (const quality of [80, 65, 50, 38]) {
-        const master = await sharp(base).composite([{ input: mark, gravity: "southeast" }]).webp({ quality, effort: 4 }).toBuffer();
+        const master = await sharp(base).composite([{ input: stamp, gravity: "southeast" }]).webp({ quality, effort: 4 }).toBuffer();
         if (master.length <= MARKET_MAX_BYTES) {
           const thumb = await sharp(master).resize({ width: MARKET_THUMB_SIDE, height: MARKET_THUMB_SIDE, fit: "inside", withoutEnlargement: true }).webp({ quality: 70 }).toBuffer();
           return { master, thumb, width: info.width, height: info.height };

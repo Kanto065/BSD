@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { BadgeCheck, BookOpen, Briefcase, ClipboardList, Download, ExternalLink, FileClock, FilePen, FolderTree, Globe, GraduationCap, HandHeart, HeartHandshake, Inbox, KeyRound, Languages, LayoutDashboard, ListChecks, LogOut, MessageSquare, Store, Tag, Users } from "lucide-react";
+import { BadgeCheck, BookOpen, Briefcase, ClipboardList, Download, ExternalLink, FileClock, FilePen, FolderTree, Globe, GraduationCap, HandHeart, HeartHandshake, Home, Inbox, KeyRound, Languages, LayoutDashboard, ListChecks, LogOut, MessageSquare, Store, Tag, Users } from "lucide-react";
 import { atLeast, useSession, type Role } from "@/lib/admin-session";
 import { Skeleton, useAdminData } from "@/components/admin/ui";
 
@@ -34,6 +34,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/admin/students", label: "Students", icon: GraduationCap, minimum: "MODERATOR", count: (c) => c.pendingStudents },
       { href: "/admin/messages", label: "Messages", icon: MessageSquare, minimum: "MODERATOR", count: (c) => c.openMessages },
       { href: "/admin/market", label: "Market", icon: Store, minimum: "MODERATOR", count: (c) => c.market },
+      { href: "/admin/housing", label: "Housing", icon: Home, minimum: "MODERATOR" },
       { href: "/admin/offers", label: "Offers", icon: Tag, minimum: "MODERATOR", count: (c) => c.offers },
       { href: "/admin/jobs", label: "Jobs", icon: Briefcase, minimum: "MODERATOR" },
     ],

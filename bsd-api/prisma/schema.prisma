@@ -397,6 +397,11 @@ model User {
   jobApplications      JobApplication[]
   jobSaves             JobSave[]
   workHourLogs         WorkHourLog[]
+  housingListings      HousingListing[]
+  housingSaves         HousingSave[]
+  housingReports       HousingReport[]
+  housingMessagesSent  HousingMessage[]      @relation("HousingMessageFrom")
+  housingMessagesGot   HousingMessage[]      @relation("HousingMessageTo")
 }
 
 // The saved business details of one member, reused to prefill forms. Json until a field needs to be queried.
@@ -1108,4 +1113,191 @@ model TrainingCourse {
   sortOrder   Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+// ---------------------------------------------------------------------------------------------------------------
+// MOD-005 Housing & Sublet Shield (migration 22). Same visibility rules as the Marketplace: a public body carries the
+// postcode district only, never the street or a phone number unless the listing is COMMERCIAL (Option A).
+// ---------------------------------------------------------------------------------------------------------------
+enum HousingKind {
+  STUDENT_SUBLET
+  ROOM_SHARE
+  FAMILY_HOME
+  WHOLE_PROPERTY
+}
+
+// SHORT is 1 to 3 months, LONG is 6 to 12 months.
+enum HousingTerm {
+  SHORT
+  LONG
+}
+
+enum HousingStatus {
+  PENDING
+  ACTIVE
+  LET
+  ARCHIVED
+  REMOVED
+}
+
+enum RentPeriod {
+  PW
+  PCM
+}
+
+enum EpcRating {
+  A
+  B
+  C
+  D
+  E
+  F
+  G
+}
+
+// SECURE: phone and WhatsApp hidden, contact only through messages and approved requests. COMMERCIAL: Option A, for a
+// registered business (an APPROVED directory business owned by the poster).
+enum HousingContactMode {
+  SECURE
+  COMMERCIAL
+}
+
+// RESIDENT_VERIFIED is automatic (the poster is a signed in member) and is never stored. The other three are awarded by an admin.
+enum HousingBadge {
+  RESIDENT_VERIFIED
+  HOUSING_VERIFIED
+  TRUSTED_PARTNER
+  COMMUNITY_VERIFIED
+}
+
+enum HousingMessageKind {
+  MESSAGE
+  CONTACT_REQUEST
+}
+
+enum HousingMessageStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+model HousingListing {
+  id               String                @id @default(cuid())
+  slug             String                @unique
+  ownerUserId      String
+  owner            User                  @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  kind             HousingKind
+  term             HousingTerm
+  title            String
+  description      String
+  rentPence        Int
+  rentPeriod       RentPeriod
+  rentPcmPence     Int // monthly equivalent, kept for filtering and sorting
+  depositPence     Int?
+  billsIncluded    Boolean               @default(false)
+  billsNote        String?
+  councilTaxExempt Boolean               @default(false)
+  epcRating        EpcRating?
+  femaleOnly       Boolean               @default(false) // room share only
+  accessible       Boolean               @default(false)
+  bedrooms         Int?
+  availableFrom    DateTime?
+  availableTo      DateTime?
+  postcode         String // full, normalised. Never in a public body when hideFullAddress is true
+  postcodeDistrict String
+  hideFullAddress  Boolean               @default(true)
+  contactMode      HousingContactMode    @default(SECURE)
+  whatsapp         String?
+  phone            String?
+  status           HousingStatus         @default(PENDING)
+  removalReason    String?
+  reportCount      Int                   @default(0)
+  createdAt        DateTime              @default(now())
+  bumpedAt         DateTime              @default(now())
+  expiresAt        DateTime
+  closedAt         DateTime?
+  images           HousingImage[]
+  badges           HousingListingBadge[]
+  saves            HousingSave[]
+  reports          HousingReport[]
+  messages         HousingMessage[]
+
+  @@index([status, bumpedAt])
+  @@index([postcodeDistrict])
+  @@index([ownerUserId])
+}
+
+model HousingImage {
+  id        String         @id @default(cuid())
+  listingId String
+  listing   HousingListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  key       String
+  thumbKey  String
+  width     Int
+  height    Int
+  sortOrder Int            @default(0)
+
+  @@index([listingId])
+}
+
+model HousingListingBadge {
+  listingId String
+  listing   HousingListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  badge     HousingBadge
+  awardedBy String?
+  createdAt DateTime       @default(now())
+
+  @@id([listingId, badge])
+}
+
+model HousingSave {
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String
+  listing   HousingListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now())
+
+  @@id([userId, listingId])
+}
+
+model HousingReport {
+  id             String         @id @default(cuid())
+  listingId      String
+  listing        HousingListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  reporterUserId String
+  reporter       User           @relation(fields: [reporterUserId], references: [id], onDelete: Cascade)
+  reason         String
+  note           String?
+  createdAt      DateTime       @default(now())
+
+  @@unique([listingId, reporterUserId])
+}
+
+// An asynchronous message or contact request from a member to the listing owner. No realtime chat.
+model HousingMessage {
+  id         String               @id @default(cuid())
+  listingId  String
+  listing    HousingListing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  fromUserId String
+  from       User                 @relation("HousingMessageFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUserId   String
+  to         User                 @relation("HousingMessageTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  kind       HousingMessageKind
+  body       String
+  status     HousingMessageStatus @default(PENDING)
+  reply      String?
+  createdAt  DateTime             @default(now())
+  decidedAt  DateTime?
+
+  @@index([toUserId, createdAt])
+  @@index([fromUserId, createdAt])
+  @@index([listingId])
+}
+
+// Typical council tax for a postcode district. Edited by an admin; the client supplies the real figures.
+model CouncilTaxBandRef {
+  district     String   @id
+  authority    String
+  band         String // "A" to "H"
+  monthlyPence Int?
+  note         String?
+  updatedAt    DateTime @updatedAt
 }

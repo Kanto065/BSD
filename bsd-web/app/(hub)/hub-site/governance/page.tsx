@@ -1,5 +1,8 @@
-import ComingSoon from "@/components/hub/ComingSoon";
+import PolicyPage from "@/components/hub/PolicyPage";
+import { GOVERNANCE_HUB } from "@/lib/legal";
+
+export const metadata = { title: "governance | BayConnect" };
 
 export default function Page() {
-  return <ComingSoon path="/governance" />;
+  return <PolicyPage hub={GOVERNANCE_HUB} />;
 }

@@ -42,13 +42,13 @@ describe("hub modules and stub routes", () => {
     expect(new Set(MODULES.map((m) => m.tier))).toEqual(new Set(TIERS));
     expect(LOCAL_MODULES.map((m) => m.href)).toEqual(["/portal", "/housing", "/jobs", "/community-voice", "/events", "/resources", "/travel", "/volunteer", "/care"]);
     // Modules with a real page no longer have a ComingSoon stub.
-    const REAL = new Set(["/care", "/portal", "/housing", "/jobs", "/community-voice", "/events"]);
+    const REAL = new Set(["/care", "/portal", "/housing", "/jobs", "/community-voice", "/events", "/resources", "/travel", "/volunteer"]);
     for (const m of LOCAL_MODULES.filter((x) => !REAL.has(x.href))) expect(read(`app/(hub)/hub-site${m.href}/page.tsx`)).toContain(`path="${m.href}"`);
   });
 
   it("has a stub page for the portal sub pages and the three policy hubs, and none for the old /students", () => {
     expect(EXTRA_PAGES.map((p) => p.href)).toEqual(["/portal/students", "/portal/newcomers", "/legal", "/terms", "/governance"]);
-    for (const p of EXTRA_PAGES.filter((x) => !x.href.startsWith("/portal"))) expect(read(`app/(hub)/hub-site${p.href}/page.tsx`)).toContain(`path="${p.href}"`);
+    for (const p of EXTRA_PAGES.filter((x) => !x.href.startsWith("/portal") && !["/legal", "/terms", "/governance"].includes(x.href))) expect(read(`app/(hub)/hub-site${p.href}/page.tsx`)).toContain(`path="${p.href}"`);
     expect(() => read("app/(hub)/hub-site/students/page.tsx")).toThrow();
   });
 });

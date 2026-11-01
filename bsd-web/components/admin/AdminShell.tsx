@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { BadgeCheck, BookOpen, Briefcase, CalendarDays, ClipboardList, Download, ExternalLink, FileClock, FilePen, FolderTree, Globe, GraduationCap, HandHeart, HeartHandshake, Home, Inbox, KeyRound, Languages, LayoutDashboard, ListChecks, LogOut, Megaphone, MessageSquare, Store, Tag, Users } from "lucide-react";
+import { BadgeCheck, BookOpen, Briefcase, CalendarDays, ClipboardList, Download, ExternalLink, FileClock, FilePen, FolderTree, Globe, Handshake, Library, Plane, GraduationCap, HandHeart, HeartHandshake, Home, Inbox, KeyRound, Languages, LayoutDashboard, ListChecks, LogOut, Megaphone, MessageSquare, Store, Tag, Users } from "lucide-react";
 import { atLeast, useSession, type Role } from "@/lib/admin-session";
 import { Skeleton, useAdminData } from "@/components/admin/ui";
 

@@ -388,6 +388,10 @@ model User {
   supportTickets       SupportTicket[]
   careJobs             CareJob[]
   careSponsorships     CareSponsorship[]
+  employerProfile      EmployerProfile?
+  jobApplications      JobApplication[]
+  jobSaves             JobSave[]
+  workHourLogs         WorkHourLog[]
 }
 
 // The saved business details of one member, reused to prefill forms. Json until a field needs to be queried.
@@ -854,4 +858,146 @@ model WarmHub {
   services  String
   active    Boolean @default(true)
   sortOrder Int     @default(0)
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// MOD-006 Jobs, Skills and Career (migration 23). Free posting. The minimum wage rates live in SiteSetting key "nmw",
+// never in code. Hours in WorkHourLog are self-reported: BayConnect does not verify off-platform work.
+// ---------------------------------------------------------------------------------------------------------------
+enum JobTrack {
+  STUDENT_PART_TIME
+  FULL_TIME
+  GRADUATE
+  VOLUNTEER_GIG
+}
+
+enum JobStatus {
+  ACTIVE
+  CLOSED
+  REMOVED
+}
+
+// Set by the team only. Never by the employer.
+enum EmployerBadge {
+  NONE
+  COMMUNITY_VERIFIED
+  BSD_VERIFIED
+  TRUSTED
+  PRIVILEGE_PARTNER
+}
+
+enum ApplicationStatus {
+  SENT
+  VIEWED
+  SHORTLISTED
+  REJECTED
+  HIRED
+}
+
+enum HourSource {
+  SELF
+  VOLUNTEER
+}
+
+model EmployerProfile {
+  id               String        @id @default(cuid())
+  userId           String        @unique
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName     String
+  whatsapp         String // shown only to signed in members
+  postcode         String
+  postcodeDistrict String
+  badge            EmployerBadge @default(NONE)
+  createdAt        DateTime      @default(now())
+  jobs             Job[]
+}
+
+model Job {
+  id               String           @id @default(cuid())
+  employerId       String
+  employer         EmployerProfile  @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  title            String
+  description      String
+  track            JobTrack
+  category         String // retail-dining, delivery-driver, care-healthcare, trades, other
+  payPence         Int // per hour
+  ageBand          String // key of an NMW band, see common/nmw.ts
+  hoursPerWeek     Float
+  shiftText        String
+  postcode         String
+  postcodeDistrict String
+  visaSafe         Boolean // hoursPerWeek <= 20, computed on write
+  status           JobStatus        @default(ACTIVE)
+  removalReason    String?
+  createdAt        DateTime         @default(now())
+  expiresAt        DateTime
+  applications     JobApplication[]
+  saves            JobSave[]
+
+  @@index([status, track, createdAt])
+  @@index([postcodeDistrict])
+  @@index([employerId])
+}
+
+model JobApplication {
+  id          String            @id @default(cuid())
+  jobId       String
+  job         Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status      ApplicationStatus @default(SENT)
+  note        String?
+  createdAt   DateTime          @default(now())
+  respondedAt DateTime?
+
+  @@unique([jobId, userId])
+  @@index([userId])
+}
+
+model JobSave {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, jobId])
+}
+
+// Self-reported. workedAt is an instant (the API stores midday London time of the day the member picked).
+model WorkHourLog {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workedAt  DateTime
+  hours     Float
+  source    HourSource @default(SELF)
+  note      String?
+  createdAt DateTime   @default(now())
+
+  @@index([userId, workedAt])
+}
+
+// Admin-edited term dates. With no rows at all every week counts as term time (the safe side).
+model TermPeriod {
+  id       String   @id @default(cuid())
+  label    String
+  startsOn DateTime @db.Date
+  endsOn   DateTime @db.Date
+}
+
+// Signposting only: BayConnect is not a training provider. category: esol, care, digital, driving, other.
+model TrainingCourse {
+  id          String   @id @default(cuid())
+  title       String
+  provider    String
+  summary     String
+  eligibility String?
+  category    String
+  applyUrl    String
+  open        Boolean  @default(true)
+  published   Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { sanitizeText } from "../../common/sanitize.js";
 import { checkCoverage } from "../../common/postcode.js";
 import { slugify } from "../../common/slug.js";
+import { maskIfSecure } from "../../common/shield.js";
 import { ImageRejected } from "../../common/images.js";
 import { MARKET_MAX_IMAGES, processMarketImage, type MarketImageResult } from "../../common/market-images.js";
 import { publicUrl, type ObjectStorage } from "../../common/storage.js";
@@ -35,7 +36,7 @@ export class MarketError extends Error {
 const imageSelect = { select: { key: true, thumbKey: true, width: true, height: true }, orderBy: { sortOrder: "asc" } } as const;
 const listSelect = {
   slug: true, title: true, kind: true, isB2B: true, pricePence: true, negotiable: true, condition: true,
-  postcode: true, postcodeDistrict: true, hideFullAddress: true, bumpedAt: true, createdAt: true,
+  postcode: true, postcodeDistrict: true, hideFullAddress: true, contactMode: true, bumpedAt: true, createdAt: true,
   category: { select: { name: true, slug: true } },
   directoryBusiness: { select: { name: true, slug: true } },
   images: { ...imageSelect, take: 1 },
@@ -70,7 +71,7 @@ export function toListItem(r: Row) {
   return {
     slug: r.slug, title: r.title, kind: r.kind, isB2B: r.isB2B, free: r.kind === "GIVEAWAY",
     pricePence: r.pricePence, negotiable: r.negotiable, condition: r.condition,
-    category: r.category, ...place(r), hideFullAddress: r.hideFullAddress,
+    category: r.category, ...place(r), hideFullAddress: r.hideFullAddress, contactMode: r.contactMode,
     verifiedBusiness: r.directoryBusiness, bumpedAt: r.bumpedAt, createdAt: r.createdAt,
     image: r.images[0] ? img(r.images[0]) : null,
   };
@@ -79,7 +80,7 @@ export function toListItem(r: Row) {
 export function toDetail(r: DetailRow) {
   const { image: _i, ...base } = toListItem(r);
   return {
-    ...base, id: r.id, status: r.status, description: r.description, whatsapp: r.whatsapp,
+    ...base, id: r.id, status: r.status, description: r.description, whatsapp: maskIfSecure(r.contactMode, r.whatsapp), // Privacy Shield: a secure listing never shows its number
     offerPassDiscount: r.offerPassDiscount, passDiscountNote: r.passDiscountNote, vatInvoice: r.vatInvoice, bulkTerms: r.bulkTerms,
     spot: r.spot, images: r.images.map(img),
   };
@@ -88,7 +89,7 @@ export function toDetail(r: DetailRow) {
 /** The owner sees their own full postcode and phone, plus status and the removal reason. */
 export function toMine(r: MineRow) {
   const { phone, removalReason, reportCount, expiresAt, postcode } = r;
-  return { ...toDetail(r), phone, removalReason, reportCount, expiresAt, postcode };
+  return { ...toDetail(r), whatsapp: r.whatsapp, phone, removalReason, reportCount, expiresAt, postcode };
 }
 
 export const SELECTS = { listSelect, detailSelect, mineSelect };
@@ -147,6 +148,7 @@ const createSchema = z.object({
   category: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{1,100}$/, "Choose a category from the list."),
   postcode: text(12).min(1, "Enter the postcode."),
   hideFullAddress: z.string().optional().transform((v) => (v === undefined || v === "" ? undefined : v.trim().toLowerCase() === "true")),
+  contactMode: z.enum(["COMMERCIAL_PUBLIC", "PRIVACY_SECURE"]).optional().or(z.literal("").transform(() => undefined)),
   spotId: optional(text(64)),
   whatsapp: fieldRules.phone,
   phone: optional(fieldRules.phone),
@@ -262,6 +264,7 @@ export async function createListing(
         postcode: coverage.postcode,
         postcodeDistrict: coverage.outward,
         hideFullAddress: s.hideFullAddress ?? !s.isB2B, // Q-M12-6: hidden by default for private sellers
+        contactMode: s.contactMode ?? "COMMERCIAL_PUBLIC", // the web form defaults private sellers to PRIVACY_SECURE, old clients keep today's behaviour
         spotId,
         whatsapp: s.whatsapp,
         phone: s.phone ?? null,
@@ -297,6 +300,7 @@ export const editSchema = z
     negotiable: z.boolean(),
     condition: z.enum(CONDITIONS).nullable(),
     hideFullAddress: z.boolean(),
+    contactMode: z.enum(["COMMERCIAL_PUBLIC", "PRIVACY_SECURE"]),
     spotId: z.string().max(64).nullable(),
     whatsapp: fieldRules.phone,
     phone: z.union([fieldRules.phone, z.literal(""), z.null()]),
@@ -327,6 +331,7 @@ export async function editListing(prisma: PrismaClient, current: { id: string; k
   if (body.negotiable !== undefined) data.negotiable = body.negotiable;
   if (body.condition !== undefined) data.condition = body.condition;
   if (body.hideFullAddress !== undefined) data.hideFullAddress = body.hideFullAddress;
+  if (body.contactMode !== undefined) data.contactMode = body.contactMode;
   if (body.spotId !== undefined) data.spotId = body.spotId === null ? null : await checkSpot(prisma, body.spotId, errors);
   if (body.whatsapp !== undefined) data.whatsapp = body.whatsapp;
   if (body.phone !== undefined) data.phone = body.phone || null;

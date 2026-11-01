@@ -5,6 +5,7 @@ import { MarketFrame } from "@/components/market/MarketFrame";
 import FreeGiftBadge from "@/components/market/FreeGiftBadge";
 import Gallery from "@/components/market/Gallery";
 import ListingActions from "@/components/market/ListingActions";
+import ShieldActions from "@/components/shield/ShieldActions";
 import PassCodeBox from "@/components/market/PassCodeBox";
 import { PRIVACY_MODE_LABEL } from "@/lib/market-home";
 import { publicApiBase } from "@/lib/api";
@@ -79,13 +80,14 @@ export default async function Page({ params }: Props) {
             ) : (
               <p className="mt-2 text-sm text-slate-700">Community member</p>
             )}
-            {!l.isB2B && (
+            {v.secure && (
               <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-800 ring-1 ring-slate-300">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />{PRIVACY_MODE_LABEL}
               </p>
             )}
           </section>
 
+          {v.secure && l.status !== "SOLD" && <ShieldActions apiBase={publicApiBase()} target="market" slug={l.slug} signInHref="/my-account" messagesHref="/messages" />}
           <ListingActions apiBase={publicApiBase()} id={l.id} slug={l.slug} title={l.title} whatsappHref={whatsappLink(l)} canContact={v.contactOpen} />
 
           <p className="flex gap-2 rounded-xl bg-amber-50 p-4 text-sm text-amber-950 ring-1 ring-amber-200">

@@ -45,3 +45,31 @@ export function parseSaved(raw: string | null): string[] {
 }
 
 export const SAVED_KEY = "bsd-saved-businesses";
+
+// ---- Directory model upgrade (migration 29) ----
+
+export type DayHours = { open: string; close: string } | null | undefined;
+export type WeekHours = Partial<Record<"mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun", DayHours>>;
+export const DAYS = [
+  ["mon", "Monday"], ["tue", "Tuesday"], ["wed", "Wednesday"], ["thu", "Thursday"], ["fri", "Friday"], ["sat", "Saturday"], ["sun", "Sunday"],
+] as const;
+export const LANGUAGE_OPTIONS = ["English", "Bengali", "Welsh"] as const;
+export const STRUCTURE_OPTIONS = ["Limited Company", "Sole Trader", "CIC", "Charity", "Community Group", "Faith Organisation", "Not-for-Profit", "Partnership"] as const;
+
+/** One line per day for the weekly operating hours matrix. */
+export function hoursRows(hours: WeekHours | null | undefined): { day: string; text: string }[] {
+  return DAYS.map(([k, label]) => {
+    const h = hours?.[k];
+    return { day: label, text: h ? `${h.open} to ${h.close}` : "Closed" };
+  });
+}
+
+/** The matrix as the API expects it: closed days left out, and only complete spans kept. Null when nothing is set. */
+export function hoursPayload(rows: Record<string, { open: string; close: string }>): WeekHours | null {
+  const out: WeekHours = {};
+  for (const [k] of DAYS) {
+    const r = rows[k];
+    if (r?.open && r.close) out[k] = { open: r.open, close: r.close };
+  }
+  return Object.keys(out).length ? out : null;
+}

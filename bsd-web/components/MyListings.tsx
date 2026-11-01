@@ -11,6 +11,8 @@ import { descriptionStatus } from "@/lib/description";
 import { HIDE_ADDRESS_LABEL, serviceList } from "@/lib/business-profile";
 import { ApiError } from "@/lib/admin-session";
 import { addOwnPhoto, getOwnListing, getOwnListings, memberCall, patchOwnListing, removeOwnPhoto, setOwnLogo, type OwnListing, type OwnListingSummary, type OwnPhoto } from "@/lib/member-api";
+import PrivacyHoursFields, { type PrivacyHours } from "@/components/shield/PrivacyHoursFields";
+import { hoursPayload } from "@/lib/directory-actions";
 
 // The member's own listings, with a form to change the contact and descriptive fields. Name, category, postcode and
 // zone stay with the BSD team (they change moderation or the zone), so the owner is pointed to the update request form.
@@ -225,6 +227,7 @@ type Draft = {
   specialNotes: string;
   serveZones: string[];
   otherAreaText: string;
+  pv: PrivacyHours;
 };
 
 const toDraft = (l: OwnListing): Draft => ({
@@ -242,6 +245,12 @@ const toDraft = (l: OwnListing): Draft => ({
   specialNotes: l.specialNotes ?? "",
   serveZones: l.serveZones,
   otherAreaText: l.otherAreaText ?? "",
+  pv: {
+    communicationMode: l.communicationMode ?? "COMMERCIAL_PUBLIC",
+    structure: l.structure ?? "",
+    languages: l.languages ?? [],
+    hours: Object.fromEntries(Object.entries(l.hoursJson ?? {}).filter(([, v]) => v).map(([k, v]) => [k, v as { open: string; close: string }])),
+  },
 });
 
 function EditListing({ apiBase, id, onBack }: { apiBase: string; id: string; onBack: () => void }) {
@@ -295,6 +304,10 @@ function EditListing({ apiBase, id, onBack }: { apiBase: string; id: string; onB
         specialNotes: d.specialNotes.trim(),
         serveZones: d.serveZones,
         otherAreaText: d.otherAreaText.trim(),
+        communicationMode: d.pv.communicationMode,
+        structure: d.pv.structure || null,
+        languages: d.pv.languages,
+        hoursJson: hoursPayload(d.pv.hours),
       });
       setListing(r.listing);
       setD(toDraft(r.listing));
@@ -434,6 +447,7 @@ function EditListing({ apiBase, id, onBack }: { apiBase: string; id: string; onB
         </label>
         <textarea id="specialNotes" rows={3} value={d.specialNotes} onChange={(e) => set({ specialNotes: e.target.value })} maxLength={500} className={inputClass} />
       </div>
+      <PrivacyHoursFields value={d.pv} onChange={(patch) => set({ pv: { ...d.pv, ...patch } })} />
 
       <PhotoManager apiBase={apiBase} id={id} photos={photos} setPhotos={setPhotos} />
 

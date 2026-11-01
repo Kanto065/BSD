@@ -87,6 +87,10 @@ export type OwnListing = Omit<OwnListingSummary, "_count"> & {
   postcode: string;
   openingHours: string | null;
   specialNotes: string | null;
+  communicationMode?: "COMMERCIAL_PUBLIC" | "PRIVACY_SECURE";
+  structure?: string | null;
+  languages?: string[];
+  hoursJson?: Record<string, { open: string; close: string } | null> | null;
   otherAreaText: string | null;
   serveZones: string[];
   localities: string[];

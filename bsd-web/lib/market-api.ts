@@ -27,6 +27,8 @@ export type MarketListItem = {
   /** "Location: SA5" when the address is hidden, otherwise null. */
   areaLabel: string | null;
   hideFullAddress: boolean;
+  /** Privacy Shield: PRIVACY_SECURE listings carry no number and use the secure message relay. */
+  contactMode?: "COMMERCIAL_PUBLIC" | "PRIVACY_SECURE";
   verifiedBusiness: { name: string; slug: string } | null;
   bumpedAt: string;
   createdAt: string;
@@ -37,7 +39,7 @@ export type MarketDetail = Omit<MarketListItem, "image"> & {
   id: string;
   status: "ACTIVE" | "RESERVED" | "SOLD";
   description: string;
-  whatsapp: string;
+  whatsapp: string | null;
   offerPassDiscount: boolean;
   passDiscountNote: string | null;
   vatInvoice: boolean;
@@ -134,7 +136,7 @@ export const whatsappMessage = (title: string) =>
 
 /** The wa.me address with the client's prefilled message, or null when the number is not usable. */
 export function whatsappLink(l: Pick<MarketDetail, "whatsapp" | "title">): string | null {
-  const base = waLink(l.whatsapp);
+  const base = l.whatsapp ? waLink(l.whatsapp) : null;
   return base ? `${base}?text=${encodeURIComponent(whatsappMessage(l.title))}` : null;
 }
 
@@ -150,7 +152,8 @@ export function listingView(l: MarketDetail) {
     condition: l.condition ? CONDITION_LABEL[l.condition] : null,
     b2b: l.isB2B ? { vatInvoice: l.vatInvoice, bulkTerms: l.bulkTerms } : null,
     verifiedBusiness: l.verifiedBusiness,
-    contactOpen: !closed,
+    secure: l.contactMode === "PRIVACY_SECURE",
+    contactOpen: !closed && l.contactMode !== "PRIVACY_SECURE",
     statusNote: l.status === "SOLD" ? "This item has been sold." : l.status === "RESERVED" ? "This item is reserved." : null,
   };
 }
@@ -198,6 +201,8 @@ export type PostValues = {
   condition: MarketCondition | "";
   postcode: string;
   hideFullAddress: boolean;
+  /** Business listings choose. Private sellers are always PRIVACY_SECURE (Master Document, Marketplace). */
+  contactMode: "COMMERCIAL_PUBLIC" | "PRIVACY_SECURE";
   spotId: string;
   whatsapp: string;
   phone: string;
@@ -208,7 +213,7 @@ export type PostValues = {
 
 export const emptyPost: PostValues = {
   kind: "", isB2B: false, category: "", offerPassDiscount: false, passDiscountNote: "", title: "", description: "", price: "",
-  negotiable: false, condition: "", postcode: "", hideFullAddress: true, spotId: "", whatsapp: "", phone: "", vatInvoice: false,
+  negotiable: false, condition: "", postcode: "", hideFullAddress: true, contactMode: "COMMERCIAL_PUBLIC", spotId: "", whatsapp: "", phone: "", vatInvoice: false,
   bulkTerms: "", legalAcknowledged: false,
 };
 
@@ -280,6 +285,7 @@ export function buildPostForm(v: PostValues, files: File[]): FormData {
   put("category", v.category);
   put("postcode", v.postcode.trim());
   put("hideFullAddress", v.hideFullAddress);
+  put("contactMode", v.isB2B ? v.contactMode : "PRIVACY_SECURE");
   if (v.spotId) put("spotId", v.spotId);
   put("whatsapp", v.whatsapp.trim());
   if (v.phone.trim()) put("phone", v.phone.trim());

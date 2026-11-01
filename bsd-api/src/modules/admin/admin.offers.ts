@@ -26,7 +26,7 @@ const offersAdminRoutes: FastifyPluginAsync = async (app) => {
         orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
         ...page(q.data),
         select: {
-          id: true, title: true, percent: true, terms: true, status: true, rejectionReason: true, decidedAt: true, createdAt: true, updatedAt: true,
+          id: true, title: true, percent: true, terms: true, studentOnly: true, studentExtra: true, status: true, rejectionReason: true, decidedAt: true, createdAt: true, updatedAt: true,
           business: { select: { id: true, name: true, slug: true, status: true } },
         },
       }),

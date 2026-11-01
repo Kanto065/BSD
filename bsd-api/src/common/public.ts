@@ -1,6 +1,8 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { searchClause } from "./search.js";
+import { openNow, parseHours } from "./hours.js";
+import { maskIfSecure } from "./shield.js";
 
 // Everything the public API is allowed to show lives in this file, so the rule "only APPROVED listings, and
 // only these fields" has exactly one home. Every public query goes through publicWhere() and one of the
@@ -34,7 +36,12 @@ export const publicBusinessListSelect = {
   localities: { select: { locality: nameSlug } },
   photos: { where: { isLogo: true }, select: { url: true, thumbUrl: true }, take: 1 },
   // M11-B. Only an admin approved, unpaused offer is ever public.
-  privilegeOffer: { where: { status: "ACTIVE" }, select: { id: true, title: true, percent: true, terms: true } },
+  privilegeOffer: { where: { status: "ACTIVE" }, select: { id: true, title: true, percent: true, terms: true, studentOnly: true, studentExtra: true } },
+  // Privacy Shield and directory model (migration 29). hoursJson only feeds the Open Now badge here.
+  communicationMode: true,
+  structure: true,
+  languages: true,
+  hoursJson: true,
 } satisfies Prisma.BusinessSelect;
 
 export const publicBusinessDetailSelect = {
@@ -95,8 +102,13 @@ export function toPublicListItem(row: ListRow) {
     postcode: hidden ? null : row.postcode,
     address: hidden ? null : row.address,
     areaLabel: hidden ? areaLabel(row) : null,
-    phone: row.phone,
-    whatsapp: row.whatsapp,
+    // Privacy First / Secure Mode: the raw numbers never leave the API. Visitors use the Secure Message route instead.
+    phone: maskIfSecure(row.communicationMode, row.phone),
+    whatsapp: maskIfSecure(row.communicationMode, row.whatsapp),
+    communicationMode: row.communicationMode,
+    structure: row.structure,
+    languages: row.languages,
+    openNow: openNow(row.hoursJson),
     verificationStatus: row.verificationStatus,
     verifiedAt: row.verifiedAt,
     offer: row.privilegeOffer ? { ...row.privilegeOffer, percent: row.privilegeOffer.percent === null ? null : Number(row.privilegeOffer.percent) } : null,
@@ -114,6 +126,7 @@ export function toPublicDetail(row: DetailRow) {
     websiteOrSocial: row.websiteOrSocial,
     servicesOffered: row.servicesOffered,
     openingHours: row.openingHours,
+    hours: parseHours(row.hoursJson),
     specialNotes: row.specialNotes,
     otherAreaText: row.otherAreaText,
     servedZones: row.servedZones.map((z) => z.zone),
@@ -143,6 +156,7 @@ export const filterQuery = pageQuery.extend({
   subcategory: slug.optional(),
   zone: slug.optional(),
   locality: slug.optional(),
+  lang: z.enum(["English", "Bengali", "Welsh"]).optional(),
 });
 
 export type Filters = z.infer<typeof filterQuery>;
@@ -159,6 +173,7 @@ export async function filterConditions(prisma: PrismaClient, f: Partial<Filters>
   if (f.subcategory) c.push({ subcategory: { slug: f.subcategory } });
   if (f.zone) c.push({ OR: [{ zone: { slug: f.zone } }, { servedZones: { some: { zone: { slug: f.zone } } } }] });
   if (f.locality) c.push({ localities: { some: { locality: { slug: f.locality } } } });
+  if (f.lang) c.push({ languages: { has: f.lang } });
   if (f.q) c.push(...(await searchClause(prisma, f.q)));
   return c;
 }

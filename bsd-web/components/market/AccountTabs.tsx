@@ -132,6 +132,7 @@ function AccountBody({ apiBase }: { apiBase: string }) {
 
   return (
     <div>
+      <p className="mb-3 text-sm"><Link href="/messages" className="font-semibold text-bc-bar underline">My messages</Link> (secure messages and contact requests)</p>
       <div role="tablist" aria-label="My account" className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button

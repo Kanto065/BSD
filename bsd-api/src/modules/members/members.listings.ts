@@ -1,9 +1,11 @@
 import type { FastifyPluginAsync } from "fastify";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { sanitizeText, sanitizeTextArray } from "../../common/sanitize.js";
 import { refreshListingGeoSoon } from "../../common/geocode.js";
+import { BUSINESS_STRUCTURES, LANGUAGES } from "../../common/shield.js";
+import { hoursSchema, parseHours } from "../../common/hours.js";
 import { idParams, invalid } from "../admin/admin.service.js";
 import { ImageRejected, processImage } from "../../common/images.js";
 import { MAX_PHOTOS, MAX_UPLOAD_BYTES, descriptionProblem, fieldRules, putProcessedImage } from "../businesses/businesses.submit.js";
@@ -30,6 +32,10 @@ const editBody = z
     address: clearable(300),
     hideFullAddress: z.boolean(),
     openingHours: clearable(500),
+    communicationMode: z.enum(["COMMERCIAL_PUBLIC", "PRIVACY_SECURE"]),
+    structure: z.union([z.enum(BUSINESS_STRUCTURES), z.null()]),
+    languages: z.array(z.enum(LANGUAGES)).max(3),
+    hoursJson: z.union([hoursSchema, z.null()]),
     specialNotes: clearable(500),
     otherAreaText: clearable(300),
     serveZones: z.array(slug).max(3),
@@ -56,6 +62,10 @@ const detailSelect = {
   hideFullAddress: true,
   postcode: true,
   openingHours: true,
+  communicationMode: true,
+  structure: true,
+  languages: true,
+  hoursJson: true,
   specialNotes: true,
   otherAreaText: true,
   submittedAt: true,
@@ -155,6 +165,10 @@ const ownerListingsRoutes: FastifyPluginAsync = async (app) => {
     }
     if (e.address !== undefined) data.address = clean(e.address) ?? "HomeBased";
     if (e.hideFullAddress !== undefined) data.hideFullAddress = e.hideFullAddress;
+    if (e.communicationMode !== undefined) data.communicationMode = e.communicationMode;
+    if (e.structure !== undefined) data.structure = e.structure;
+    if (e.languages !== undefined) data.languages = e.languages;
+    if (e.hoursJson !== undefined) data.hoursJson = parseHours(e.hoursJson) ?? Prisma.DbNull;
 
     const zones = await app.prisma.coverageZone.findMany({ select: { id: true, slug: true } });
     let serveZoneIds: string[] | undefined;

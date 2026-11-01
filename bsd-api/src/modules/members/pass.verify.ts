@@ -69,7 +69,7 @@ const passVerifyRoutes: FastifyPluginAsync = async (app) => {
     const scannable = (businessId: string, userId: string) =>
       app.prisma.business.findFirst({
         where: { id: businessId, ownerUserId: userId, status: "APPROVED", privilegeOffer: { status: "ACTIVE" } },
-        select: { id: true, postcodeDistrict: true, privilegeOffer: { select: { id: true, title: true, percent: true, terms: true } } },
+        select: { id: true, postcodeDistrict: true, privilegeOffer: { select: { id: true, title: true, percent: true, terms: true, studentOnly: true, studentExtra: true } } },
       });
 
     // ---- Member: reveal a one time code ----
@@ -90,9 +90,13 @@ const passVerifyRoutes: FastifyPluginAsync = async (app) => {
 
       const offer = await app.prisma.privilegeOffer.findFirst({
         where: { id: body.data.offerId, status: "ACTIVE", business: { status: "APPROVED" } },
-        select: { id: true, business: { select: { postcodeDistrict: true } } },
+        select: { id: true, studentOnly: true, business: { select: { postcodeDistrict: true } } },
       });
       if (!offer) return reply.code(404).send({ error: "Not found" });
+      // Student-only tier (migration 30): the code is for verified students only.
+      if (offer.studentOnly && !(await app.prisma.userBadge.findFirst({ where: { userId: req.user!.id, badge: "STUDENT" }, select: { userId: true } }))) {
+        return reply.code(403).send({ error: "This offer is for verified students. Verify your student status to use it.", studentOnly: true });
+      }
 
       const now = new Date();
       const live = await app.prisma.privilegeCode.findFirst({ where: { cardId: card.id, offerId: offer.id, usedAt: null, expiresAt: { gt: now } }, orderBy: { expiresAt: "desc" } });
@@ -124,7 +128,7 @@ const passVerifyRoutes: FastifyPluginAsync = async (app) => {
       if (!biz || !biz.privilegeOffer) return reply.code(404).send({ error: "Not found" });
       const offer = biz.privilegeOffer;
       const now = Date.now();
-      const invalid = (reason: "invalid" | "expired" | "used") => ({ valid: false as const, reason, serverTime: now });
+      const invalid = (reason: "invalid" | "expired" | "used" | "student_only") => ({ valid: false as const, reason, serverTime: now });
 
       // Finds the card for this scan, or a reason it is not good. A code is consumed later, after the duplicate check.
       type Card = { id: string; cardNumber: string; user: { name: string; postcodeDistrict: string; badges: { badge: string }[] } };
@@ -164,6 +168,7 @@ const passVerifyRoutes: FastifyPluginAsync = async (app) => {
       }
 
       const c: Card = card;
+      if (offer.studentOnly && !c.user.badges.some((b) => b.badge === "STUDENT")) return invalid("student_only"); // the till shows the red screen with a student-only message
       // Serialise scans of one pass at one shop, so two simultaneous scans cannot both create a redemption.
       const result = await app.prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${c.id + ":" + biz.id}))`;
@@ -181,7 +186,7 @@ const passVerifyRoutes: FastifyPluginAsync = async (app) => {
       return {
         valid: true,
         member: { memberId: c.cardNumber, name: c.user.name, postcodeDistrict: c.user.postcodeDistrict, badge: c.user.badges.some((b) => b.badge === "STUDENT") ? ("STUDENT" as const) : ("MEMBER" as const) },
-        offer: { title: offer.title, percent: offer.percent === null ? null : Number(offer.percent), terms: offer.terms },
+        offer: { title: offer.title, percent: offer.percent === null ? null : Number(offer.percent), terms: offer.terms, studentOnly: offer.studentOnly, studentExtra: offer.studentExtra },
         redemptionId: result.id,
         serverTime: now,
       };

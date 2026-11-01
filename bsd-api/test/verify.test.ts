@@ -30,7 +30,7 @@ describe("QR verify", () => {
     expect(Object.keys(r.body.member).sort()).toEqual(["badge", "memberId", "name", "postcodeDistrict"]);
     expect(r.body.member).toMatchObject({ name: h.name, postcodeDistrict: "SA1" });
     expect(r.body.member.memberId).toMatch(/^BC-\d{4}-\d{4,6}$/);
-    expect(r.body.offer).toEqual({ title: "10% off", percent: 10, terms: "Show your pass." });
+    expect(r.body.offer).toEqual({ title: "10% off", percent: 10, terms: "Show your pass.", studentOnly: false, studentExtra: null });
     expect(r.body.redemptionId).toBeTruthy();
     // No email, user id, card id or secret anywhere in the answer.
     expect(r.raw).not.toMatch(/@test\.example|secret|deviceHash/i);

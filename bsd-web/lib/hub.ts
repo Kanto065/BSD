@@ -104,7 +104,7 @@ export const FAB_ACTIONS = [
   { label: "Post Housing", href: "/housing" },
   { label: "Post Job", href: "/jobs" },
   { label: "Ask Community", href: "/community-voice" },
-  { label: "Request Care", href: "/care" },
+  { label: "Request Care", href: "/care/request" },
 ] as const;
 export const FAB_WHATSAPP = { label: "WhatsApp Support", href: WHATSAPP_SUPPORT_URL } as const;
 

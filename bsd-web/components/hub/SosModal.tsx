@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import Link from "next/link";
 import { X } from "lucide-react";
 import { SOS } from "@/lib/hub";
 
@@ -48,6 +49,7 @@ export default function SosModal({ triggerClass }: { triggerClass: string }) {
             ))}
           </ul>
           <a href={SOS.mapHref} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-12 items-center font-semibold text-top-bar underline">{SOS.mapLabel}</a>
+          <Link href="/care" onClick={() => dlg.current?.close()} className="mt-1 flex min-h-12 items-center font-semibold text-top-bar underline">Visit the Community Care &amp; Support Hub</Link>
         </div>
       </dialog>
     </>

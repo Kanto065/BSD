@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { BadgeCheck, ClipboardList, Download, GraduationCap, ExternalLink, Globe, FilePen, FolderTree, FileClock, Inbox, Languages, KeyRound, LayoutDashboard, LogOut, MessageSquare, Store, Tag, Users } from "lucide-react";
+import { BadgeCheck, HeartHandshake, ClipboardList, Download, GraduationCap, ExternalLink, Globe, FilePen, FolderTree, FileClock, Inbox, Languages, KeyRound, LayoutDashboard, LogOut, MessageSquare, Store, Tag, Users } from "lucide-react";
 import { atLeast, useSession, type Role } from "@/lib/admin-session";
 import { Skeleton, useAdminData } from "@/components/admin/ui";
 
@@ -19,7 +19,7 @@ type Counts = {
   offers: number;
 };
 
-type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; minimum: Role; count?: (c: Counts) => number };
+type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; minimum: Role; roles?: Role[]; count?: (c: Counts) => number };
 
 // Grouped so the review queues sit together. Labels and routes are unchanged from the flat list.
 const NAV: { group: string; items: NavItem[] }[] = [
@@ -37,6 +37,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/admin/offers", label: "Offers", icon: Tag, minimum: "MODERATOR", count: (c) => c.offers },
     ],
   },
+  { group: "Care", items: [{ href: "/admin/care", label: "Community Care", icon: HeartHandshake, minimum: "SUPER_ADMIN", roles: ["SUPER_ADMIN", "SAFEGUARDING_LEAD", "COORDINATOR"] }] },
   { group: "Directory", items: [{ href: "/admin/categories", label: "Categories", icon: FolderTree, minimum: "ADMIN" },
       { href: "/admin/site", label: "Site", icon: Globe, minimum: "ADMIN" },
       { href: "/admin/synonyms", label: "Search synonyms", icon: Languages, minimum: "ADMIN" },
@@ -52,7 +53,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
   },
 ];
 
-const ROLE_LABEL: Record<Role, string> = { SUPER_ADMIN: "Super Admin", ADMIN: "Admin", MODERATOR: "Moderator", VOLUNTEER: "Volunteer" };
+const ROLE_LABEL: Record<Role, string> = { SUPER_ADMIN: "Super Admin", ADMIN: "Admin", MODERATOR: "Moderator", VOLUNTEER: "Volunteer", SAFEGUARDING_LEAD: "Safeguarding Lead", COORDINATOR: "Coordinator" };
 
 const initials = (name: string) =>
   name
@@ -72,13 +73,15 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     if (status === "signed-out" && !onLogin) router.replace("/admin/login");
-    if (status === "signed-in" && onLogin) router.replace("/admin");
+    if (status === "signed-in" && onLogin) router.replace(admin && !atLeast(admin.role, "VOLUNTEER") ? "/admin/care" : "/admin");
+    if (status === "signed-in" && admin && !atLeast(admin.role, "VOLUNTEER") && pathname === "/admin") router.replace("/admin/care");
     if (status === "signed-in" && admin?.mustChangePassword && !onPassword) router.replace("/admin/password");
   }, [status, admin, onLogin, onPassword, router]);
 
   // Queue sizes for the sidebar. Refreshed on every page change so a cleared queue drops its number.
   const ready = status === "signed-in" && !!admin && !admin.mustChangePassword && !onLogin;
-  const { data: dash, reload } = useAdminData<Omit<Counts, "market" | "offers">>(ready ? "/dashboard" : null);
+  const careOnly = !atLeast(admin?.role, "VOLUNTEER"); // Community Care roles reach only the Care vault
+  const { data: dash, reload } = useAdminData<Omit<Counts, "market" | "offers">>(ready && !careOnly ? "/dashboard" : null);
   const { data: mk, reload: reloadMk } = useAdminData<{ pending: number; reported: number; openTickets: number }>(ready && atLeast(admin?.role, "MODERATOR") ? "/market/counts" : null);
   const { data: of, reload: reloadOf } = useAdminData<{ total: number }>(ready && atLeast(admin?.role, "MODERATOR") ? "/offers?status=PENDING&pageSize=1" : null);
   const counts: Counts | null = dash ? { ...dash, market: mk ? mk.pending + mk.reported + mk.openTickets : 0, offers: of?.total ?? 0 } : null;
@@ -106,7 +109,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   const groups = admin.mustChangePassword
     ? []
-    : NAV.map((g) => ({ ...g, items: g.items.filter((n) => atLeast(admin.role, n.minimum)) })).filter((g) => g.items.length > 0);
+    : NAV.map((g) => ({ ...g, items: g.items.filter((n) => (n.roles ? n.roles.includes(admin.role) : atLeast(admin.role, n.minimum))) })).filter((g) => g.items.length > 0);
   const active = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
   const badge = (item: NavItem) => (counts && item.count ? item.count(counts) : 0);
 

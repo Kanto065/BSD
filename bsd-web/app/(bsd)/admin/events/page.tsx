@@ -47,6 +47,7 @@ export default function Page() {
   return (
     <div>
       <PageTitle sub="New events wait here until a moderator approves them. A declined or cancelled event shows the reason to its organiser.">Events</PageTitle>
+      <p className="mb-4 text-sm"><a href="/admin/events/content" className="font-semibold text-brand-navy underline">Heritage, member voices and calendar</a></p>
       <div className="mb-4 flex flex-wrap gap-2">
         {FILTERS.map((f) => (
           <button key={f} type="button" onClick={() => { setFilter(f); setPageNo(1); }} className={pill(f === filter)}>{f.charAt(0).toUpperCase() + f.slice(1)}</button>

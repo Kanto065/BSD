@@ -22,6 +22,8 @@ export default function OfferEditor({ apiBase, listingId }: { apiBase: string; l
   const [title, setTitle] = useState("");
   const [percent, setPercent] = useState("");
   const [terms, setTerms] = useState("");
+  const [studentOnly, setStudentOnly] = useState(false);
+  const [studentExtra, setStudentExtra] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -30,6 +32,8 @@ export default function OfferEditor({ apiBase, listingId }: { apiBase: string; l
     setTitle(o?.title ?? "");
     setPercent(o?.percent == null ? "" : String(o.percent));
     setTerms(o?.terms ?? "");
+    setStudentOnly(Boolean(o?.studentOnly));
+    setStudentExtra(o?.studentExtra ?? "");
   };
 
   useEffect(() => {
@@ -56,7 +60,7 @@ export default function OfferEditor({ apiBase, listingId }: { apiBase: string; l
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     if (n !== null && !Number.isFinite(n)) return setNote({ ok: false, text: T.offerPercentInvalid });
-    void run(() => saveOffer(apiBase, listingId, { title, percent: n, terms }), T.saved);
+    void run(() => saveOffer(apiBase, listingId, { title, percent: n, terms, studentOnly, studentExtra: studentExtra.trim() || null }), T.saved);
   };
 
   if (!ready) return <div aria-busy="true" className="mt-4 h-20 animate-pulse rounded-xl bg-slate-100 motion-reduce:animate-none" />;
@@ -93,6 +97,16 @@ export default function OfferEditor({ apiBase, listingId }: { apiBase: string; l
             {T.fieldTerms}
           </label>
           <textarea id={`${id}-r`} className={inputClass} rows={3} value={terms} maxLength={500} required onChange={(e) => setTerms(e.target.value)} />
+        </div>
+        <label className="flex min-h-12 items-center gap-3 text-sm font-medium text-slate-900">
+          <input type="checkbox" checked={studentOnly} onChange={(e) => setStudentOnly(e.target.checked)} className="h-5 w-5" />
+          {T.fieldStudentOnly}
+        </label>
+        <div>
+          <label htmlFor={`${id}-s`} className={labelClass}>
+            {T.fieldStudentExtra}
+          </label>
+          <input id={`${id}-s`} className={inputClass} value={studentExtra} maxLength={150} onChange={(e) => setStudentExtra(e.target.value)} />
         </div>
         <div className="flex flex-wrap gap-3">
           <button type="submit" disabled={busy} className={`${btn} bg-brand-navy text-white hover:bg-brand-blue`}>

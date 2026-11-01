@@ -6,7 +6,7 @@ import { SITES } from "@/lib/site";
 // site, because a code needs the member's signed in pass and the phone it is locked to. This page links there rather
 // than making a code of its own.
 
-export type Offer = { id: string; title: string; percent: number | null; terms: string };
+export type Offer = { id: string; title: string; percent: number | null; terms: string; studentOnly?: boolean; studentExtra?: string | null };
 
 export default function OfferCard({ offer, apiBase, slug }: { offer: Offer; apiBase: string; slug: string }) {
   return (
@@ -19,6 +19,8 @@ export default function OfferCard({ offer, apiBase, slug }: { offer: Offer; apiB
         {offer.title}
         {offer.percent !== null ? ` (${offer.percent}% off)` : ""}
       </p>
+      {offer.studentOnly && <p className="mt-1 inline-block rounded-full bg-blue-900 px-3 py-1 text-sm font-semibold text-white">Student-Only Tier Deal</p>}
+      {offer.studentExtra && <p className="mt-2 text-sm font-semibold text-slate-900">Student Extra: {offer.studentExtra}</p>}
       <p className="mt-1 text-sm text-slate-700">{offer.terms}</p>
       <a
         href={SITES.card.origin}

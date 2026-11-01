@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { Clock, ExternalLink, Globe, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Clock, ExternalLink, Globe, Languages, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { ArrowLink } from "@/components/ArrowLink";
 import VerificationBadge from "@/components/VerificationBadge";
 import { businessBySlug, publicApiBase, safeExternalUrl, whatsappLink } from "@/lib/api";
 import ListingRequests from "@/components/ListingRequests";
 import { SITE_URL } from "@/lib/content";
 import { locationView } from "@/lib/business-profile";
-import { whatsappInquiryLink } from "@/lib/directory-actions";
+import { hoursRows, whatsappInquiryLink } from "@/lib/directory-actions";
+import ShieldActions from "@/components/shield/ShieldActions";
 import OfferCard from "@/components/OfferCard";
 import { CopyPostcode, SaveShare } from "@/components/BusinessActions";
 
@@ -49,6 +50,7 @@ export default async function BusinessPage({ params }: { params: Params }) {
   const waBase = b.whatsapp ? whatsappLink(b.whatsapp) : null;
   // The enquiry opens with the client's sentence and a reference (#BC-SA1-1234) so the owner can see where it came from.
   const wa = waBase ? whatsappInquiryLink(waBase, b.name, b.slug, b.postcodeDistrict) : null;
+  const secure = b.communicationMode === "PRIVACY_SECURE";
   const loc = locationView(b);
   const mapUrl = loc.mapUrl;
   const quickAction =
@@ -60,7 +62,7 @@ export default async function BusinessPage({ params }: { params: Params }) {
     name: b.name,
     description: b.description,
     url: `${SITE_URL}/businesses/${b.slug}`,
-    telephone: b.phone,
+    ...(b.phone ? { telephone: b.phone } : {}),
     ...(b.email ? { email: b.email } : {}),
     // Home-based listings carry the district only, never a full postcode or street address.
     address: {
@@ -106,11 +108,18 @@ export default async function BusinessPage({ params }: { params: Params }) {
 
       {/* Phones: the main ways to get in touch straight under the name, before the description and photos. On wider
           screens the Contact box sits beside the content instead. */}
+      {secure && (
+        <div className="mt-6 lg:hidden">
+          <ShieldActions apiBase={publicApiBase()} target="directory" slug={b.slug} signInHref="/account" messagesHref="/account/messages" />
+        </div>
+      )}
       <div className="mt-6 flex gap-2 lg:hidden">
-        <a href={`tel:${b.phone.replace(/s+/g, "")}`} className={`${quickAction} bg-brand-blue text-white hover:bg-brand-navy`}>
-          <Phone className="h-4 w-4" aria-hidden="true" />
-          Call
-        </a>
+        {b.phone && (
+          <a href={`tel:${b.phone.replace(/\s+/g, "")}`} className={`${quickAction} bg-brand-blue text-white hover:bg-brand-navy`}>
+            <Phone className="h-4 w-4" aria-hidden="true" />
+            Call
+          </a>
+        )}
         {wa && (
           <a href={wa} target="_blank" rel="noopener noreferrer" className={`${quickAction} bg-green-700 text-white hover:bg-green-800`}>
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
@@ -149,13 +158,39 @@ export default async function BusinessPage({ params }: { params: Params }) {
             </section>
           )}
 
-          {b.openingHours && (
+          {(b.openingHours || b.hours) && (
             <section>
               <h2 className="flex items-center gap-2 text-xl font-semibold text-brand-navy">
                 <Clock className="h-5 w-5 text-brand-teal" aria-hidden="true" />
                 Opening Hours
+                {b.openNow !== undefined && b.openNow !== null && (
+                  <span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${b.openNow ? "bg-green-100 text-green-900" : "bg-slate-100 text-slate-800"}`}>{b.openNow ? "Open Now" : "Closed"}</span>
+                )}
               </h2>
-              <p className="mt-3 whitespace-pre-line text-slate-600">{b.openingHours}</p>
+              {b.hours && (
+                <dl className="mt-3 grid max-w-sm grid-cols-[8rem_1fr] gap-y-1 text-slate-700">
+                  {hoursRows(b.hours).map((r) => (
+                    <div key={r.day} className="contents">
+                      <dt className="font-medium">{r.day}</dt>
+                      <dd className="tabular-nums">{r.text}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {b.openingHours && <p className="mt-3 whitespace-pre-line text-slate-600">{b.openingHours}</p>}
+            </section>
+          )}
+
+          {((b.languages && b.languages.length > 0) || b.structure) && (
+            <section>
+              <h2 className="flex items-center gap-2 text-xl font-semibold text-brand-navy">
+                <Languages className="h-5 w-5 text-brand-teal" aria-hidden="true" />
+                About this business
+              </h2>
+              {b.structure && <p className="mt-3 text-slate-700">Structure: {b.structure}</p>}
+              {b.languages && b.languages.length > 0 && (
+                <p className="mt-1 text-slate-700">Languages spoken: {b.languages.join(", ")}</p>
+              )}
             </section>
           )}
 
@@ -194,12 +229,19 @@ export default async function BusinessPage({ params }: { params: Params }) {
           <section className="rounded-xl border border-slate-200 p-5">
             <h2 className="text-lg font-semibold text-brand-navy">Contact</h2>
             <ul className="mt-3 space-y-3 text-sm">
-              <li>
-                <a href={`tel:${b.phone.replace(/\s+/g, "")}`} className={contactLink}>
-                  <Phone className="h-4 w-4 text-brand-teal" aria-hidden="true" />
-                  {b.phone}
-                </a>
-              </li>
+              {b.phone && (
+                <li>
+                  <a href={`tel:${b.phone.replace(/\s+/g, "")}`} className={contactLink}>
+                    <Phone className="h-4 w-4 text-brand-teal" aria-hidden="true" />
+                    {b.phone}
+                  </a>
+                </li>
+              )}
+              {secure && (
+                <li className="hidden lg:block">
+                  <ShieldActions apiBase={publicApiBase()} target="directory" slug={b.slug} signInHref="/account" messagesHref="/account/messages" />
+                </li>
+              )}
               {wa && (
                 <li>
                   <a href={wa} target="_blank" rel="noopener noreferrer" className={contactLink}>

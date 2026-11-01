@@ -37,6 +37,11 @@ export type FormValues = {
   otherAreaText: string;
   openingHours: string;
   specialNotes: string;
+  // Directory model upgrade and Privacy Shield (not part of the saved draft)
+  communicationMode: "COMMERCIAL_PUBLIC" | "PRIVACY_SECURE";
+  structure: string;
+  languages: string[];
+  hours: Record<string, { open: string; close: string }>;
 };
 
 export const emptyValues: FormValues = {
@@ -61,6 +66,10 @@ export const emptyValues: FormValues = {
   otherAreaText: "",
   openingHours: "",
   specialNotes: "",
+  communicationMode: "COMMERCIAL_PUBLIC",
+  structure: "",
+  languages: [],
+  hours: {},
 };
 
 const str = (v: unknown) => (typeof v === "string" ? v : undefined);

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MapPin, Phone } from "lucide-react";
+import { MapPin, Phone, ShieldCheck } from "lucide-react";
 import VerificationBadge from "@/components/VerificationBadge";
 import { ArrowLink } from "@/components/ArrowLink";
 import type { ApiResult, Page, PublicListItem } from "@/lib/api";
@@ -38,10 +38,20 @@ export default function BusinessCard({ business: b }: { business: PublicListItem
       </p>
       <p className="mt-2 flex-1 text-sm text-slate-600">{b.summary}</p>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-        <a href={`tel:${b.phone.replace(/\s+/g, "")}`} className="-my-2 inline-flex items-center gap-1.5 py-2 text-sm font-semibold tabular-nums text-brand-navy hover:text-brand-blue">
-          <Phone className="h-4 w-4" aria-hidden="true" />
-          {b.phone}
-        </a>
+        {b.phone ? (
+          <a href={`tel:${b.phone.replace(/\s+/g, "")}`} className="-my-2 inline-flex items-center gap-1.5 py-2 text-sm font-semibold tabular-nums text-brand-navy hover:text-brand-blue">
+            <Phone className="h-4 w-4" aria-hidden="true" />
+            {b.phone}
+          </a>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            Secure Privacy Mode
+          </span>
+        )}
+        {b.openNow !== undefined && b.openNow !== null && (
+          <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${b.openNow ? "bg-green-100 text-green-900" : "bg-slate-100 text-slate-800"}`}>{b.openNow ? "Open Now" : "Closed"}</span>
+        )}
         <ArrowLink href={`/businesses/${b.slug}`} className="text-sm">
           View Full Profile
         </ArrowLink>

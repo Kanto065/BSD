@@ -9,6 +9,7 @@ import { allZonesState, toggleAllZones } from "@/lib/zones";
 import { CUSTOM_CATEGORY_MAX, HIDE_ADDRESS_LABEL, OTHERS, zoneForPostcode, type Errors, type FormValues } from "@/lib/business-profile";
 import type { CategoryOption } from "@/lib/taxonomy";
 import { ServiceTagPicker } from "@/components/ServiceTagPicker";
+import PrivacyHoursFields from "@/components/shield/PrivacyHoursFields";
 
 // The listing form fields from the client's Submission Form doc, one component per step. Used by the Submit stepper and
 // by the business details page, so the wording, help text and ids stay in one place. The client's text is unchanged.
@@ -387,6 +388,7 @@ export function StepAdditional({ v, set }: Omit<StepProps, "categories" | "error
         <p className={helpClass}>For example: home-based, appointment only, emergency service, weekend service.</p>
         <textarea id="specialNotes" rows={3} value={v.specialNotes} onChange={(e) => set({ specialNotes: e.target.value })} maxLength={500} className={inputClass} />
       </div>
+      <PrivacyHoursFields value={v} onChange={(patch) => set(patch)} />
     </Section>
   );
 }

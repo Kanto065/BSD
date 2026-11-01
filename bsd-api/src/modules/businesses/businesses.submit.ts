@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type { FastifyRequest } from "fastify";
 import type { MultipartFile } from "@fastify/multipart";
-import type { PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { sanitizeText, sanitizeTextArray } from "../../common/sanitize.js";
 import { checkCoverage } from "../../common/postcode.js";
@@ -9,6 +9,8 @@ import { refreshListingGeo } from "../../common/geocode.js";
 import { ImageRejected, processImage, type ProcessedImage } from "../../common/images.js";
 import { publicUrl, type ObjectStorage } from "../../common/storage.js";
 import { slugify } from "../../common/slug.js";
+import { BUSINESS_STRUCTURES, LANGUAGES } from "../../common/shield.js";
+import { hoursField } from "../../common/hours.js";
 
 // Public submission of a new listing, per the client's Submission Form doc with the v2 changes: a required postcode
 // that decides the zone, an optional WhatsApp number, and "Areas you serve" (zones, localities and free text) in place
@@ -154,6 +156,11 @@ export const submissionSchema = z.object({
   otherAreaText: optionalText(300),
   openingHours: optionalText(500),
   specialNotes: optionalText(500),
+  // Privacy Shield and directory model (migration 29). Absent from old clients, which keep today's behaviour.
+  communicationMode: z.enum(["COMMERCIAL_PUBLIC", "PRIVACY_SECURE"]).optional().or(z.literal("").transform(() => undefined)),
+  structure: z.enum(BUSINESS_STRUCTURES).optional().or(z.literal("").transform(() => undefined)),
+  languages: z.array(z.enum(LANGUAGES)).max(3).default([]),
+  hoursJson: hoursField,
   consentAccurateInfo: accepted,
   consentPublishPermission: accepted,
   consentNoLiability: accepted,
@@ -164,7 +171,7 @@ export const submissionSchema = z.object({
 
 export type Submission = z.infer<typeof submissionSchema>;
 
-const ARRAY_FIELDS = new Set(["servicesOffered", "serveZones", "localities"]);
+const ARRAY_FIELDS = new Set(["servicesOffered", "serveZones", "localities", "languages"]);
 
 /** Checks the fields on their own. Database checks (category, postcode, areas) come after. */
 export function parseFields(fields: Map<string, string[]>): Submission {
@@ -376,6 +383,10 @@ export async function saveSubmission(
         otherAreaText: otherAreaText ?? null,
         openingHours: s.openingHours ? sanitizeText(s.openingHours) : null,
         specialNotes: s.specialNotes ? sanitizeText(s.specialNotes) : null,
+        communicationMode: s.communicationMode ?? "COMMERCIAL_PUBLIC",
+        structure: s.structure ?? null,
+        languages: s.languages,
+        hoursJson: s.hoursJson ?? Prisma.DbNull,
         ownerUserId: userId,
         status: "PENDING",
         verificationStatus: "NEWLY_LISTED",

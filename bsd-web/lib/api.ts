@@ -18,8 +18,14 @@ export type PublicListItem = {
   address: string | null;
   /** "Locality, SA5" or "SA5" for a listing that hides its full address, otherwise null. */
   areaLabel: string | null;
-  phone: string;
+  /** Null when the listing is in Privacy First / Secure Mode. */
+  phone: string | null;
   whatsapp: string | null;
+  communicationMode?: "COMMERCIAL_PUBLIC" | "PRIVACY_SECURE";
+  structure?: string | null;
+  languages?: string[];
+  /** True or false when the listing has weekly hours, null when it has none. */
+  openNow?: boolean | null;
   verificationStatus: VerificationStatus;
   verifiedAt: string | null;
   logoUrl: string | null;
@@ -31,11 +37,12 @@ export type PublicDetail = Omit<PublicListItem, "summary"> & {
   websiteOrSocial: string | null;
   servicesOffered: string[];
   openingHours: string | null;
+  hours?: Partial<Record<"mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun", { open: string; close: string } | null>> | null;
   specialNotes: string | null;
   otherAreaText: string | null;
   servedZones: NameSlug[];
   /** The live Privilege Pass offer (admin approved, not paused), or null. */
-  offer?: { id: string; title: string; percent: number | null; terms: string } | null;
+  offer?: { id: string; title: string; percent: number | null; terms: string; studentOnly?: boolean; studentExtra?: string | null } | null;
   photos: { url: string; thumbUrl: string | null; isLogo: boolean; width: number | null; height: number | null }[];
 };
 

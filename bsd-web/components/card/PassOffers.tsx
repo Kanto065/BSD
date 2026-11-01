@@ -85,6 +85,8 @@ export function OfferRow({ p, apiBase, device, canReveal }: { p: Partner; apiBas
             {offer.title}
             {offer.percent !== null ? ` (${offer.percent}% off)` : ""}
           </p>
+          {offer.studentOnly && <p className="mt-1 inline-block rounded-full bg-blue-200 px-3 py-0.5 text-xs font-bold text-blue-950">Student-Only Tier Deal</p>}
+          {offer.studentExtra && <p className="text-sm font-semibold text-white">Student Extra: {offer.studentExtra}</p>}
           <p className="text-sm text-slate-300">{offer.terms}</p>
           {canReveal && device && offer.id && <Reveal apiBase={apiBase} device={device} offerId={offer.id} />}
         </>

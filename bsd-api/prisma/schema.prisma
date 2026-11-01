@@ -165,6 +165,12 @@ model Business {
   otherAreaText      String?
   openingHours       String?
   specialNotes       String?
+  // Privacy Shield (migration 29). PRIVACY_SECURE hides the raw phone and WhatsApp on every public body.
+  communicationMode  CommMode             @default(COMMERCIAL_PUBLIC)
+  structure          String? // Limited Company, Sole Trader, CIC, Charity and so on
+  languages          String[]             @default([])
+  hoursJson          Json? // { mon: { open: "09:00", close: "17:30" } | null, ... } in Europe/London local time
+  shieldMessages     ShieldMessage[]
   status             ListingStatus        @default(PENDING)
   verificationStatus VerificationStatus   @default(NEWLY_LISTED)
   verifiedAt         DateTime?
@@ -401,6 +407,8 @@ model User {
   housingSaves         HousingSave[]
   housingReports       HousingReport[]
   housingMessagesSent  HousingMessage[]      @relation("HousingMessageFrom")
+  shieldSent           ShieldMessage[]       @relation("ShieldFrom")
+  shieldReceived       ShieldMessage[]       @relation("ShieldTo")
   housingMessagesGot   HousingMessage[]      @relation("HousingMessageTo")
   voicePosts           VoicePost[]           @relation("VoiceAuthor")
   voiceAnswers         VoiceAnswer[]         @relation("VoiceAnswerAuthor")
@@ -539,6 +547,8 @@ model PrivilegeOffer {
   title           String
   percent         Decimal?              @db.Decimal(5, 2)
   terms           String
+  studentOnly     Boolean               @default(false) // migration 30: only a verified student may reveal a code or be accepted at the till
+  studentExtra    String? // the "Student Extra" perk line, shown on the card
   featured        Boolean               @default(false)
   status          OfferStatus           @default(PENDING)
   decidedAt       DateTime?
@@ -650,6 +660,8 @@ model MarketListing {
   postcode            String // full, normalised. Never in a public body when hideFullAddress is true
   postcodeDistrict    String
   hideFullAddress     Boolean         @default(true)
+  contactMode         CommMode        @default(COMMERCIAL_PUBLIC) // Privacy Shield (migration 29)
+  shieldMessages      ShieldMessage[]
   spotId              String?
   spot                SafeSpot?       @relation(fields: [spotId], references: [id], onDelete: SetNull)
   whatsapp            String
@@ -1838,4 +1850,46 @@ model SkillSession {
 
   @@index([providerId, status])
   @@index([learnerId, status])
+}
+
+// Privacy Shield (migration 29). Directory and Marketplace share one asynchronous relay: a message or a contact
+// request from a signed-in member to the owner, with the owner's decision. No realtime chat. Exactly one of
+// businessId and marketListingId is set (CHECK in the migration).
+enum CommMode {
+  COMMERCIAL_PUBLIC
+  PRIVACY_SECURE
+}
+
+enum ShieldKind {
+  MESSAGE
+  CONTACT_REQUEST
+}
+
+enum ShieldStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+model ShieldMessage {
+  id              String         @id @default(cuid())
+  businessId      String?
+  business        Business?      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  marketListingId String?
+  marketListing   MarketListing? @relation(fields: [marketListingId], references: [id], onDelete: Cascade)
+  fromUserId      String
+  from            User           @relation("ShieldFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUserId        String
+  to              User           @relation("ShieldTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  kind            ShieldKind
+  body            String
+  status          ShieldStatus   @default(PENDING)
+  reply           String?
+  createdAt       DateTime       @default(now())
+  decidedAt       DateTime?
+
+  @@index([toUserId, createdAt])
+  @@index([fromUserId, createdAt])
+  @@index([businessId])
+  @@index([marketListingId])
 }

@@ -32,7 +32,7 @@ export default function ScanResult({ result, bill, setBill, done, busy, error, o
   const student = isStudentScan(result);
   const head = student ? "bg-blue-700 text-white" : tone.head;
   const title = done ? T.confirmed : student ? SCAN_SCREENS.student : overlay === "valid" ? T.validTitle : overlay === "duplicate" ? ALREADY_SCANNED : SCAN_SCREENS.rejected;
-  const hint = student ? SCAN_SCREENS.studentHint : overlay === "expired" ? T.expiredHint : overlay === "duplicate" ? T.duplicateAgo : null;
+  const hint = student ? SCAN_SCREENS.studentHint : !result.valid && result.reason === "student_only" ? T.studentOnlyHint : overlay === "expired" ? T.expiredHint : overlay === "duplicate" ? T.duplicateAgo : null;
   const pence = bill.trim() ? billToPence(bill) : null;
   const percent = full?.offer.percent ?? null;
 
@@ -60,6 +60,7 @@ export default function ScanResult({ result, bill, setBill, done, busy, error, o
             <p className="mx-auto rounded-full bg-green-50 px-4 py-2 text-center text-base font-semibold text-green-900 ring-1 ring-green-600/30">
               {full.offer.title}{full.offer.percent !== null && ` (${full.offer.percent}%)`}
             </p>
+            {student && full.offer.studentExtra && <p className="text-center text-base font-semibold text-blue-900">Student Extra: {full.offer.studentExtra}</p>}
             {done ? (
               <p className="text-center text-3xl font-bold text-green-800">{done.saving !== null ? `${T.discount} ${formatPence(done.saving)}` : T.confirmed}</p>
             ) : (

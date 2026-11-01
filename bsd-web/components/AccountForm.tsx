@@ -257,6 +257,9 @@ function SignedIn({ apiBase, member, setMember, onSignOut, onDeleted }: { apiBas
         <Link href="/account/claims" className={quietButton}>
           Your claims
         </Link>
+        <Link href="/account/messages" className={quietButton}>
+          Your messages
+        </Link>
       </div>
 
       <div className="mt-6 space-y-3">

@@ -7,6 +7,7 @@ import MarketGate from "@/components/market/MarketGate";
 import Stepper from "@/components/Stepper";
 import { ApiError } from "@/lib/admin-session";
 import { getBusinessProfile, type Member } from "@/lib/member-api";
+import { PRIVACY_MODE_A, PRIVACY_MODE_B, PRIVACY_MODE_LABEL_FIELD, PRIVACY_RULE_NOTE } from "@/lib/shield-api";
 import {
   CONDITIONS, CONDITION_LABEL, KIND_OPTIONS, LEGAL_TEXT, MAX_IMAGES, POST_STEPS, SPOT_FALLBACK, createMarketListing, emptyPost, hasErrors,
   priceLabel, earliestStep, validatePostStep, type Errors, type MarketCategory, type MarketCondition, type MarketKind, type PostValues, type SafeSpot,
@@ -213,6 +214,15 @@ function Flow({ apiBase, member, categories, spots }: { apiBase: string; member:
               <input id="pc" value={v.postcode} autoCapitalize="characters" onChange={(e) => set("postcode", e.target.value)} aria-invalid={Boolean(errors.postcode)} className={input} />
               <Err id="pc-err" msg={errors.postcode} />
             </div>
+            {v.isB2B ? (
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-semibold text-slate-900">{PRIVACY_MODE_LABEL_FIELD}</legend>
+                <label className="flex min-h-11 items-start gap-3"><input type="radio" name="contactMode" checked={v.contactMode === "COMMERCIAL_PUBLIC"} onChange={() => set("contactMode", "COMMERCIAL_PUBLIC")} className="mt-1 h-5 w-5" /><span>{PRIVACY_MODE_A}</span></label>
+                <label className="flex min-h-11 items-start gap-3"><input type="radio" name="contactMode" checked={v.contactMode === "PRIVACY_SECURE"} onChange={() => set("contactMode", "PRIVACY_SECURE")} className="mt-1 h-5 w-5" /><span>{PRIVACY_MODE_B}</span></label>
+              </fieldset>
+            ) : (
+              <p className="rounded-lg bg-slate-100 p-3 text-sm text-slate-900 ring-1 ring-slate-300">{PRIVACY_RULE_NOTE}</p>
+            )}
             <label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={v.hideFullAddress} onChange={(e) => set("hideFullAddress", e.target.checked)} className="h-5 w-5" />Hide Full Address (only the area is shown)</label>
             {v.hideFullAddress && spots.length > 0 && (
               <div>

@@ -23,6 +23,7 @@ import {
 import { ApiError } from "@/lib/admin-session";
 import { clearBusinessProfile, getBusinessProfile, memberCall, saveBusinessProfile } from "@/lib/member-api";
 import type { CategoryOption } from "@/lib/taxonomy";
+import { hoursPayload } from "@/lib/directory-actions";
 
 // The listing form, built from the client's Submission Form doc: every field, the six consent boxes worded exactly,
 // and the exact confirmation message. Signing in comes first (the API refuses a listing without a session). The form
@@ -218,6 +219,11 @@ function ListingStepper({ apiBase, categories, accountPhone, onSignedOut }: { ap
     if (v.othersChecked && v.otherAreaText.trim()) data.set("otherAreaText", v.otherAreaText.trim());
     if (v.openingHours.trim()) data.set("openingHours", v.openingHours.trim());
     if (v.specialNotes.trim()) data.set("specialNotes", v.specialNotes.trim());
+    data.set("communicationMode", v.communicationMode);
+    if (v.structure) data.set("structure", v.structure);
+    for (const l of v.languages) data.append("languages", l);
+    const hours = hoursPayload(v.hours);
+    if (hours) data.set("hoursJson", JSON.stringify(hours));
     for (const c of CONSENTS) data.set(c.name, "true");
     if (honeypot) data.set("companyWebsite", honeypot);
     if (logo) data.append("logo", logo);

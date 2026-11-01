@@ -110,7 +110,7 @@ describe("public badge and partners", () => {
     const paused = await c.shop("PAUSED");
     const pending = await c.shop("PENDING");
     const detail = await c.call("GET", `/businesses/${live.biz.slug}`);
-    expect(detail.body.offer).toEqual({ id: expect.any(String), title: "10% off", percent: 10, terms: "Show your pass." });
+    expect(detail.body.offer).toEqual({ id: expect.any(String), title: "10% off", percent: 10, terms: "Show your pass.", studentOnly: false, studentExtra: null });
     for (const s of [paused, pending]) expect((await c.call("GET", `/businesses/${s.biz.slug}`)).body.offer).toBeNull();
     const partners = await c.call("GET", "/pass/partners?pageSize=50");
     expect(partners.raw).toContain(live.biz.slug);

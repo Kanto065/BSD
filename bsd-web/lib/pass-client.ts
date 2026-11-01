@@ -113,6 +113,15 @@ export async function copyText(text: string, clip: Pick<Clipboard, "writeText"> 
 
 export const formatPence = (p: number) => `£${(p / 100).toFixed(2)}`;
 
+/** The client's countdown line under the QR, for example "QR Code Refreshes in 00:26s". */
+export function qrRefreshText(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `QR Code Refreshes in ${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}s`;
+}
+
+/** The status word on the pass: STUDENT only when the API says the holder is a verified student, else MEMBER. */
+export const passStatus = (badge: string | undefined): "STUDENT" | "MEMBER" => (badge === "STUDENT" ? "STUDENT" : "MEMBER");
+
 /** m:ss for the one time code countdown. */
 export function mmss(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));

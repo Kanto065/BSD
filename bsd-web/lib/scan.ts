@@ -36,7 +36,7 @@ export function billToPence(text: string): number | null {
 export type VerifyReply =
   | { valid: false; reason: "invalid" | "expired" | "used" }
   | { valid: true; duplicate: true; secondsAgo: number }
-  | { valid: true; member: { memberId: string; name: string; postcodeDistrict: string }; offer: { title: string; percent: number | null; terms: string }; redemptionId: string };
+  | { valid: true; member: { memberId: string; name: string; postcodeDistrict: string; badge?: "STUDENT" | "MEMBER" }; offer: { title: string; percent: number | null; terms: string }; redemptionId: string };
 
 export type Overlay = "valid" | "expired" | "invalid" | "duplicate";
 
@@ -44,6 +44,9 @@ export function overlayFor(r: VerifyReply): Overlay {
   if (!r.valid) return r.reason === "expired" ? "expired" : "invalid";
   return "duplicate" in r ? "duplicate" : "valid";
 }
+
+/** True for a good scan of a pass whose holder is a verified student (the API sets the badge). Shown as the blue screen. */
+export const isStudentScan = (r: VerifyReply): boolean => r.valid && "member" in r && r.member.badge === "STUDENT";
 
 export const BILL_PRESETS = [500, 1000, 2000, 5000] as const;
 

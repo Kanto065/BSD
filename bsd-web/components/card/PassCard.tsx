@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { NEW_LABELS as T } from "@/lib/card-labels";
 import type { PassSummary } from "@/lib/card-api";
-import { ukClock } from "@/lib/pass-client";
+import { passStatus, qrRefreshText, ukClock } from "@/lib/pass-client";
+import { OFFLINE_NOTE, PASS_CHIPS } from "@/lib/pass-site-labels";
 
 // The pass itself: level badge, name, member ID, district, UK clock and the rotating QR. It only draws the QR when
 // `token` is set, and the parent clears the token the moment it expires, so a stale code is never shown.
@@ -64,6 +65,7 @@ export default function PassCard({ pass, now, token, secondsLeft, interval, offl
         </p>
       </div>
       <h2 className="mt-5 font-heading text-2xl font-bold text-white">{pass.name}</h2>
+      <p className="mt-2 text-sm font-semibold text-white">Status: {passStatus(pass.badge)}</p>
       <dl className="mt-3 grid grid-cols-2 gap-3 text-teal-50">
         <div>
           <dt className="text-xs uppercase tracking-wide text-teal-100">{T.memberId}</dt>
@@ -81,7 +83,7 @@ export default function PassCard({ pass, now, token, secondsLeft, interval, offl
             <div className="mt-3 flex items-center justify-center gap-3 text-sm text-white">
               <Ring left={secondsLeft} total={interval} />
               <span aria-hidden="true">
-                {T.refreshesIn} {secondsLeft}s
+                {qrRefreshText(secondsLeft)}
               </span>
             </div>
           </>
@@ -91,6 +93,14 @@ export default function PassCard({ pass, now, token, secondsLeft, interval, offl
           </div>
         )}
       </div>
+      <ul role="list" aria-label="Pass security" className="mt-4 flex flex-wrap justify-center gap-2">
+        {PASS_CHIPS.map((c) => (
+          <li key={c} className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/25">
+            {c}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-center text-xs text-teal-50">{OFFLINE_NOTE}</p>
     </article>
   );
 }

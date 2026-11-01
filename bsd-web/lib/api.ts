@@ -34,6 +34,8 @@ export type PublicDetail = Omit<PublicListItem, "summary"> & {
   specialNotes: string | null;
   otherAreaText: string | null;
   servedZones: NameSlug[];
+  /** The live Privilege Pass offer (admin approved, not paused), or null. */
+  offer?: { id: string; title: string; percent: number | null; terms: string } | null;
   photos: { url: string; thumbUrl: string | null; isLogo: boolean; width: number | null; height: number | null }[];
 };
 

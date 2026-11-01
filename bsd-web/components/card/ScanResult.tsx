@@ -1,9 +1,9 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { ALREADY_SCANNED, CONFIRM_DISCOUNT, MERCHANT_LABELS as T, SCAN_NEXT } from "@/lib/card-labels";
+import { ALREADY_SCANNED, CONFIRM_DISCOUNT, MERCHANT_LABELS as T, SCAN_NEXT, SCAN_SCREENS } from "@/lib/card-labels";
 import { formatPence } from "@/lib/pass-client";
-import { BILL_PRESETS, billToPence, overlayFor, savingFor, type VerifyReply } from "@/lib/scan";
+import { BILL_PRESETS, billToPence, isStudentScan, overlayFor, savingFor, type VerifyReply } from "@/lib/scan";
 
 // The result sheet shown over the scanner. Full screen on phones, a centred card on a dimmed page from sm up.
 // Plain props only, so the parent client component owns all state and behaviour.
@@ -28,8 +28,11 @@ export default function ScanResult({ result, bill, setBill, done, busy, error, o
   const overlay = overlayFor(result);
   const tone = TONE[overlay];
   const full = result.valid && "member" in result ? result : null;
-  const title = done ? T.confirmed : overlay === "valid" ? T.validTitle : overlay === "duplicate" ? ALREADY_SCANNED : overlay === "expired" ? T.expiredTitle : T.invalid;
-  const hint = overlay === "expired" ? T.expiredHint : overlay === "duplicate" ? T.duplicateAgo : null;
+  // A verified student gets the blue screen instead of the green one. Both red states share the client's one title.
+  const student = isStudentScan(result);
+  const head = student ? "bg-blue-700 text-white" : tone.head;
+  const title = done ? T.confirmed : student ? SCAN_SCREENS.student : overlay === "valid" ? T.validTitle : overlay === "duplicate" ? ALREADY_SCANNED : SCAN_SCREENS.rejected;
+  const hint = student ? SCAN_SCREENS.studentHint : overlay === "expired" ? T.expiredHint : overlay === "duplicate" ? T.duplicateAgo : null;
   const pence = bill.trim() ? billToPence(bill) : null;
   const percent = full?.offer.percent ?? null;
 
@@ -37,7 +40,7 @@ export default function ScanResult({ result, bill, setBill, done, busy, error, o
   return createPortal(
     <div className={`fixed inset-0 z-50 flex justify-center bg-black/70 backdrop-blur-sm ${full ? "items-stretch sm:items-center sm:p-6" : "items-center p-6"}`}>
       <div role="alertdialog" aria-modal="true" aria-label={title} className={`flex w-full flex-col overflow-y-auto bg-white shadow-2xl ${full ? "sm:max-h-full sm:max-w-md sm:rounded-3xl" : "max-w-md rounded-3xl"}`}>
-        <div className={`flex flex-col items-center gap-3 px-6 pb-5 pt-8 text-center sm:pb-7 ${tone.head}`}>
+        <div className={`flex flex-col items-center gap-3 px-6 pb-5 pt-8 text-center sm:pb-7 ${head}`}>
           <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full bg-white/20 ring-2 ring-white/40">
             <svg viewBox="0 0 24 24" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               {overlay === "expired" && <circle cx="12" cy="12" r="9" />}

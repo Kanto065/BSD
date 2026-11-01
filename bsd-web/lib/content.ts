@@ -45,6 +45,11 @@ export const CREATIVE_PARTNER = {
   studioUrl: "",
 };
 
+// Credit strip shared by the three sites, client wording (Master Document v1.1): "© 2026 BayConnect Ecosystem. All
+// Rights Reserved. | Creative Partner: CREOVA Studio." Each footer renders COPYRIGHT, " | Creative Partner: ", the
+// studio name (a link only when a studio URL is configured) and a full stop.
+export const COPYRIGHT = "© 2026 BayConnect Ecosystem. All Rights Reserved.";
+
 // Returns the studio URL only when it parses as https, else null.
 export function creativePartnerHref(url: string = CREATIVE_PARTNER.studioUrl): string | null {
   try {

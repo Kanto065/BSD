@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  B2B_BANNER, BUYER_DEMAND, COPYRIGHT, FALLBACK_CATEGORIES, HERO_SUBTITLE, KIND_OPTIONS, LEGAL_TEXT, SAFETY_WARNING, WANTED_BOARD,
+  B2B_BANNER, BUYER_DEMAND, COPYRIGHT, FALLBACK_CATEGORIES, HERO_SLOGAN, HERO_SUBTITLE, HERO_TITLE, KIND_OPTIONS, LEGAL_TEXT, SAFETY_WARNING, WANTED_BOARD,
   earliestStep, isSavedIn, toggleSaved, emptyPost, listingView, placeLabel, priceLabel, searchHref, validatePostStep, whatsappLink, buildPostForm, type MarketDetail,
 } from "./market-api";
 
@@ -18,11 +18,20 @@ describe("client wording", () => {
   it("keeps the exact strings", () => {
     expect(LEGAL_TEXT).toBe("I agree that BayConnect is a neutral platform and holds no liability for transactions, payments, item condition, quality, or returns.");
     expect(SAFETY_WARNING).toBe("Always inspect items in person. Meet in safe, well lit public places in Swansea/Neath/Carmarthenshire. Do not send upfront bank transfers.");
-    expect(HERO_SUBTITLE).toBe("Buy, Sell, Share and Connect locally across Swansea, Swansea Bay, and South Wales.");
+    // X1: deliberate change to the Master Document v1.1 hero (the old subtitle was the earlier layout document's).
+    expect(HERO_SLOGAN).toBe("South Wales’ Hyperlocal Community");
+    expect(HERO_TITLE).toBe("Discover Local Items, Services & Opportunities");
+    expect(HERO_SUBTITLE).toBe("Buy, sell, give away and connect locally across Swansea, Neath Port Talbot & Carmarthenshire (SA1–SA34).");
     expect(B2B_BANNER).toBe("Are you a Local Business or Merchant on SA1 to SA34 ? Trade Commercial Equipment directly on BayConnect B2B.");
-    expect(BUYER_DEMAND).toEqual({ title: "Can't Find What You Need?", text: "Looking for a specific item, plumber, or tutor in Swansea?" });
+    expect(BUYER_DEMAND).toEqual({
+      kicker: "Can't Find What You Need?",
+      title: "Buyer Requests & Opportunity Board",
+      tagline: "Post what you need and get matched with local sellers and providers.",
+      text: "Looking for a specific item, plumber, or tutor in Swansea?",
+      cta: "+ Post a Buyer Request / Gig Needed",
+    });
     expect(WANTED_BOARD.title).toBe("Community Wanted Board");
-    expect(COPYRIGHT).toBe("© 2026 BSD Wales. Powered by BayConnect");
+    expect(COPYRIGHT).toBe("© 2026 BayConnect Ecosystem. All Rights Reserved.");
     expect(KIND_OPTIONS.map((k) => k.label)).toEqual(["Sell Item", "Buy Request", "Give Away", "Service Offered"]);
   });
   it("home grid has no staged categories", () => {

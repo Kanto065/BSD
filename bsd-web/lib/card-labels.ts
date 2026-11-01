@@ -59,6 +59,10 @@ export const SCAN_NEXT = "Scan next customer";
 export const ALREADY_SCANNED = "Already scanned recently";
 export const OFFER_CHIPS = { PENDING: "Waiting for approval", ACTIVE: "Live", PAUSED: "Paused", REJECTED: "Not approved" } as const;
 
+// Master Document v1.1 (Privilege Pass section 9): terminal header and the scan result screens, verbatim.
+export const TERMINAL = { title: "Terminal: Active POS", status: "Live & Ready" } as const;
+export const SCAN_SCREENS = { student: "VERIFIED STUDENT", studentHint: "Apply Student Tier Discount & Perks", rejected: "INVALID / EXPIRED PASS" } as const;
+
 // NEW, needs PM sign-off.
 export const MERCHANT_LABELS = {
   offerTitle: "Privilege Pass offer",

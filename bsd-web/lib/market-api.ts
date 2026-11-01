@@ -56,11 +56,21 @@ export type SafeSpot = { id: string; name: string; address: string; postcodeDist
 
 export const LEGAL_TEXT = "I agree that BayConnect is a neutral platform and holds no liability for transactions, payments, item condition, quality, or returns.";
 export const SAFETY_WARNING = "Always inspect items in person. Meet in safe, well lit public places in Swansea/Neath/Carmarthenshire. Do not send upfront bank transfers.";
-export const HERO_SUBTITLE = "Buy, Sell, Share and Connect locally across Swansea, Swansea Bay, and South Wales.";
+// Master Document v1.1 hero (Marketplace section 2), verbatim. The slogan uses the document's curly apostrophe.
+export const HERO_SLOGAN = "South Wales’ Hyperlocal Community";
+export const HERO_TITLE = "Discover Local Items, Services & Opportunities";
+export const HERO_SUBTITLE = "Buy, sell, give away and connect locally across Swansea, Neath Port Talbot & Carmarthenshire (SA1–SA34).";
 export const B2B_BANNER = "Are you a Local Business or Merchant on SA1 to SA34 ? Trade Commercial Equipment directly on BayConnect B2B.";
-export const BUYER_DEMAND = { title: "Can't Find What You Need?", text: "Looking for a specific item, plumber, or tutor in Swansea?" };
+// Buyer Demand Hub Banner (Master Document v1.1, Marketplace section 7), verbatim. `kicker` is the document's heading.
+export const BUYER_DEMAND = {
+  kicker: "Can't Find What You Need?",
+  title: "Buyer Requests & Opportunity Board",
+  tagline: "Post what you need and get matched with local sellers and providers.",
+  text: "Looking for a specific item, plumber, or tutor in Swansea?",
+  cta: "+ Post a Buyer Request / Gig Needed",
+};
 export const WANTED_BOARD = { title: "Community Wanted Board", text: "Post what you need and local sellers or service providers will reach out to you." };
-export const COPYRIGHT = "© 2026 BSD Wales. Powered by BayConnect";
+export { COPYRIGHT } from "@/lib/content";
 
 export const CONDITION_LABEL: Record<MarketCondition, string> = {
   BRAND_NEW: "New",

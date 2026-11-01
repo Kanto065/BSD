@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BadgeCheck, MapPin, ShieldAlert } from "lucide-react";
+import { BadgeCheck, MapPin, ShieldAlert, ShieldCheck } from "lucide-react";
 import { MarketFrame } from "@/components/market/MarketFrame";
+import FreeGiftBadge from "@/components/market/FreeGiftBadge";
 import Gallery from "@/components/market/Gallery";
 import ListingActions from "@/components/market/ListingActions";
+import PassCodeBox from "@/components/market/PassCodeBox";
+import { PRIVACY_MODE_LABEL } from "@/lib/market-home";
 import { publicApiBase } from "@/lib/api";
 import { HIDDEN_ADDRESS_NOTICE, SAFETY_WARNING, listingView, marketListing, whatsappLink } from "@/lib/market-api";
 
@@ -41,7 +44,7 @@ export default async function Page({ params }: Props) {
             <h1 className="mt-1 font-heading text-2xl font-bold text-bc-shell sm:text-3xl">{l.title}</h1>
             <p className="mt-3 flex flex-wrap items-center gap-2">
               {v.free ? (
-                <span className="rounded-md bg-amber-100 px-3 py-1 text-xl font-bold text-amber-900 ring-1 ring-amber-300">FREE</span>
+                <FreeGiftBadge large />
               ) : (
                 <span className="text-2xl font-bold text-bc-shell">{v.price}</span>
               )}
@@ -60,11 +63,7 @@ export default async function Page({ params }: Props) {
             {v.b2b?.bulkTerms && (<><dt className="text-slate-600">Bulk terms</dt><dd className="font-medium">{v.b2b.bulkTerms}</dd></>)}
           </dl>
 
-          {l.offerPassDiscount && (
-            <p className="rounded-lg bg-teal-50 px-3 py-2 text-sm font-medium text-teal-900 ring-1 ring-teal-200">
-              Offers a discount to Privilege Pass holders{l.passDiscountNote ? `: ${l.passDiscountNote}` : ""}
-            </p>
-          )}
+          {l.offerPassDiscount && <PassCodeBox note={l.passDiscountNote} />}
 
           <section aria-labelledby="desc">
             <h2 id="desc" className="font-heading text-lg font-bold text-bc-shell">Description</h2>
@@ -79,6 +78,11 @@ export default async function Page({ params }: Props) {
               </p>
             ) : (
               <p className="mt-2 text-sm text-slate-700">Community member</p>
+            )}
+            {!l.isB2B && (
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-slate-800 ring-1 ring-slate-300">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />{PRIVACY_MODE_LABEL}
+              </p>
             )}
           </section>
 

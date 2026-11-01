@@ -89,6 +89,7 @@ export function MarketFrame({ children }: { children: React.ReactNode }) {
           ) : (
             CREATIVE_PARTNER.name
           )}
+          .
         </p>
       </footer>
     </div>

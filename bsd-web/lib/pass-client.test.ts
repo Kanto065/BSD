@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { clockDrifted, clockOffset, copyText, deviceId, formatPence, mmss, passView, qrFresh, refreshDelayMs, slotCountdown, ukClock, type PassState, type Store } from "./pass-client";
+import { clockDrifted, clockOffset, copyText, deviceId, formatPence, mmss, passStatus, passView, qrFresh, qrRefreshText, refreshDelayMs, slotCountdown, ukClock, type PassState, type Store } from "./pass-client";
 
 const mem = (v: string | null = null): Store & { v: string | null } => ({
   v,
@@ -107,5 +107,17 @@ describe("formatting", () => {
     expect(mmss(600)).toBe("10:00");
     expect(mmss(65.4)).toBe("1:05");
     expect(mmss(-3)).toBe("0:00");
+  });
+});
+
+describe("pass status line and countdown text", () => {
+  it("writes the client countdown as 00:SSs", () => {
+    expect(qrRefreshText(30)).toBe("QR Code Refreshes in 00:30s");
+    expect(qrRefreshText(7)).toBe("QR Code Refreshes in 00:07s");
+    expect(qrRefreshText(-2)).toBe("QR Code Refreshes in 00:00s");
+  });
+  it("shows STUDENT only for the verified badge", () => {
+    expect(passStatus("STUDENT")).toBe("STUDENT");
+    for (const b of ["MEMBER", undefined, "", "student"]) expect(passStatus(b)).toBe("MEMBER");
   });
 });

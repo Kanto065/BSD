@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { CREATIVE_PARTNER, SUPPORT_EMAIL, creativePartnerHref } from "@/lib/content";
-import { COPYRIGHT } from "@/lib/market-api";
+import { COPYRIGHT, CREATIVE_PARTNER, SUPPORT_EMAIL, creativePartnerHref } from "@/lib/content";
 import { PUBLIC_LABELS as T, SITE_NAV as N } from "@/lib/pass-site-labels";
 import { SITES } from "@/lib/site";
 
@@ -86,6 +85,7 @@ export function CardFrame({ children, banner = true }: { children: React.ReactNo
         <p className="mx-auto mt-8 max-w-6xl border-t border-white/15 pt-4 text-xs text-slate-400">
           {COPYRIGHT} | Creative Partner:{" "}
           {partner ? <a href={partner} className="underline hover:text-white focus-visible:outline-white">{CREATIVE_PARTNER.name}</a> : CREATIVE_PARTNER.name}
+          .
         </p>
       </footer>
     </div>

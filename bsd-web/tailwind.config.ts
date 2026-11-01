@@ -41,8 +41,13 @@ const config: Config = {
         "menu-in": { from: { opacity: "0", transform: "translateY(-6px)" }, to: { opacity: "1", transform: "translateY(0)" } },
         "swap-in": { from: { opacity: "0", transform: "translateY(4px)" }, to: { opacity: "1", transform: "translateY(0)" } },
         dismiss: { from: { transform: "scaleX(1)" }, to: { transform: "scaleX(0)" } },
+        // X1. FREE GIFT badge: the gold and green gradient slides slowly. Image shimmer: a light band crosses a grey box.
+        "gift-shift": { "0%, 100%": { backgroundPosition: "0% 50%" }, "50%": { backgroundPosition: "100% 50%" } },
+        shimmer: { from: { transform: "translateX(-100%)" }, to: { transform: "translateX(100%)" } },
       },
       animation: {
+        "gift-shift": "gift-shift 3s ease-in-out infinite",
+        shimmer: "shimmer 1.4s ease-in-out infinite",
         dismiss: "dismiss 4s linear forwards",
         rise: "rise 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards",
         "menu-in": "menu-in 180ms cubic-bezier(0.23, 1, 0.32, 1) backwards",

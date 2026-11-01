@@ -78,3 +78,48 @@ export function highlightFlags(text: string, flags: RedFlag[] = RED_FLAGS): { se
 
 /** EPC filter for the search: ratings A to the chosen letter. */
 export const EPC_RATINGS = ["A", "B", "C", "D", "E", "F", "G"] as const;
+
+// ---------------------------------------------------------------------------------------------------------------
+// HS4 sublet consent form and HS5 heating estimate. Plain templates, no AI. CLIENT-REVIEW: the client supplies the real wording.
+// ---------------------------------------------------------------------------------------------------------------
+
+export type ConsentInput = { landlord: string; tenant: string; subtenant: string; address: string; from: string; to: string; rentPcm: number; deposit: number };
+
+/** The "Permission to Sublet" text. CLIENT-REVIEW: placeholder wording, not legal advice, a solicitor should check it. */
+export function consentText(i: ConsentInput): string {
+  const pounds = (p: number) => penceToPounds(p);
+  return [
+    "PERMISSION TO SUBLET",
+    "",
+    `Property: ${i.address}`,
+    `Landlord or agent: ${i.landlord}`,
+    `Tenant (current): ${i.tenant}`,
+    `Subtenant (incoming): ${i.subtenant}`,
+    "",
+    `The landlord agrees that the tenant may sublet the property to the subtenant from ${i.from} to ${i.to}.`,
+    `Rent payable by the subtenant: ${pounds(i.rentPcm)} per month. Deposit: ${pounds(i.deposit)}.`,
+    "The tenant stays responsible to the landlord for the tenancy agreement for the whole period.",
+    "",
+    "Landlord signature and date: ____________________",
+    "Tenant signature and date: ____________________",
+    "Subtenant signature and date: ____________________",
+    "",
+    TOOLS_DISCLAIMER,
+  ].join("\n");
+}
+
+export function consentErrors(i: ConsentInput): Record<string, string> {
+  const e: Record<string, string> = {};
+  for (const k of ["landlord", "tenant", "subtenant", "address"] as const) if (i[k].trim().length < 2) e[k] = "Enter this.";
+  if (!i.from || !i.to) e.from = "Choose both dates.";
+  else if (i.to < i.from) e.to = "The end date must be after the start date.";
+  return e;
+}
+
+export type EpcSettingsView = { kwhPerM2: Record<string, number>; pencePerKwh: number };
+/** Rough monthly heating cost in pence, same formula as the API. */
+export function heatingMonthly(rating: string, floorM2: number, s: EpcSettingsView): number | null {
+  const kwh = s.kwhPerM2[rating.toUpperCase()];
+  if (kwh === undefined || !(floorM2 >= 5 && floorM2 <= 1000)) return null;
+  return Math.round((kwh * floorM2 * s.pencePerKwh) / 12);
+}

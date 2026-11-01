@@ -128,3 +128,18 @@ export function whatsappLink(e: { organiserName: string; organiserWhatsapp: stri
   const text = `Hi ${e.organiserName}, I am contacting you regarding ${e.title} listed on BayConnect Events. Ref: #${e.ref}`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
+
+// ---- E4 volunteers and E5 heritage ----
+
+export const volunteerCode = () => "VOL-" + Array.from(randomBytes(6), (x) => CODE_ALPHABET[x % CODE_ALPHABET.length]).join("");
+export const normaliseVolunteerCode = (s: string) => {
+  const t = s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return t.startsWith("VOL") ? `VOL-${t.slice(3)}` : t;
+};
+
+/** Volunteer time becomes Impact credits at the shared rate of 100 credits per hour. */
+export const creditsForMinutes = (minutes: number) => Math.round((minutes / 60) * 100);
+
+export type HeritageRow = { month: number; day: number };
+/** Entries for today's month and day (UTC). When there are none the caller shows the latest few instead. */
+export const onThisDay = <T extends HeritageRow>(rows: T[], now = new Date()): T[] => rows.filter((r) => r.month === now.getUTCMonth() + 1 && r.day === now.getUTCDate());

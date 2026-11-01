@@ -5,6 +5,9 @@ import { COST_STRIP, FAQ, HERO, JOURNEYS, NETWORK, PARTNERS, PRIVACY_RIBBON, SER
 import { SOS } from "@/lib/hub";
 import CareSearch from "@/components/care/CareSearch";
 import { Section, card, outlineBtn, primaryBtn } from "@/components/care/ui";
+import { GratitudeWall } from "@/components/care/CareExtras";
+import { GRATITUDE, type GratitudeItem } from "@/lib/care-extras";
+import { publicApiBase } from "@/lib/api";
 
 export const revalidate = 60;
 export const metadata = { title: "Community Care & Support Hub | BayConnect" };
@@ -13,7 +16,7 @@ export const metadata = { title: "Community Care & Support Hub | BayConnect" };
 const FALLBACK_HUBS: WarmHub[] = SOS.hubs.map((h) => ({ name: h.name, location: h.where, district: /\((SA\d+)\)/.exec(h.where)?.[1] ?? "", services: h.services }));
 
 export default async function CareHome() {
-  const [hubsRes, countRes] = await Promise.all([apiGet<{ hubs: WarmHub[] }>("/care/warm-hubs", { revalidate: 60 }), apiGet<Counters>("/care/counters", { revalidate: 60 })]);
+  const [hubsRes, countRes, noteRes] = await Promise.all([apiGet<{ hubs: WarmHub[] }>("/care/warm-hubs", { revalidate: 60 }), apiGet<Counters>("/care/counters", { revalidate: 60 }), apiGet<{ items: GratitudeItem[] }>("/care/gratitude", { revalidate: 60 })]);
   const hubs = hubsRes.ok && hubsRes.data.hubs.length > 0 ? hubsRes.data.hubs : FALLBACK_HUBS;
   const counters = countRes.ok ? countRes.data : null;
   const stats = counters
@@ -134,6 +137,10 @@ export default async function CareHome() {
           </ul>
         </Section>
       )}
+
+      <Section title={GRATITUDE.title} sub={GRATITUDE.sub}>
+        <GratitudeWall items={noteRes.ok ? noteRes.data.items : []} apiBase={publicApiBase()} />
+      </Section>
 
       <Section title="Frequently Asked Questions" tint>
         <div className="space-y-2">

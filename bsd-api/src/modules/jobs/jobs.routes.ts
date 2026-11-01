@@ -55,7 +55,10 @@ const hoursBody = z.object({
   note: z.string().trim().max(120).optional(),
 }).strict();
 
+import jobsExtras from "./jobs.extras.js";
+
 const jobsRoutes: FastifyPluginAsync = async (app) => {
+  await app.register(jobsExtras);
   app.addHook("onSend", async (_req, reply) => {
     reply.header("Cache-Control", "no-store");
   });

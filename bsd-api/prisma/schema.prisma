@@ -420,6 +420,15 @@ model User {
   skillPosts           SkillPost[]
   skillProvided        SkillSession[]        @relation("SkillProvider")
   skillLearned         SkillSession[]        @relation("SkillLearner")
+  voiceClaims          VoiceClaim[]
+  voiceClaimMessages   VoiceClaimMessage[]
+  voiceSupports        VoiceSupport[]
+  eventVolunteerSignups EventVolunteerSignup[]
+  eventMemberVoices    EventMemberVoice[]
+  housingVaults        HousingVault[]
+  jobCv                JobCv?
+  jobVault             JobVault?
+  jobCoverApplies      JobCoverApply[]
 }
 
 // The saved business details of one member, reused to prefill forms. Json until a field needs to be queried.
@@ -1043,6 +1052,7 @@ model EmployerProfile {
   badge            EmployerBadge @default(NONE)
   createdAt        DateTime      @default(now())
   jobs             Job[]
+  covers           JobCover[]
 }
 
 model Job {
@@ -1386,6 +1396,12 @@ model VoicePost {
   saves          VoiceSave[]
   reports        VoiceReport[]
   signatures     VoiceSignature[]
+  challengeQuestion String?
+  challengeHash     String?
+  helpKind          String?
+  draftFor          String?
+  claims        VoiceClaim[]
+  supports      VoiceSupport[]
 
   @@index([status, type, createdAt])
   @@index([authorId])
@@ -1460,6 +1476,57 @@ model VoiceSignature {
 }
 
 // Trusted Contributor flag (admin granted) and the opt-in for the public champions leaderboard.
+// V4: a reclaimer who answered the finder's secret question. The in-app chat opens once `unlocked`.
+model VoiceClaim {
+  id        String              @id @default(cuid())
+  postId    String
+  post      VoicePost           @relation(fields: [postId], references: [id], onDelete: Cascade)
+  claimerId String
+  claimer   User                @relation(fields: [claimerId], references: [id], onDelete: Cascade)
+  attempts  Int                 @default(0)
+  unlocked  Boolean             @default(false)
+  status    String              @default("OPEN") // OPEN or RETURNED
+  createdAt DateTime            @default(now())
+  messages  VoiceClaimMessage[]
+
+  @@unique([postId, claimerId])
+}
+
+model VoiceClaimMessage {
+  id        String     @id @default(cuid())
+  claimId   String
+  claim     VoiceClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User       @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime   @default(now())
+
+  @@index([claimId, createdAt])
+}
+
+// V5: one Support vote per member on an idea.
+model VoiceSupport {
+  postId    String
+  post      VoicePost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@id([postId, userId])
+}
+
+// V5: neighbourhood alerts (bin day, road closure) typed in by an admin. No external feed is used.
+model VoiceAlert {
+  id          String    @id @default(cuid())
+  kind        String // BIN, ROAD or OTHER
+  sector      String // outward code, or ALL
+  text        String
+  activeUntil DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([sector, createdAt])
+}
+
 model VoiceProfile {
   userId      String   @id
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1549,6 +1616,7 @@ model Event {
   createdAt         DateTime          @default(now())
   ticketTypes       EventTicketType[]
   tickets           EventTicket[]
+  volunteerRoles    EventVolunteerRole[]
 
   @@index([status, startsAt])
   @@index([organiserId])
@@ -1838,4 +1906,157 @@ model SkillSession {
 
   @@index([providerId, status])
   @@index([learnerId, status])
+}
+
+// MOD-008 Events extras (migration 32_events_extras). E4 volunteer roles with check-in that credits hours to the
+// ImpactCreditLedger (100 credits = 1 hour), E5 heritage "On this day", moderated member voices and the annual calendar.
+// ---------------------------------------------------------------------------------------------------------------
+
+model EventVolunteerRole {
+  id        String                  @id @default(cuid())
+  eventId   String
+  event     Event                   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title     String
+  details   String?
+  slots     Int
+  minutes   Int // time credited when the organiser checks the volunteer in
+  createdAt DateTime                @default(now())
+  signups   EventVolunteerSignup[]
+
+  @@index([eventId])
+}
+
+model EventVolunteerSignup {
+  id          String             @id @default(cuid())
+  code        String             @unique // shown to the volunteer, typed by the organiser, "VOL-7K3QXP"
+  roleId      String
+  role        EventVolunteerRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkedInAt DateTime?
+  createdAt   DateTime           @default(now())
+
+  @@unique([roleId, userId])
+  @@index([userId])
+}
+
+// "On This Day in Swansea Bay". Typed in by an admin, matched on month and day.
+model EventHeritage {
+  id        String   @id @default(cuid())
+  month     Int
+  day       Int
+  year      Int?
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([month, day])
+}
+
+model EventMemberVoice {
+  id        String          @id @default(cuid())
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   String
+  sector    String // outward code only
+  status    GratitudeStatus @default(PENDING)
+  createdAt DateTime        @default(now())
+
+  @@index([status, createdAt])
+}
+
+model EventMilestone {
+  id        String  @id @default(cuid())
+  title     String
+  blurb     String?
+  whenText  String? // free text such as "Spring", dates are not given in the document
+  sortOrder Int     @default(0)
+  active    Boolean @default(true)
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// MOD-005 Housing extras (migration 33_housing_extras). HS3 Move-In Vault: dated photos of a rental at move-in, kept in
+// private storage (never a public URL) and shown only to their owner. The hash and server time make a photo hard to dispute.
+// ---------------------------------------------------------------------------------------------------------------
+
+model HousingVault {
+  id        String               @id @default(cuid())
+  userId    String
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String
+  createdAt DateTime             @default(now())
+  photos    HousingVaultPhoto[]
+
+  @@index([userId])
+}
+
+model HousingVaultPhoto {
+  id        String       @id @default(cuid())
+  vaultId   String
+  vault     HousingVault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  room      String
+  note      String?
+  key       String // private object storage key
+  sha256    String
+  width     Int
+  height    Int
+  takenAt   DateTime     @default(now())
+
+  @@index([vaultId, takenAt])
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// MOD-006 Jobs extras (migration 34_jobs_extras). J3 ATS CV (one per member, no photo or age), J4 vault for the NI number
+// and Home Office share code (AES-256-GCM like Community Care; the share code is wiped 24 hours after it was saved),
+// J7 emergency shift cover board.
+// ---------------------------------------------------------------------------------------------------------------
+
+model JobCv {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+model JobVault {
+  userId         String    @id
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  niCipher       Bytes?
+  niIv           Bytes?
+  niTag          Bytes?
+  niHint         String? // last two characters, for display
+  shareCipher    Bytes?
+  shareIv        Bytes?
+  shareTag       Bytes?
+  shareExpiresAt DateTime?
+  updatedAt      DateTime  @updatedAt
+
+  @@index([shareExpiresAt])
+}
+
+model JobCover {
+  id               String           @id @default(cuid())
+  employerId       String
+  employer         EmployerProfile  @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  title            String
+  note             String
+  payPence         Int
+  startsAt         DateTime
+  postcodeDistrict String
+  status           String           @default("OPEN") // OPEN, FILLED or CLOSED
+  expiresAt        DateTime
+  createdAt        DateTime         @default(now())
+  applies          JobCoverApply[]
+
+  @@index([status, expiresAt])
+}
+
+model JobCoverApply {
+  coverId   String
+  cover     JobCover @relation(fields: [coverId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([coverId, userId])
 }

@@ -6,6 +6,7 @@ import { verifyPassword } from "../../common/passwords.js";
 import { audit, idParams, invalid, page, pageQuery } from "../admin/admin.service.js";
 import { SCRUB_AFTER_DAYS } from "../../common/care-scrub.js";
 import { CARE_CATEGORIES } from "./care.routes.js";
+import careExtrasAdmin from "./care.extras.admin.js";
 
 // MOD-013 Community Care, admin side (the "Admin Vault").
 //   SAFEGUARDING_LEAD and SUPER_ADMIN   the ledger with masked contact, and decrypting one request at a time
@@ -29,6 +30,7 @@ const careAdminRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("onSend", async (_req, reply) => {
     reply.header("Cache-Control", "no-store");
   });
+  await app.register(careExtrasAdmin);
   const staff = { preHandler: app.requireRole(...LEADS, "COORDINATOR") };
   const leads = { preHandler: app.requireRole(...LEADS) };
 

@@ -95,6 +95,10 @@ export default async function Page() {
             <Link href="/housing/tools" className={pill}>Rent and deposit calculator</Link>
             <Link href="/housing/tools#g-h" className={pill}>Guarantor guide</Link>
             <Link href="/housing/tools#c-h" className={pill}>Contract red flags</Link>
+            <Link href="/housing/vault" className={pill}>Move-In Vault</Link>
+            <Link href="/housing/sublet-consent" className={pill}>Sublet consent form</Link>
+            <Link href="/housing/energy" className={pill}>EPC and heating estimate</Link>
+            <Link href="/housing/emergency" className={pill}>Emergency stay</Link>
             <Link href="/housing/help" className={pill}>Shelter Cymru and Citizens Advice</Link>
           </div>
         </section>

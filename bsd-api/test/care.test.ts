@@ -117,7 +117,7 @@ describe("public lists and counters", () => {
     const hubs = JSON.parse((await pub("GET", "/care/warm-hubs")).body).hubs as { name: string }[];
     expect(hubs.length).toBe(4);
     const before = JSON.parse((await pub("GET", "/care/counters")).body);
-    expect(before).toEqual({ packsShared: before.packsShared, studentKits: before.studentKits, volunteers: 0, packsFunded: 0, packsTarget: 0 });
+    expect(before).toEqual({ packsShared: before.packsShared, studentKits: before.studentKits, volunteers: 0, packsFunded: 0, packsTarget: 400 });
     const s = await submit({ category: "STUDENT_EXAM" });
     const row = await prisma.careRequest.findFirstOrThrow({ where: { ticketNo: Number(s.body.ticket.slice(4)) } });
     await prisma.careRequest.update({ where: { id: row.id }, data: { status: "DELIVERED" } });

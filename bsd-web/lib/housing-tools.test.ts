@@ -42,3 +42,19 @@ describe("contract highlighter", () => {
     expect(all).not.toMatch(/\bAI\b|—/);
   });
 });
+
+import { consentErrors, consentText, heatingMonthly } from "./housing-tools";
+describe("housing extras", () => {
+  const base = { landlord: "A Landlord", tenant: "Tenant One", subtenant: "Sub Two", address: "12 Uplands Road", from: "2027-06-01", to: "2027-08-31", rentPcm: 45000, deposit: 0 };
+  it("builds the consent form and checks dates", () => {
+    expect(consentText(base)).toContain("£450");
+    expect(consentErrors(base)).toEqual({});
+    expect(consentErrors({ ...base, to: "2027-05-01" }).to).toBeTruthy();
+    expect(consentErrors({ ...base, landlord: "" }).landlord).toBeTruthy();
+  });
+  it("estimates heating", () => {
+    const s = { kwhPerM2: { C: 140 }, pencePerKwh: 7 };
+    expect(heatingMonthly("c", 50, s)).toBe(Math.round((140 * 50 * 7) / 12));
+    expect(heatingMonthly("Q", 50, s)).toBeNull();
+  });
+});

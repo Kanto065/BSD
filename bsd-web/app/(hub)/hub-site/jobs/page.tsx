@@ -142,6 +142,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <p className="mt-4 text-slate-700">No courses are listed yet.</p>
           )}
           <Link href="/jobs/training" className="press mt-4 inline-flex min-h-12 items-center rounded-full border border-slate-300 bg-white px-5 font-semibold text-slate-900">All training</Link>
+          <ul role="list" className="mt-6 flex flex-wrap gap-2">
+            {[["/jobs/cv", "Build Free UK CV"], ["/jobs/cover-letter", "Cover Letter Builder"], ["/jobs/vault", "Right to Work Vault"], ["/jobs/cover", "Emergency Shift Cover"]].map(([h, l]) => <li key={h}><Link href={h!} className="press inline-flex min-h-12 items-center rounded-full bg-white px-5 font-semibold text-navy-shell ring-1 ring-slate-300">{l}</Link></li>)}
+          </ul>
         </section>
 
         <section id="tools" aria-labelledby="tools-h" className="scroll-mt-24">

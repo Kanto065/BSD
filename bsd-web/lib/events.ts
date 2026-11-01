@@ -110,6 +110,8 @@ export const partnerHref = (slug: string) => `${SITES.bsd.origin}/categories/${s
 export const TOOLKIT = [
   { name: "Create Event", line: "4-Step Free Submission Wizard", href: "/events/new" },
   { name: "Ticket & Attendance Dashboard", line: "1-Sec Web QR Scanner", href: "/events/manage" },
+  { name: "Recruit Volunteers", line: "Browse and request event volunteers", href: "/events/volunteer" },
+  { name: "Community Stories & Heritage", line: "On This Day and member voices", href: "/events/heritage" },
   { name: "Find Event Sponsors", line: "Cross-linked to local merchants on BSD Directory", href: SITES.bsd.origin },
 ] as const;
 
@@ -362,3 +364,20 @@ export const SCAN_TEXT: Record<string, { tone: "ok" | "warn" | "bad"; text: stri
   wrong_event: { tone: "bad", text: "This ticket is for a different event" },
   event_closed: { tone: "bad", text: "This event is not open for check-in" },
 };
+
+// ---- E4 volunteers and E5 heritage ----
+export type VolRole = { id: string; title: string; details: string | null; slots: number; left: number; minutes: number; event?: { ref: string; title: string; startsAt: string; venueName: string; postcodeDistrict: string } };
+export type MyVolunteer = { credits: number; hours: number; items: { id: string; roleId: string; code: string; checkedIn: boolean; role: string; minutes: number; event: { ref: string; title: string; startsAt: string } }[] };
+export type HeritageItem = { id: string; month: number; day: number; year: number | null; title: string; body: string };
+export const VOLUNTEER = {
+  title: "Event Volunteer Recruitment & Hours Logging",
+  tagline: "Support local events or earn verified volunteer hours and UK reference badges.",
+  // CLIENT-REVIEW: the document says volunteers scan the organiser QR code. Here the organiser types the volunteer code, which cannot be copied from a screenshot.
+  howTo: "Sign up for a role and you get a code. Show it to the organiser at the event. When they check you in, the hours are added to your Impact credits (100 credits = 1 hour).",
+} as const;
+export const HERITAGE = {
+  title: "Community Stories & Heritage Archive",
+  tagline: "Celebrating past community milestones, diaspora history, and member arrival stories.",
+  today: "On This Day in Swansea Bay",
+  voices: "Member Voices",
+} as const;

@@ -43,7 +43,10 @@ const STAGES = [
 ] as const;
 const STAGE_OF = { RECEIVED: 0, REVIEWED: 0, PACKED: 1, DISPATCHED: 2, DELIVERED: 2 } as const;
 
+import careExtras from "./care.extras.js";
+
 const careRoutes: FastifyPluginAsync = async (app) => {
+  await app.register(careExtras);
   app.addHook("onSend", async (_req, reply) => {
     reply.header("Cache-Control", "no-store");
   });

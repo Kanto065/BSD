@@ -22,3 +22,12 @@ describe("voice client helpers", () => {
     expect(timeAgo(new Date(Date.now() - 15 * 60_000).toISOString())).toBe("15 mins ago");
   });
 });
+
+describe("voice extras copy", () => {
+  it("every sub-module chip links somewhere real", async () => {
+    const { SUBMODULES, FEED, LOST_FOUND } = await import("./voice-api");
+    expect((SUBMODULES as readonly { href: string }[]).every((s) => s.href !== "#")).toBe(true);
+    expect(FEED.areas).toContain("SA1");
+    expect(LOST_FOUND.masking).toMatch(/BRP/);
+  });
+});

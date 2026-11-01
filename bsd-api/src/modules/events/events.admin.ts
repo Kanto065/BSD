@@ -56,6 +56,63 @@ const adminEventsRoutes: FastifyPluginAsync = async (app) => {
   decide("approve", ["PENDING"], "PUBLISHED", "EVENT_APPROVE", false);
   decide("reject", ["PENDING"], "CANCELLED", "EVENT_REJECT", true);
   decide("cancel", ["PUBLISHED"], "CANCELLED", "EVENT_CANCEL", true);
+
+  // ---- E5 heritage, member voices and the annual calendar ----
+
+  const heritageBody = z.object({
+    month: z.number().int().min(1).max(12), day: z.number().int().min(1).max(31), year: z.number().int().min(1000).max(2100).nullish(),
+    title: z.string().trim().min(3).max(150), body: z.string().trim().min(10).max(2000),
+  }).strict();
+  const milestoneBody = z.object({
+    title: z.string().trim().min(3).max(100), blurb: z.string().trim().max(300).nullish(), whenText: z.string().trim().max(60).nullish(),
+    sortOrder: z.number().int().min(0).max(999).default(0), active: z.boolean().default(true),
+  }).strict();
+  const nf = (reply: { code: (n: number) => { send: (b: object) => unknown } }) => reply.code(404).send({ error: "Not found" });
+
+  app.get("/heritage", moderator, async () => ({ items: await app.prisma.eventHeritage.findMany({ orderBy: [{ month: "asc" }, { day: "asc" }], take: 500 }) }));
+  app.post("/heritage", moderator, async (req, reply) => {
+    const b = heritageBody.safeParse(req.body);
+    if (!b.success) return invalid(reply, b.error);
+    const row = await app.prisma.eventHeritage.create({ data: { month: b.data.month, day: b.data.day, year: b.data.year ?? null, title: sanitizeText(b.data.title), body: sanitizeText(b.data.body) } });
+    await audit(app.prisma, req.admin!.id, "EVENT_HERITAGE_ADD", "EventHeritage", row.id);
+    return reply.code(201).send({ ok: true, id: row.id });
+  });
+  app.delete("/heritage/:id", moderator, async (req, reply) => {
+    const p = idParams.safeParse(req.params);
+    const r = p.success ? await app.prisma.eventHeritage.deleteMany({ where: { id: p.data.id } }) : { count: 0 };
+    if (!r.count || !p.success) return nf(reply);
+    await audit(app.prisma, req.admin!.id, "EVENT_HERITAGE_DELETE", "EventHeritage", p.data.id);
+    return { ok: true };
+  });
+
+  app.get("/voices", moderator, async () => ({
+    items: await app.prisma.eventMemberVoice.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 100, select: { id: true, message: true, sector: true, createdAt: true } }),
+  }));
+  for (const [name, status] of [["approve", "APPROVED"], ["reject", "REJECTED"]] as const) {
+    app.post(`/voices/:id/${name}`, moderator, async (req, reply) => {
+      const p = idParams.safeParse(req.params);
+      const r = p.success ? await app.prisma.eventMemberVoice.updateMany({ where: { id: p.data.id, status: "PENDING" }, data: { status } }) : { count: 0 };
+      if (!r.count || !p.success) return nf(reply);
+      await audit(app.prisma, req.admin!.id, `EVENT_VOICE_${name.toUpperCase()}`, "EventMemberVoice", p.data.id);
+      return { ok: true };
+    });
+  }
+
+  app.get("/milestones", moderator, async () => ({ items: await app.prisma.eventMilestone.findMany({ orderBy: [{ sortOrder: "asc" }, { title: "asc" }] }) }));
+  app.post("/milestones", moderator, async (req, reply) => {
+    const b = milestoneBody.safeParse(req.body);
+    if (!b.success) return invalid(reply, b.error);
+    const row = await app.prisma.eventMilestone.create({ data: { title: sanitizeText(b.data.title), blurb: b.data.blurb ? sanitizeText(b.data.blurb) : null, whenText: b.data.whenText ? sanitizeText(b.data.whenText) : null, sortOrder: b.data.sortOrder, active: b.data.active } });
+    await audit(app.prisma, req.admin!.id, "EVENT_MILESTONE_ADD", "EventMilestone", row.id);
+    return reply.code(201).send({ ok: true, id: row.id });
+  });
+  app.delete("/milestones/:id", moderator, async (req, reply) => {
+    const p = idParams.safeParse(req.params);
+    const r = p.success ? await app.prisma.eventMilestone.deleteMany({ where: { id: p.data.id } }) : { count: 0 };
+    if (!r.count || !p.success) return nf(reply);
+    await audit(app.prisma, req.admin!.id, "EVENT_MILESTONE_DELETE", "EventMilestone", p.data.id);
+    return { ok: true };
+  });
 };
 
 export default adminEventsRoutes;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ClaimPanel from "@/components/voice/ClaimPanel";
 import ThreadView from "@/components/voice/ThreadView";
 import { publicApiBase } from "@/lib/api";
 import { SITES } from "@/lib/site";
@@ -24,6 +25,7 @@ export default async function Page({ params }: Props) {
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
       <Link href="/community-voice#qa" className="inline-flex min-h-12 items-center text-sm font-semibold text-top-bar underline">Back to discussions</Link>
       <ThreadView thread={res.data} apiBase={publicApiBase()} origin={SITES.hub.origin} />
+      {res.data.type === "FOUND" && res.data.status === "ACTIVE" && <ClaimPanel apiBase={publicApiBase()} refNo={res.data.ref} />}
     </main>
   );
 }

@@ -90,7 +90,8 @@ export const SUBMODULES = [
   { label: "Community Q&A", href: "#qa" },
   { label: "Lost & Found", href: "#lost-found" },
   { label: "Civic Petitions", href: "/community-voice/petitions" },
-  { label: "Feedback & Ideas", href: "#" },
+  { label: "Feedback & Ideas", href: "/community-voice/ideas" },
+  { label: "Neighbourhood Feed", href: "/community-voice/feed" },
 ] as const;
 
 export const BADGES = ["Student Mentor", "Housing Contributor", "Career Contributor", "Community Volunteer", "Community Contributor", "Top Contributor"] as const;
@@ -183,3 +184,39 @@ export function feedHref(p: { category?: string; q?: string; page?: number }): s
   const s = qs.toString();
   return `/community-voice${s ? `?${s}` : ""}#qa`;
 }
+
+// ---- V4 lost and found, V5 ideas and feed ----
+
+export type Idea = VoiceCard & { support: number; draftFor: string | null };
+export type FeedAlert = { id: string; kind: "BIN" | "ROAD" | "OTHER"; sector: string; text: string; createdAt: string };
+export type HelpItem = VoiceCard & { helpKind: "OFFER" | "REQUEST" | null; link: { label: string; href: string } | null };
+export type ClaimRow = { id: string; ref: number; title: string; role: "owner" | "finder"; unlocked: boolean; status: string; attemptsLeft: number };
+export type ClaimMessage = { id: string; body: string; mine: boolean; createdAt: string };
+
+export const voiceIdeas = (page = 1) => apiGet<{ total: number; page: number; pageSize: number; threshold: number; items: Idea[] }>(`/voice/ideas?page=${page}`);
+export const voiceFeed = (sector?: string) => apiGet<{ alerts: FeedAlert[]; help: HelpItem[] }>(`/voice/feed${sector ? `?sector=${encodeURIComponent(sector)}` : ""}`);
+
+export const LOST_FOUND = {
+  secretHelp: "Add a secret question only the owner can answer, for example \"What color is the inner lining?\". The owner answers it before they can message you.",
+  masking: "Do not post card numbers, BRP or passport numbers or phone numbers. Posts that contain them are refused. We do not take photos of documents.",
+  claimTitle: "Is this yours?",
+  claimLine: "Answer the finder's secret question to open a private chat with them.",
+} as const;
+
+export const IDEAS = {
+  title: "Community Feedback, Consultation & Idea Wall",
+  purpose: "Gives residents a direct voice to influence local events, care, and services.",
+  suggest: "Suggest A New Community Improvement / Event / Service",
+  interlock: "Top voted consultation ideas are reviewed for project drafts inside Events Hub, Care Hub and Impact Hub.",
+} as const;
+
+export const FEED = {
+  title: "Neighbourhood Intelligence & Mutual Aid Feed",
+  tagline: "Real-time local updates and neighbourly help requests across SA1–SA34.",
+  alerts: "Local Intelligence Alerts",
+  exchange: "Neighbourly Help Exchange",
+  areas: ["SA1", "SA2", "SA5", "SA8", "SA14"],
+  note: "Alerts are typed in by BayConnect moderators. Always check your council for official collection and road notices.",
+} as const;
+
+export const ALERT_ICON: Record<FeedAlert["kind"], string> = { BIN: "Bin Collection Advice", ROAD: "Road Closure", OTHER: "Local Update" };

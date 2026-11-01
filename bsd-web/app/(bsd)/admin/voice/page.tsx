@@ -15,7 +15,7 @@ type Item = {
 type AnswerRow = { id: string; body: string; hidden: boolean; reportCount: number; verified: boolean; post: { ref: number; title: string }; author: { name: string; email: string }; reports: { reason: string; note: string | null }[] };
 type Paged<T> = { items: T[]; total: number; page: number; pageSize: number };
 
-const TABS = ["Pending", "Reported", "Live", "Answers", "Trusted"] as const;
+const TABS = ["Pending", "Reported", "Live", "Answers", "Alerts", "Ideas", "Trusted"] as const;
 const ghost = `${buttonClass} min-h-11 border border-slate-300 bg-white text-slate-700 hover:bg-slate-50`;
 const solid = `${buttonClass} min-h-11 bg-brand-navy text-white hover:bg-brand-navy/90`;
 const pill = (on: boolean) => `min-h-11 rounded-full px-4 text-sm font-semibold ${on ? "bg-brand-navy text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`;
@@ -107,6 +107,60 @@ function Answers() {
   );
 }
 
+type AlertRow = { id: string; kind: string; sector: string; text: string; activeUntil: string | null };
+
+function Alerts() {
+  const { data, error, reload } = useAdminData<{ items: AlertRow[] }>("/voice/alerts");
+  const a = useAct(reload);
+  const [f, setF] = useState({ kind: "BIN", sector: "SA1", text: "", days: "3" });
+  return (
+    <div className="space-y-4">
+      <ErrorNote error={error ?? a.error} />
+      <Card title="New neighbourhood alert">
+        <form className="grid gap-3 sm:grid-cols-2" onSubmit={async (e) => { e.preventDefault(); await a.act("/voice/alerts", "POST", { kind: f.kind, sector: f.sector, text: f.text, ...(f.days ? { days: Number(f.days) } : {}) }); setF({ ...f, text: "" }); }}>
+          <label className="text-sm font-medium">Type<select className={inputClass} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="BIN">Bin collection advice</option><option value="ROAD">Road closure</option><option value="OTHER">Other</option></select></label>
+          <label className="text-sm font-medium">Postcode area (or ALL)<input className={inputClass} required value={f.sector} onChange={(e) => setF({ ...f, sector: e.target.value.toUpperCase() })} /></label>
+          <label className="text-sm font-medium sm:col-span-2">Text<input className={inputClass} required minLength={5} maxLength={300} value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></label>
+          <label className="text-sm font-medium">Show for days (blank = until removed)<input className={inputClass} type="number" min={1} max={60} value={f.days} onChange={(e) => setF({ ...f, days: e.target.value })} /></label>
+          <div className="flex items-end"><button type="submit" className={solid}>Add alert</button></div>
+        </form>
+      </Card>
+      {data?.items.map((r) => (
+        <Card key={r.id}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-slate-700"><span className="font-semibold text-brand-navy">{r.kind} · {r.sector}</span> {r.text}{r.activeUntil && ` · until ${fmtDate(r.activeUntil)}`}</p>
+            <button type="button" className={ghost} onClick={() => a.act(`/voice/alerts/${r.id}`, "DELETE")}>Remove</button>
+          </div>
+        </Card>
+      ))}
+      {data && data.items.length === 0 && <Card>No alerts.</Card>}
+    </div>
+  );
+}
+
+type IdeaRow = { id: string; ref: number; title: string; sector: string; draftFor: string | null; support: number; ready: boolean };
+
+function Ideas() {
+  const { data, error, reload } = useAdminData<{ threshold: number; items: IdeaRow[] }>("/voice/ideas");
+  const a = useAct(reload);
+  return (
+    <div className="space-y-3">
+      <ErrorNote error={error ?? a.error} />
+      {data && <p className="text-sm text-slate-600">Ideas with at least {data.threshold} supporters are ready for a project draft in Events, Care or Impact.</p>}
+      {data?.items.map((i) => (
+        <Card key={i.id}>
+          <p className="text-sm text-slate-600">#BC-VOICE-{i.ref} · {i.sector} · {i.support} supporters{i.ready && " · ready"}{i.draftFor && ` · draft: ${i.draftFor}`}</p>
+          <p className="mt-1 font-semibold text-brand-navy">{i.title}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {(["EVENTS", "CARE", "IMPACT"] as const).map((t) => <button key={t} type="button" className={i.draftFor === t ? solid : ghost} onClick={() => a.act(`/voice/ideas/${i.id}/draft`, "POST", { target: i.draftFor === t ? null : t })}>{i.draftFor === t ? `Drafting in ${t}` : `Start ${t} draft`}</button>)}
+          </div>
+        </Card>
+      ))}
+      {data && data.items.length === 0 && <Card>No live ideas yet.</Card>}
+    </div>
+  );
+}
+
 function Trusted({ canEdit }: { canEdit: boolean }) {
   const { data, error, reload } = useAdminData<{ items: { id: string; name: string; email: string }[] }>(canEdit ? "/voice/contributors" : null);
   const a = useAct(reload);
@@ -152,6 +206,8 @@ export default function VoiceAdminPage() {
       {tab === "Reported" && <Posts filter="reported" />}
       {tab === "Live" && <Posts filter="live" />}
       {tab === "Answers" && <Answers />}
+      {tab === "Alerts" && <Alerts />}
+      {tab === "Ideas" && <Ideas />}
       {tab === "Trusted" && <Trusted canEdit={atLeast(admin?.role, "ADMIN")} />}
     </div>
   );

@@ -53,6 +53,7 @@ function List({ apiBase }: { apiBase: string }) {
               {e.status === "PUBLISHED" && (
                 <>
                   <Link href={`/events/manage/${e.id}`} className="press inline-flex min-h-12 items-center rounded-full bg-navy-shell px-5 text-sm font-semibold text-white">Ticket & Attendance Dashboard</Link>
+                  <Link href={`/events/manage/${e.id}/volunteers`} className="press inline-flex min-h-12 items-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-navy-shell">Volunteers</Link>
                   <Link href={`/events/${e.ref}`} className="press inline-flex min-h-12 items-center rounded-full px-5 text-sm font-semibold ring-1 ring-slate-300">View page</Link>
                   <button type="button" onClick={() => void cancel(e.id)} className="press min-h-12 rounded-full px-5 text-sm font-semibold text-red-800 ring-1 ring-red-300">Cancel event</button>
                 </>

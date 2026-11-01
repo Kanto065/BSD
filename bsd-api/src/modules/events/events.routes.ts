@@ -17,6 +17,7 @@ import {
 import { idParams } from "../admin/admin.service.js";
 import { fieldRules } from "../businesses/businesses.submit.js";
 import { MarketError, readMultipart } from "../market/market.listings.js";
+import eventsExtras from "./events.extras.js";
 
 // MOD-008 Events API. Public reads, then the signed in member (HUB module) who books tickets or organises events.
 // No payments: prices are display only and the buyer pays the organiser. An event or ticket that is not yours is a 404.
@@ -136,6 +137,8 @@ const eventsRoutes: FastifyPluginAsync = async (app) => {
   const member = app.requireModule("HUB");
   const perSession = { keyGenerator: (req: FastifyRequest) => req.cookies?.[SESSION_COOKIE] ?? req.ip };
   const notFound = (reply: FastifyReply) => reply.code(404).send({ error: "Not found." });
+
+  await app.register(eventsExtras);
 
   // ---------------- public ----------------
 

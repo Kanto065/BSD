@@ -1,4 +1,5 @@
 // Pure rules for Community Voice (MOD-007). No database here, so every threshold is unit tested on its own.
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 export const VOICE_CATEGORIES = [
   "HOUSING", "JOBS", "STUDENT_LIFE", "TRAVEL", "HEALTH_GP", "FAMILY_SCHOOLS", "FAITH_COMMUNITY", "EVENTS", "LOCAL_ADVICE", "COMMUNITY_FEEDBACK",
@@ -19,7 +20,7 @@ export const CATEGORY_LABEL: Record<VoiceCategoryKey, string> = {
   COMMUNITY_FEEDBACK: "Community Feedback",
 };
 
-export const POST_TYPES_MEMBER = ["QUESTION", "HELP", "LOST", "FOUND"] as const;
+export const POST_TYPES_MEMBER = ["QUESTION", "HELP", "LOST", "FOUND", "IDEA"] as const;
 
 export const REPORTS_TO_HIDE = 3;
 export const BEST_SOLUTION_CREDITS = 50;
@@ -32,7 +33,7 @@ export const creditsToHours = (credits: number) => Math.round((credits / CREDITS
 
 /** Q&A and help posts from a new member are held for the first two posts. Lost, found and petitions always wait for an admin. */
 export function initialStatus(type: string, earlierPosts: number): "PENDING" | "ACTIVE" {
-  if (type === "LOST" || type === "FOUND" || type === "PETITION") return "PENDING";
+  if (type === "LOST" || type === "FOUND" || type === "PETITION" || type === "IDEA") return "PENDING";
   return earlierPosts < FIRST_POSTS_HELD ? "PENDING" : "ACTIVE";
 }
 
@@ -93,3 +94,44 @@ export function badgesFor(i: BadgeInput): string[] {
 export const excerpt = (s: string, n = 220) => (s.length <= n ? s : s.slice(0, n - 1).trimEnd() + "…");
 
 export const refLabel = (ref: number) => `#BC-VOICE-${ref}`;
+
+// ---- V4 lost and found: privacy rules. Rule based, no model. ----
+
+export const MAX_CLAIM_ATTEMPTS = 5;
+
+/** Personal numbers that must not appear in a public lost or found post: card numbers, BRP or passport numbers, phones, emails. */
+export function sensitiveFindings(text: string): string[] {
+  const out: string[] = [];
+  if (/\b(?:\d[ -]?){13,19}\b/.test(text)) out.push("a bank card number");
+  if (/\b[A-Z]{2}\d{7}\b/i.test(text) || /\b\d{9}\b/.test(text)) out.push("a BRP or passport number");
+  if (/(?:\+44|\b0)\s?7\d{3}\s?\d{6}\b/.test(text)) out.push("a phone number");
+  if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(text)) out.push("an email address");
+  return out;
+}
+
+const normaliseAnswer = (a: string) => a.trim().toLowerCase().replace(/\s+/g, " ");
+const digest = (salt: string, a: string) => createHash("sha256").update(`${salt}:${normaliseAnswer(a)}`).digest("hex");
+
+/** Stores the finder's answer as "salt$hash". Case and extra spaces do not matter when it is checked. */
+export function hashChallenge(answer: string): string {
+  const salt = randomBytes(8).toString("hex");
+  return `${salt}$${digest(salt, answer)}`;
+}
+
+export function checkChallenge(stored: string, answer: string): boolean {
+  const [salt, hash] = stored.split("$");
+  if (!salt || !hash) return false;
+  const a = Buffer.from(digest(salt, answer));
+  const b = Buffer.from(hash);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Where a neighbourly help request points: Section 10B links. Plain keyword rules. */
+export function helpLink(text: string): { label: string; href: string } | null {
+  if (/\b(desk|sofa|furniture|bike|bicycle|second ?hand|chair|table|fridge)\b/i.test(text)) return { label: "Marketplace", href: "/market" };
+  if (/\b(proofread|essay|tutor|homework|language practice)\b/i.test(text)) return { label: "Time-Bank", href: "/impact" };
+  return null;
+}
+
+export const IDEA_DRAFT_THRESHOLD = 100; // CLIENT-REVIEW: the document gives no number for "top voted"
+export const DRAFT_TARGETS = ["EVENTS", "CARE", "IMPACT"] as const;

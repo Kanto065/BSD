@@ -150,12 +150,25 @@ async function seedAdmin(tx: Tx) {
   });
 }
 
+// Care warm hubs from the client document (section 5). Created once, never overwritten, so admin edits stay.
+const WARM_HUBS = [
+  { name: "SASS (Swansea Asylum Seekers Support)", location: "St Mark's Church, Uplands", district: "SA2", services: "Open drop-in, hot drinks, friendly advice and community support." },
+  { name: "EYST (Ethnic Youth Support Team)", location: "Bryn Y Mor Rd", district: "SA1", services: "BAME family and youth advice, legal signposting and advocacy." },
+  { name: "Manselton Community Drop-In", location: "Manselton Area", district: "SA5", services: "Local warm space, free tea and coffee, and neighbourly connection." },
+  { name: "Dyfatty Junction Community Spaces", location: "Units 106-109 Dyfatty", district: "SA1", services: "Community Kitchen (Unit 106), Connect Zone (Unit 107) and Pop-up Support (Unit 108)." },
+];
+
+async function seedWarmHubs(tx: Tx) {
+  for (const [i, h] of WARM_HUBS.entries()) await tx.warmHub.upsert({ where: { name: h.name }, update: {}, create: { ...h, sortOrder: i } });
+}
+
 export async function runSeed(prisma: PrismaClient) {
   // One transaction, so a failed reconcile leaves the database exactly as it was.
   await prisma.$transaction(
     async (tx) => {
       await seedCategories(tx);
       await seedZones(tx);
+      await seedWarmHubs(tx);
       await seedAdmin(tx);
     },
     { timeout: 120_000, maxWait: 30_000 }

@@ -25,6 +25,10 @@ import marketAdminRoutes from "./modules/admin/admin.market.js";
 import contactRoutes from "./modules/contact/contact.routes.js";
 import zonesRoutes from "./modules/zones/zones.routes.js";
 import siteRoutes from "./modules/site/site.routes.js";
+import careRoutes from "./modules/care/care.routes.js";
+import careAdminRoutes from "./modules/care/care.admin.js";
+import { startCareScrub } from "./common/care-scrub.js";
+import { careKeyConfigured } from "./common/care-crypto.js";
 import { passSecretConfigured } from "./common/pass-token.js";
 import { loggerOptions } from "./common/logging.js";
 import { storageFromEnv, type ObjectStorage } from "./common/storage.js";
@@ -88,6 +92,8 @@ export function buildApp(opts: AppOptions = {}) {
   app.register(marketRoutes, { prefix: "/market" });
   app.register(marketSafetyRoutes, { prefix: "/market" });
   app.register(marketAdminRoutes, { prefix: "/admin/market" });
+  app.register(careRoutes);
+  app.register(careAdminRoutes, { prefix: "/admin/care" });
 
   return app;
 }
@@ -103,6 +109,8 @@ async function start() {
     process.exit(1);
   }
   if (process.env.NODE_ENV === "production" && !passSecretConfigured()) app.log.warn("PASS_TOKEN_SECRET is missing or shorter than 32 characters. The Privilege Pass is disabled.");
+  if (!careKeyConfigured()) app.log.warn("CARE_ENC_KEY is missing or not 32 bytes. Community Care requests are refused.");
+  if (process.env.NODE_ENV !== "test") startCareScrub(app.prisma, app.log);
   if (app.storage && process.env.NODE_ENV !== "test") startProofPurge(app.prisma, app.storage, app.log);
   if (process.env.NODE_ENV !== "test") startMarketExpiry(app.prisma, app.storage, app.log);
 }

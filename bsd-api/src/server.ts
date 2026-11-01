@@ -27,6 +27,8 @@ import zonesRoutes from "./modules/zones/zones.routes.js";
 import siteRoutes from "./modules/site/site.routes.js";
 import careRoutes from "./modules/care/care.routes.js";
 import careAdminRoutes from "./modules/care/care.admin.js";
+import portalRoutes from "./modules/portal/portal.routes.js";
+import portalAdminRoutes from "./modules/portal/portal.admin.js";
 import { startCareScrub } from "./common/care-scrub.js";
 import { careKeyConfigured } from "./common/care-crypto.js";
 import { passSecretConfigured } from "./common/pass-token.js";
@@ -94,6 +96,8 @@ export function buildApp(opts: AppOptions = {}) {
   app.register(marketAdminRoutes, { prefix: "/admin/market" });
   app.register(careRoutes);
   app.register(careAdminRoutes, { prefix: "/admin/care" });
+  app.register(portalRoutes, { prefix: "/portal" });
+  app.register(portalAdminRoutes, { prefix: "/admin/portal" });
 
   return app;
 }

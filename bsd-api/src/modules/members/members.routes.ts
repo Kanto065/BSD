@@ -85,6 +85,7 @@ const membersRoutes: FastifyPluginAsync = async (app) => {
         postcode: true,
         phone: true,
         accountType: true,
+        persona: true,
         modules: { select: { module: true } },
         badges: { select: { badge: true } },
         _count: { select: { businesses: true } },
@@ -99,6 +100,7 @@ const membersRoutes: FastifyPluginAsync = async (app) => {
         postcode: u.postcode,
         phone: u.phone,
         accountType: u.accountType,
+        persona: u.persona,
         // Only the STUDENT badge (given after a check by the BSD team) means verified. The account type is a claim.
         studentVerified: badges.includes("STUDENT"),
         listingCount: u._count.businesses,
@@ -200,6 +202,14 @@ const membersRoutes: FastifyPluginAsync = async (app) => {
   });
 
   // Change password while signed in. A wrong current password counts toward the same lock as a failed login.
+  // MOD-004: the Student, Newcomer or Family view, remembered on the account. null clears it.
+  app.patch("/me/persona", { preHandler: app.requireUser(), config: { rateLimit: { max: 60, timeWindow: "1 hour" } } }, async (req, reply) => {
+    const body = z.object({ persona: z.enum(["STUDENT", "NEWCOMER", "FAMILY"]).nullable() }).strict().safeParse(req.body);
+    if (!body.success) return invalid(reply, body.error);
+    await app.prisma.user.update({ where: { id: req.user!.id }, data: { persona: body.data.persona } });
+    return profile(req.user!.id);
+  });
+
   app.post("/password", { preHandler: app.requireUser(), config: { rateLimit: { max: 5, timeWindow: "1 hour" } } }, async (req, reply) => {
     const body = passwordBody.safeParse(req.body);
     if (!body.success) return invalid(reply, body.error);

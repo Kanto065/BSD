@@ -388,6 +388,11 @@ model User {
   supportTickets       SupportTicket[]
   careJobs             CareJob[]
   careSponsorships     CareSponsorship[]
+  persona              Persona? // MOD-004: Student, Newcomer or Family view, remembered across BayConnect
+  checklistProgress    ChecklistProgress[]
+  portalRefs           PortalRef[]
+  mentorRequests       MentorRequest[]
+  welcomePackRequests  WelcomePackRequest[]
 }
 
 // The saved business details of one member, reused to prefill forms. Json until a field needs to be queried.
@@ -854,4 +859,109 @@ model WarmHub {
   services  String
   active    Boolean @default(true)
   sortOrder Int     @default(0)
+}
+
+// MOD-004 Student & Newcomer Portal.
+enum Persona {
+  STUDENT
+  NEWCOMER
+  FAMILY
+}
+
+enum PortalRequestStatus {
+  NEW
+  ASSIGNED // mentor: a volunteer is matched by hand. Welcome pack: approved and being prepared.
+  COMPLETED
+  DECLINED
+}
+
+// A help article. English is required, the Bangla fields are optional. category is one of the filter pills (web lib portal.ts).
+model GuideArticle {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  category  String
+  zoneSlug  String? // null means every zone
+  title     String
+  titleBn   String?
+  summary   String
+  summaryBn String?
+  body      String
+  bodyBn    String?
+  tags      String[]
+  published Boolean  @default(false)
+  viewCount Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([published, category])
+}
+
+// One step of the 30 day settlement checklist. Days 1 to 3 are seeded from the client document, the rest is added in admin.
+model ChecklistItem {
+  id        String              @id @default(cuid())
+  day       Int
+  sortOrder Int                 @default(0)
+  title     String
+  titleBn   String?
+  detail    String?
+  active    Boolean             @default(true)
+  progress  ChecklistProgress[]
+
+  @@index([day, sortOrder])
+}
+
+model ChecklistProgress {
+  userId String
+  itemId String
+  doneAt DateTime      @default(now())
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item   ChecklistItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([userId, itemId])
+}
+
+// The reference in a prefilled WhatsApp message, one per member and topic (#BC-PORTAL-8842).
+model PortalRef {
+  id        String   @id @default(cuid())
+  userId    String
+  topic     String
+  code      String   @unique
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topic])
+}
+
+model MentorRequest {
+  id          String              @id @default(cuid())
+  userId      String
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  help        String[] // AIRPORT_PICKUP, SHOPPING_TOUR, GENERAL
+  arrivalDate DateTime?
+  area        String // outward code only
+  language    String?
+  note        String?
+  status      PortalRequestStatus @default(NEW)
+  assignedTo  String? // free text, the volunteer chosen by hand
+  adminNote   String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model WelcomePackRequest {
+  id            String              @id @default(cuid())
+  userId        String
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items         String[] // GROCERIES, COOKWARE, WINTER_CLOTHES
+  householdSize Int
+  area          String // outward code only
+  note          String?
+  status        PortalRequestStatus @default(NEW)
+  adminNote     String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@index([status, createdAt])
 }

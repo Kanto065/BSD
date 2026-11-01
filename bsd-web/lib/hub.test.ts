@@ -41,12 +41,13 @@ describe("hub modules and stub routes", () => {
     expect(MODULES).toHaveLength(12);
     expect(new Set(MODULES.map((m) => m.tier))).toEqual(new Set(TIERS));
     expect(LOCAL_MODULES.map((m) => m.href)).toEqual(["/portal", "/housing", "/jobs", "/community-voice", "/events", "/resources", "/travel", "/volunteer", "/care"]);
-    for (const m of LOCAL_MODULES) expect(read(`app/(hub)/hub-site${m.href}/page.tsx`)).toContain(`path="${m.href}"`);
+    // The portal pages are real now (P1), the others are still stubs.
+    for (const m of LOCAL_MODULES.filter((x) => x.href !== "/portal")) expect(read(`app/(hub)/hub-site${m.href}/page.tsx`)).toContain(`path="${m.href}"`);
   });
 
   it("has a stub page for the portal sub pages and the three policy hubs, and none for the old /students", () => {
     expect(EXTRA_PAGES.map((p) => p.href)).toEqual(["/portal/students", "/portal/newcomers", "/legal", "/terms", "/governance"]);
-    for (const p of EXTRA_PAGES) expect(read(`app/(hub)/hub-site${p.href}/page.tsx`)).toContain(`path="${p.href}"`);
+    for (const p of EXTRA_PAGES.filter((x) => !x.href.startsWith("/portal"))) expect(read(`app/(hub)/hub-site${p.href}/page.tsx`)).toContain(`path="${p.href}"`);
     expect(() => read("app/(hub)/hub-site/students/page.tsx")).toThrow();
   });
 });

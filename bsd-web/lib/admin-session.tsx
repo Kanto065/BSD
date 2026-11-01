@@ -6,10 +6,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 // injected script could read it). The refresh token is an httpOnly cookie set by the API, which scripts cannot read
 // at all. On load, and whenever the access token expires, the page quietly asks the API for a new one.
 
-export type Role = "SUPER_ADMIN" | "ADMIN" | "MODERATOR" | "VOLUNTEER";
+export type Role = "SUPER_ADMIN" | "ADMIN" | "MODERATOR" | "VOLUNTEER" | "SAFEGUARDING_LEAD" | "COORDINATOR";
 export type SessionAdmin = { name: string; email: string; role: Role; mustChangePassword: boolean };
 
-const RANK: Record<Role, number> = { VOLUNTEER: 1, MODERATOR: 2, ADMIN: 3, SUPER_ADMIN: 4 };
+// The two Community Care roles sit outside the ladder (rank 0): they reach only the Care vault.
+const RANK: Record<Role, number> = { COORDINATOR: 0, SAFEGUARDING_LEAD: 0, VOLUNTEER: 1, MODERATOR: 2, ADMIN: 3, SUPER_ADMIN: 4 };
 export const atLeast = (role: Role | undefined, minimum: Role) => (role ? RANK[role] >= RANK[minimum] : false);
 
 export class ApiError extends Error {

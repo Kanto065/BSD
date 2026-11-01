@@ -402,6 +402,14 @@ model User {
   housingReports       HousingReport[]
   housingMessagesSent  HousingMessage[]      @relation("HousingMessageFrom")
   housingMessagesGot   HousingMessage[]      @relation("HousingMessageTo")
+  voicePosts           VoicePost[]           @relation("VoiceAuthor")
+  voiceAnswers         VoiceAnswer[]         @relation("VoiceAnswerAuthor")
+  voiceHelpful         VoiceHelpful[]
+  voiceSaves           VoiceSave[]
+  voiceReports         VoiceReport[]
+  voiceSignatures      VoiceSignature[]
+  voiceProfile         VoiceProfile?
+  creditLedger         ImpactCreditLedger[]
 }
 
 // The saved business details of one member, reused to prefill forms. Json until a field needs to be queried.
@@ -1300,4 +1308,161 @@ model CouncilTaxBandRef {
   monthlyPence Int?
   note         String?
   updatedAt    DateTime @updatedAt
+}
+// ---------------------------------------------------------------------------------------------------------------
+// MOD-007 Community Voice (migration 24_voice). Q&A, lost and found text posts and civic petitions share VoicePost.
+// An anonymous post stores its author but every public response leaves the author out; only an audited admin call
+// reveals it. Credits go to ImpactCreditLedger, which the Impact hub reuses (100 credits = 1 hour).
+// ---------------------------------------------------------------------------------------------------------------
+
+enum VoiceType {
+  QUESTION
+  LOST
+  FOUND
+  PETITION
+  IDEA
+  HELP
+}
+
+enum VoiceCategory {
+  HOUSING
+  JOBS
+  STUDENT_LIFE
+  TRAVEL
+  HEALTH_GP
+  FAMILY_SCHOOLS
+  FAITH_COMMUNITY
+  EVENTS
+  LOCAL_ADVICE
+  COMMUNITY_FEEDBACK
+}
+
+enum VoiceStatus {
+  PENDING
+  ACTIVE
+  RESOLVED
+  CONVERTED
+  REJECTED
+}
+
+model VoicePost {
+  id            String          @id @default(cuid())
+  ref           Int             @unique @default(autoincrement()) // shown as #BC-VOICE-<ref>
+  authorId      String
+  author        User            @relation("VoiceAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  type          VoiceType
+  category      VoiceCategory
+  sector        String // outward code, e.g. SA1
+  title         String
+  body          String
+  anonymous     Boolean         @default(false)
+  status        VoiceStatus     @default(PENDING)
+  pinned        Boolean         @default(false)
+  reportCount   Int             @default(0)
+  rejectReason  String?
+  bestAnswerId  String?
+  creditsAwarded Int            @default(0)
+  resolvedAt    DateTime?
+  convertedAt   DateTime?
+  closesAt      DateTime? // petitions only: signatures stop after this
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  answers       VoiceAnswer[]
+  saves         VoiceSave[]
+  reports       VoiceReport[]
+  signatures    VoiceSignature[]
+
+  @@index([status, type, createdAt])
+  @@index([authorId])
+}
+
+model VoiceAnswer {
+  id           String         @id @default(cuid())
+  postId       String
+  post         VoicePost      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User           @relation("VoiceAnswerAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  body         String
+  verified     Boolean        @default(false) // the "Verified by Trusted Contributor" stamp
+  verifiedById String? // a trusted member or an admin id
+  verifiedAt   DateTime?
+  hidden       Boolean        @default(false)
+  reportCount  Int            @default(0)
+  createdAt    DateTime       @default(now())
+  helpful      VoiceHelpful[]
+  reports      VoiceReport[]
+
+  @@index([postId, createdAt])
+}
+
+model VoiceHelpful {
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answerId  String
+  answer    VoiceAnswer @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@id([userId, answerId])
+}
+
+model VoiceSave {
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId    String
+  post      VoicePost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@id([userId, postId])
+}
+
+// targetKey is "P:<postId>" or "A:<answerId>", so one member reports one thing once.
+model VoiceReport {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetKey String
+  postId    String?
+  post      VoicePost?   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  answerId  String?
+  answer    VoiceAnswer? @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  reason    String
+  note      String?
+  createdAt DateTime     @default(now())
+
+  @@unique([userId, targetKey])
+}
+
+model VoiceSignature {
+  id       String    @id @default(cuid())
+  postId   String
+  post     VoicePost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sector   String
+  signedAt DateTime  @default(now())
+
+  @@unique([postId, userId])
+}
+
+// Trusted Contributor flag (admin granted) and the opt-in for the public champions leaderboard.
+model VoiceProfile {
+  userId      String   @id
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trusted     Boolean  @default(false)
+  leaderboard Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+}
+
+// One row per credit award. unique(reason, sourceId, userId) makes an award happen once per source (for example once per post).
+model ImpactCreditLedger {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credits   Int
+  reason    String // e.g. VOICE_BEST_SOLUTION
+  sourceId  String
+  createdAt DateTime @default(now())
+
+  @@unique([reason, sourceId, userId])
+  @@index([userId])
 }

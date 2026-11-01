@@ -28,6 +28,8 @@ import contactRoutes from "./modules/contact/contact.routes.js";
 import zonesRoutes from "./modules/zones/zones.routes.js";
 import siteRoutes from "./modules/site/site.routes.js";
 import careRoutes from "./modules/care/care.routes.js";
+import voiceRoutes from "./modules/voice/voice.routes.js";
+import voiceAdminRoutes from "./modules/voice/voice.admin.js";
 import careAdminRoutes from "./modules/care/care.admin.js";
 import portalRoutes from "./modules/portal/portal.routes.js";
 import portalAdminRoutes from "./modules/portal/portal.admin.js";
@@ -103,6 +105,8 @@ export function buildApp(opts: AppOptions = {}) {
   app.register(housingRoutes, { prefix: "/housing" });
   app.register(housingAdminRoutes, { prefix: "/admin/housing" });
   app.register(careRoutes);
+  app.register(voiceRoutes, { prefix: "/voice" });
+  app.register(voiceAdminRoutes, { prefix: "/admin/voice" });
   app.register(careAdminRoutes, { prefix: "/admin/care" });
   app.register(portalRoutes, { prefix: "/portal" });
   app.register(portalAdminRoutes, { prefix: "/admin/portal" });

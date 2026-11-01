@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { BadgeCheck, BookOpen, Briefcase, ClipboardList, Download, ExternalLink, FileClock, FilePen, FolderTree, Globe, GraduationCap, HandHeart, HeartHandshake, Home, Inbox, KeyRound, Languages, LayoutDashboard, ListChecks, LogOut, MessageSquare, Store, Tag, Users } from "lucide-react";
+import { BadgeCheck, BookOpen, Briefcase, ClipboardList, Download, ExternalLink, FileClock, FilePen, FolderTree, Globe, GraduationCap, HandHeart, HeartHandshake, Home, Inbox, KeyRound, Languages, LayoutDashboard, ListChecks, LogOut, Megaphone, MessageSquare, Store, Tag, Users } from "lucide-react";
 import { atLeast, useSession, type Role } from "@/lib/admin-session";
 import { Skeleton, useAdminData } from "@/components/admin/ui";
 
@@ -17,6 +17,7 @@ type Counts = {
   pendingStudents: number;
   market: number;
   offers: number;
+  voice: number;
 };
 
 type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; minimum: Role; roles?: Role[]; count?: (c: Counts) => number };
@@ -35,6 +36,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/admin/messages", label: "Messages", icon: MessageSquare, minimum: "MODERATOR", count: (c) => c.openMessages },
       { href: "/admin/market", label: "Market", icon: Store, minimum: "MODERATOR", count: (c) => c.market },
       { href: "/admin/housing", label: "Housing", icon: Home, minimum: "MODERATOR" },
+      { href: "/admin/voice", label: "Voice", icon: Megaphone, minimum: "MODERATOR", count: (c) => c.voice },
       { href: "/admin/offers", label: "Offers", icon: Tag, minimum: "MODERATOR", count: (c) => c.offers },
       { href: "/admin/jobs", label: "Jobs", icon: Briefcase, minimum: "MODERATOR" },
     ],
@@ -92,9 +94,11 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const ready = status === "signed-in" && !!admin && !admin.mustChangePassword && !onLogin;
   const careOnly = !atLeast(admin?.role, "VOLUNTEER"); // Community Care roles reach only the Care vault
   const { data: dash, reload } = useAdminData<Omit<Counts, "market" | "offers">>(ready && !careOnly ? "/dashboard" : null);
+  const { data: dash, reload } = useAdminData<Omit<Counts, "market" | "offers" | "voice">>(ready ? "/dashboard" : null);
   const { data: mk, reload: reloadMk } = useAdminData<{ pending: number; reported: number; openTickets: number }>(ready && atLeast(admin?.role, "MODERATOR") ? "/market/counts" : null);
+  const { data: vc, reload: reloadVc } = useAdminData<{ pending: number; reported: number; reportedAnswers: number }>(ready && atLeast(admin?.role, "MODERATOR") ? "/voice/counts" : null);
   const { data: of, reload: reloadOf } = useAdminData<{ total: number }>(ready && atLeast(admin?.role, "MODERATOR") ? "/offers?status=PENDING&pageSize=1" : null);
-  const counts: Counts | null = dash ? { ...dash, market: mk ? mk.pending + mk.reported + mk.openTickets : 0, offers: of?.total ?? 0 } : null;
+  const counts: Counts | null = dash ? { ...dash, market: mk ? mk.pending + mk.reported + mk.openTickets : 0, offers: of?.total ?? 0, voice: vc ? vc.pending + vc.reported + vc.reportedAnswers : 0 } : null;
   useEffect(() => {
     const f = () => void reloadMk();
     const g = () => void reloadOf();

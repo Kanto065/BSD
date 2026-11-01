@@ -37,6 +37,9 @@ import jobsRoutes from "./modules/jobs/jobs.routes.js";
 import jobsAdminRoutes from "./modules/admin/admin.jobs.js";
 import eventsRoutes from "./modules/events/events.routes.js";
 import eventsAdminRoutes from "./modules/events/events.admin.js";
+import travelRoutes, { travelAdminRoutes } from "./modules/travel/travel.routes.js";
+import resourcesRoutes, { resourcesAdminRoutes } from "./modules/resources/resources.routes.js";
+import impactRoutes, { impactAdminRoutes } from "./modules/impact/impact.routes.js";
 import { startCareScrub } from "./common/care-scrub.js";
 import { careKeyConfigured } from "./common/care-crypto.js";
 import { passSecretConfigured } from "./common/pass-token.js";
@@ -114,6 +117,12 @@ export function buildApp(opts: AppOptions = {}) {
   app.register(portalAdminRoutes, { prefix: "/admin/portal" });
   app.register(eventsRoutes, { prefix: "/events" });
   app.register(eventsAdminRoutes, { prefix: "/admin/events" });
+  app.register(travelRoutes, { prefix: "/travel" });
+  app.register(travelAdminRoutes, { prefix: "/admin/travel" });
+  app.register(resourcesRoutes, { prefix: "/resources" });
+  app.register(resourcesAdminRoutes, { prefix: "/admin/resources" });
+  app.register(impactRoutes, { prefix: "/impact" });
+  app.register(impactAdminRoutes, { prefix: "/admin/impact" });
 
   return app;
 }

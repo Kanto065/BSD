@@ -412,6 +412,14 @@ model User {
   creditLedger         ImpactCreditLedger[]
   events               Event[]
   eventTickets         EventTicket[]
+  travelRides          TravelRide[]
+  travelChecklist      TravelChecklist?
+  volunteerProfile     VolunteerProfile?
+  volLogs              VolLog[]
+  volReferences        VolReference[]
+  skillPosts           SkillPost[]
+  skillProvided        SkillSession[]        @relation("SkillProvider")
+  skillLearned         SkillSession[]        @relation("SkillLearner")
 }
 
 // The saved business details of one member, reused to prefill forms. Json until a field needs to be queried.
@@ -981,12 +989,12 @@ model WelcomePackRequest {
   adminNote     String?
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
+  // ---------------------------------------------------------------------------------------------------------------
+  // MOD-006 Jobs, Skills and Career (migration 23). Free posting. The minimum wage rates live in SiteSetting key "nmw",
+  // never in code. Hours in WorkHourLog are self-reported: BayConnect does not verify off-platform work.
+  // ---------------------------------------------------------------------------------------------------------------
 
   @@index([status, createdAt])
-// ---------------------------------------------------------------------------------------------------------------
-// MOD-006 Jobs, Skills and Career (migration 23). Free posting. The minimum wage rates live in SiteSetting key "nmw",
-// never in code. Hours in WorkHourLog are self-reported: BayConnect does not verify off-platform work.
-// ---------------------------------------------------------------------------------------------------------------
 }
 
 enum JobTrack {
@@ -1125,10 +1133,10 @@ model TrainingCourse {
   sortOrder   Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-// ---------------------------------------------------------------------------------------------------------------
-// MOD-005 Housing & Sublet Shield (migration 22). Same visibility rules as the Marketplace: a public body carries the
-// postcode district only, never the street or a phone number unless the listing is COMMERCIAL (Option A).
-// ---------------------------------------------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------------------------------------------
+  // MOD-005 Housing & Sublet Shield (migration 22). Same visibility rules as the Marketplace: a public body carries the
+  // postcode district only, never the street or a phone number unless the listing is COMMERCIAL (Option A).
+  // ---------------------------------------------------------------------------------------------------------------
 }
 
 enum HousingKind {
@@ -1315,6 +1323,7 @@ model CouncilTaxBandRef {
   note         String?
   updatedAt    DateTime @updatedAt
 }
+
 // ---------------------------------------------------------------------------------------------------------------
 // MOD-007 Community Voice (migration 24_voice). Q&A, lost and found text posts and civic petitions share VoicePost.
 // An anonymous post stores its author but every public response leaves the author out; only an audited admin call
@@ -1352,31 +1361,31 @@ enum VoiceStatus {
 }
 
 model VoicePost {
-  id            String          @id @default(cuid())
-  ref           Int             @unique @default(autoincrement()) // shown as #BC-VOICE-<ref>
-  authorId      String
-  author        User            @relation("VoiceAuthor", fields: [authorId], references: [id], onDelete: Cascade)
-  type          VoiceType
-  category      VoiceCategory
-  sector        String // outward code, e.g. SA1
-  title         String
-  body          String
-  anonymous     Boolean         @default(false)
-  status        VoiceStatus     @default(PENDING)
-  pinned        Boolean         @default(false)
-  reportCount   Int             @default(0)
-  rejectReason  String?
-  bestAnswerId  String?
-  creditsAwarded Int            @default(0)
-  resolvedAt    DateTime?
-  convertedAt   DateTime?
-  closesAt      DateTime? // petitions only: signatures stop after this
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-  answers       VoiceAnswer[]
-  saves         VoiceSave[]
-  reports       VoiceReport[]
-  signatures    VoiceSignature[]
+  id             String           @id @default(cuid())
+  ref            Int              @unique @default(autoincrement()) // shown as #BC-VOICE-<ref>
+  authorId       String
+  author         User             @relation("VoiceAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  type           VoiceType
+  category       VoiceCategory
+  sector         String // outward code, e.g. SA1
+  title          String
+  body           String
+  anonymous      Boolean          @default(false)
+  status         VoiceStatus      @default(PENDING)
+  pinned         Boolean          @default(false)
+  reportCount    Int              @default(0)
+  rejectReason   String?
+  bestAnswerId   String?
+  creditsAwarded Int              @default(0)
+  resolvedAt     DateTime?
+  convertedAt    DateTime?
+  closesAt       DateTime? // petitions only: signatures stop after this
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  answers        VoiceAnswer[]
+  saves          VoiceSave[]
+  reports        VoiceReport[]
+  signatures     VoiceSignature[]
 
   @@index([status, type, createdAt])
   @@index([authorId])
@@ -1468,12 +1477,12 @@ model ImpactCreditLedger {
   reason    String // e.g. VOICE_BEST_SOLUTION
   sourceId  String
   createdAt DateTime @default(now())
+  // MOD-008 Events (E1 to E3). No payments: price is display only and the organiser is paid directly. A ticket holds a
+  // per ticket seed that drives the rotating QR (common/pass-token.ts). Capacity counts people (adults + children),
+  // a ticket type quota counts tickets. Booking locks the Event row so neither can be oversold.
 
   @@unique([reason, sourceId, userId])
   @@index([userId])
-// MOD-008 Events (E1 to E3). No payments: price is display only and the organiser is paid directly. A ticket holds a
-// per ticket seed that drives the rotating QR (common/pass-token.ts). Capacity counts people (adults + children),
-// a ticket type quota counts tickets. Booking locks the Event row so neither can be oversold.
 }
 
 enum EventCategory {
@@ -1579,4 +1588,254 @@ model EventTicket {
   @@unique([eventId, userId])
   @@index([userId])
   @@index([typeId])
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// MOD-009 Resources & Heritage and MOD-010 Travel (migration 26). Everything on these pages is admin edited content or
+// a real row. No weather, flight or bus feeds: timetables are admin tables and the screens link out to the operators.
+// ---------------------------------------------------------------------------------------------------------------
+
+enum RideStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  HIDDEN // taken down by a moderator, the reason is kept
+}
+
+enum LuggageTier {
+  HANDBAG_ONLY
+  MEDIUM_SUITCASE
+  LARGE_SUITCASE
+}
+
+enum ResourceKind {
+  HERITAGE
+  GUIDE
+  DOWNLOAD
+}
+
+// A weekly support session shown on the drop-in timetable. weekday 0 = Monday ... 6 = Sunday; null times mean "to be confirmed".
+model DropInSession {
+  id        String  @id @default(cuid())
+  name      String  @unique
+  location  String
+  district  String // outward code, e.g. SA2
+  weekday   Int?
+  opensAt   String? // "HH:MM" London time
+  closesAt  String?
+  services  String
+  mapUrl    String?
+  active    Boolean @default(true)
+  sortOrder Int     @default(0)
+}
+
+model ResourceItem {
+  id        String       @id @default(cuid())
+  kind      ResourceKind
+  slug      String       @unique
+  title     String
+  summary   String
+  body      String       @default("")
+  fileUrl   String? // a downloadable file or an outside link
+  downloads Int          @default(0) // real count of downloads and opens
+  published Boolean      @default(true)
+  sortOrder Int          @default(0)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([kind, published])
+}
+
+// An admin table of coach and train options between a South Wales origin and a destination. mode: COACH or TRAIN.
+model TransitRoute {
+  id          String  @id @default(cuid())
+  origin      String
+  destination String
+  mode        String
+  operator    String
+  service     String
+  departures  String // free text such as "06:15, 08:30, 11:45"
+  durationMin Int
+  farePence   Int? // "from" fare, display only
+  note        String?
+  bookUrl     String?
+  active      Boolean @default(true)
+  sortOrder   Int     @default(0)
+}
+
+// A non-commercial shared ride. capPence is the DVLA style cost cap per seat computed by the server and askedPence may never exceed it.
+model TravelRide {
+  id              String      @id @default(cuid())
+  ref             String      @unique
+  driverId        String
+  driver          User        @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  originZone      String // postcode district only, e.g. SA1
+  destinationKey  String
+  destinationName String
+  departureAt     DateTime
+  totalSeats      Int
+  seatsAvailable  Int
+  miles           Int
+  tollsPence      Int         @default(0)
+  capPence        Int
+  askedPence      Int
+  luggage         LuggageTier @default(MEDIUM_SUITCASE)
+  vehicle         String      @default("Car")
+  whatsapp        String // never sent in a public response
+  status          RideStatus  @default(ACTIVE)
+  hideReason      String?
+  consentAt       DateTime
+  createdAt       DateTime    @default(now())
+
+  @@index([status, departureAt])
+  @@index([originZone])
+  @@index([driverId])
+}
+
+// The 7 day settlement checklist ticks of a signed in member (a signed out visitor keeps them in the browser).
+model TravelChecklist {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  days      Int[]
+  updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// MOD-011 Impact & Volunteer Hub (migration 27). Hours are counted only when approved (QR spot check-in or an admin
+// decision). Time bank credits are computed from finished sessions, one hour is one credit.
+// ---------------------------------------------------------------------------------------------------------------
+
+enum VolPathway {
+  COMMUNITY
+  DIGITAL
+  CARE
+  STUDENT
+}
+
+enum VolLogStatus {
+  ACCEPTED // task taken, nothing logged yet
+  PENDING // hours submitted, waiting for an admin
+  APPROVED // counts towards hours and references
+  REJECTED
+}
+
+enum VolLogSource {
+  QR
+  MANUAL
+}
+
+enum RefTier {
+  BRONZE
+  SILVER
+  GOLD
+}
+
+enum SkillPostKind {
+  OFFER
+  REQUEST
+}
+
+enum SkillPostStatus {
+  OPEN
+  CLOSED
+  HIDDEN
+}
+
+enum SkillSessionStatus {
+  REQUESTED
+  ACCEPTED
+  DONE
+  DECLINED
+  CANCELLED
+}
+
+model VolunteerProfile {
+  userId      String   @id
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  zone        String // postcode district, the only place shown on the leaderboard
+  leaderboard Boolean  @default(false) // appears on the monthly board only when the member opts in
+  joinedAt    DateTime @default(now())
+}
+
+model VolOpportunity {
+  id            String     @id @default(cuid())
+  title         String
+  pathway       VolPathway
+  role          String // logistics, dropin, digital, mentor, survey, care
+  microTask     Boolean    @default(false) // 30 minute task
+  zone          String // postcode district
+  organisation  String
+  task          String
+  requirements  String?
+  creditMinutes Int // the time one finished task is worth
+  fieldTask     Boolean    @default(true) // counts for the UKVI lock
+  buddy         Boolean    @default(false)
+  qrToken       String     @unique // printed on the poster at the location
+  open          Boolean    @default(true)
+  createdAt     DateTime   @default(now())
+  logs          VolLog[]
+
+  @@index([open, pathway])
+}
+
+model VolLog {
+  id            String          @id @default(cuid())
+  userId        String
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunityId String?
+  opportunity   VolOpportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  status        VolLogStatus    @default(ACCEPTED)
+  source        VolLogSource    @default(MANUAL)
+  startedAt     DateTime?
+  endedAt       DateTime?
+  minutes       Int             @default(0)
+  note          String?
+  decisionNote  String?
+  createdAt     DateTime        @default(now())
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+}
+
+model VolReference {
+  id        String    @id @default(cuid())
+  code      String    @unique // BC-VOL-2026-8842
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tier      RefTier
+  minutes   Int // approved minutes when it was issued
+  issuedAt  DateTime  @default(now())
+  revokedAt DateTime?
+
+  @@unique([userId, tier])
+}
+
+model SkillPost {
+  id          String          @id @default(cuid())
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind        SkillPostKind
+  title       String
+  description String
+  status      SkillPostStatus @default(OPEN)
+  createdAt   DateTime        @default(now())
+  sessions    SkillSession[]
+
+  @@index([status, kind])
+}
+
+model SkillSession {
+  id         String             @id @default(cuid())
+  postId     String
+  post       SkillPost          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  providerId String
+  provider   User               @relation("SkillProvider", fields: [providerId], references: [id], onDelete: Cascade)
+  learnerId  String
+  learner    User               @relation("SkillLearner", fields: [learnerId], references: [id], onDelete: Cascade)
+  status     SkillSessionStatus @default(REQUESTED)
+  createdAt  DateTime           @default(now())
+  doneAt     DateTime?
+
+  @@index([providerId, status])
+  @@index([learnerId, status])
 }

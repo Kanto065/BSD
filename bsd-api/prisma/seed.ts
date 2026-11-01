@@ -1,3 +1,4 @@
+import { seedResourcesTravel } from "./seed-r3.js";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import bcrypt from "bcrypt";
 import {
@@ -169,6 +170,7 @@ export async function runSeed(prisma: PrismaClient) {
       await seedCategories(tx);
       await seedZones(tx);
       await seedWarmHubs(tx);
+      await seedResourcesTravel(tx);
       await seedAdmin(tx);
     },
     { timeout: 120_000, maxWait: 30_000 }

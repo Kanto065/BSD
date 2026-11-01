@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import type { ObjectStorage } from "./storage.js";
+import { runHousingExpiry } from "./housing-expiry.js";
 
 // Daily housekeeping for the marketplace. ACTIVE and RESERVED listings past expiresAt become ARCHIVED. The images of
 // ARCHIVED, REMOVED and SOLD listings are deleted 30 days after they closed (the listing row stays). Safe to run twice.
@@ -37,7 +38,7 @@ export async function runMarketExpiry(prisma: PrismaClient, storage: ObjectStora
 
 /** Runs now and then daily. ponytail: one API process only, move to cron if that ever changes. */
 export function startMarketExpiry(prisma: PrismaClient, storage: ObjectStorage | null, log: Log): NodeJS.Timeout {
-  const run = () => void runMarketExpiry(prisma, storage, new Date(), log).catch(() => log.error({}, "market expiry run failed"));
+  const run = () => void Promise.all([runMarketExpiry(prisma, storage, new Date(), log), runHousingExpiry(prisma, storage, new Date(), log)]).catch(() => log.error({}, "market expiry run failed"));
   run();
   const timer = setInterval(run, DAY);
   timer.unref();

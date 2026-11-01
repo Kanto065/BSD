@@ -18,7 +18,7 @@ const CONTACT_TOKEN_TTL_MS = 10 * 60_000;
 
 // The contact cooldown needs no stored state: the first call hands out a signed timestamp and the number is released
 // only when that token is at least 10 seconds old. Nothing about the visitor (no IP, no cookie) is kept.
-function sign(listingId: string, issuedAt: number): string {
+export function sign(listingId: string, issuedAt: number): string {
   const secret = process.env.JWT_SECRET ?? "";
   const mac = createHmac("sha256", secret).update(`contact:${listingId}:${issuedAt}`).digest("hex").slice(0, 32);
   return `${issuedAt}.${mac}`;

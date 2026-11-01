@@ -415,6 +415,8 @@ model User {
   voiceClaims          VoiceClaim[]
   voiceClaimMessages   VoiceClaimMessage[]
   voiceSupports        VoiceSupport[]
+  eventVolunteerSignups EventVolunteerSignup[]
+  eventMemberVoices    EventMemberVoice[]
 }
 
 // The saved business details of one member, reused to prefill forms. Json until a field needs to be queried.
@@ -1601,6 +1603,7 @@ model Event {
   createdAt         DateTime          @default(now())
   ticketTypes       EventTicketType[]
   tickets           EventTicket[]
+  volunteerRoles    EventVolunteerRole[]
 
   @@index([status, startsAt])
   @@index([organiserId])
@@ -1640,4 +1643,71 @@ model EventTicket {
   @@unique([eventId, userId])
   @@index([userId])
   @@index([typeId])
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// MOD-008 Events extras (migration 32_events_extras). E4 volunteer roles with check-in that credits hours to the
+// ImpactCreditLedger (100 credits = 1 hour), E5 heritage "On this day", moderated member voices and the annual calendar.
+// ---------------------------------------------------------------------------------------------------------------
+
+model EventVolunteerRole {
+  id        String                  @id @default(cuid())
+  eventId   String
+  event     Event                   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title     String
+  details   String?
+  slots     Int
+  minutes   Int // time credited when the organiser checks the volunteer in
+  createdAt DateTime                @default(now())
+  signups   EventVolunteerSignup[]
+
+  @@index([eventId])
+}
+
+model EventVolunteerSignup {
+  id          String             @id @default(cuid())
+  code        String             @unique // shown to the volunteer, typed by the organiser, "VOL-7K3QXP"
+  roleId      String
+  role        EventVolunteerRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkedInAt DateTime?
+  createdAt   DateTime           @default(now())
+
+  @@unique([roleId, userId])
+  @@index([userId])
+}
+
+// "On This Day in Swansea Bay". Typed in by an admin, matched on month and day.
+model EventHeritage {
+  id        String   @id @default(cuid())
+  month     Int
+  day       Int
+  year      Int?
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([month, day])
+}
+
+model EventMemberVoice {
+  id        String          @id @default(cuid())
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   String
+  sector    String // outward code only
+  status    GratitudeStatus @default(PENDING)
+  createdAt DateTime        @default(now())
+
+  @@index([status, createdAt])
+}
+
+model EventMilestone {
+  id        String  @id @default(cuid())
+  title     String
+  blurb     String?
+  whenText  String? // free text such as "Spring", dates are not given in the document
+  sortOrder Int     @default(0)
+  active    Boolean @default(true)
 }

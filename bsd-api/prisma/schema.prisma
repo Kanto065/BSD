@@ -987,6 +987,8 @@ model WelcomePackRequest {
 // MOD-006 Jobs, Skills and Career (migration 23). Free posting. The minimum wage rates live in SiteSetting key "nmw",
 // never in code. Hours in WorkHourLog are self-reported: BayConnect does not verify off-platform work.
 // ---------------------------------------------------------------------------------------------------------------
+}
+
 enum JobTrack {
   STUDENT_PART_TIME
   FULL_TIME
@@ -1127,6 +1129,8 @@ model TrainingCourse {
 // MOD-005 Housing & Sublet Shield (migration 22). Same visibility rules as the Marketplace: a public body carries the
 // postcode district only, never the street or a phone number unless the listing is COMMERCIAL (Option A).
 // ---------------------------------------------------------------------------------------------------------------
+}
+
 enum HousingKind {
   STUDENT_SUBLET
   ROOM_SHARE
@@ -1470,6 +1474,8 @@ model ImpactCreditLedger {
 // MOD-008 Events (E1 to E3). No payments: price is display only and the organiser is paid directly. A ticket holds a
 // per ticket seed that drives the rotating QR (common/pass-token.ts). Capacity counts people (adults + children),
 // a ticket type quota counts tickets. Booking locks the Event row so neither can be oversold.
+}
+
 enum EventCategory {
   COMMUNITY
   CULTURAL

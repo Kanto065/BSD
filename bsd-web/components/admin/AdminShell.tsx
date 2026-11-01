@@ -95,15 +95,12 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   // Queue sizes for the sidebar. Refreshed on every page change so a cleared queue drops its number.
   const ready = status === "signed-in" && !!admin && !admin.mustChangePassword && !onLogin;
   const careOnly = !atLeast(admin?.role, "VOLUNTEER"); // Community Care roles reach only the Care vault
-  const { data: dash, reload } = useAdminData<Omit<Counts, "market" | "offers">>(ready && !careOnly ? "/dashboard" : null);
-  const { data: dash, reload } = useAdminData<Omit<Counts, "market" | "offers" | "voice">>(ready ? "/dashboard" : null);
-  const { data: dash, reload } = useAdminData<Omit<Counts, "market" | "offers" | "events">>(ready ? "/dashboard" : null);
+  const { data: dash, reload } = useAdminData<Omit<Counts, "market" | "offers" | "voice" | "events">>(ready && !careOnly ? "/dashboard" : null);
   const { data: mk, reload: reloadMk } = useAdminData<{ pending: number; reported: number; openTickets: number }>(ready && atLeast(admin?.role, "MODERATOR") ? "/market/counts" : null);
   const { data: vc, reload: reloadVc } = useAdminData<{ pending: number; reported: number; reportedAnswers: number }>(ready && atLeast(admin?.role, "MODERATOR") ? "/voice/counts" : null);
   const { data: of, reload: reloadOf } = useAdminData<{ total: number }>(ready && atLeast(admin?.role, "MODERATOR") ? "/offers?status=PENDING&pageSize=1" : null);
-  const counts: Counts | null = dash ? { ...dash, market: mk ? mk.pending + mk.reported + mk.openTickets : 0, offers: of?.total ?? 0, voice: vc ? vc.pending + vc.reported + vc.reportedAnswers : 0 } : null;
   const { data: ev, reload: reloadEv } = useAdminData<{ pending: number }>(ready && atLeast(admin?.role, "MODERATOR") ? "/events/counts" : null);
-  const counts: Counts | null = dash ? { ...dash, market: mk ? mk.pending + mk.reported + mk.openTickets : 0, offers: of?.total ?? 0, events: ev?.pending ?? 0 } : null;
+  const counts: Counts | null = dash ? { ...dash, market: mk ? mk.pending + mk.reported + mk.openTickets : 0, offers: of?.total ?? 0, voice: vc ? vc.pending + vc.reported + vc.reportedAnswers : 0, events: ev?.pending ?? 0 } : null;
   useEffect(() => {
     const f = () => void reloadMk();
     const g = () => void reloadOf();

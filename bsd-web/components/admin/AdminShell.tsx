@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { BadgeCheck, HeartHandshake, ClipboardList, Download, GraduationCap, ExternalLink, Globe, FilePen, FolderTree, FileClock, Inbox, Languages, KeyRound, LayoutDashboard, LogOut, MessageSquare, Store, Tag, Users } from "lucide-react";
+import { BadgeCheck, BookOpen, ClipboardList, Download, ExternalLink, FileClock, FilePen, FolderTree, Globe, GraduationCap, HandHeart, HeartHandshake, Inbox, KeyRound, Languages, LayoutDashboard, ListChecks, LogOut, MessageSquare, Store, Tag, Users } from "lucide-react";
 import { atLeast, useSession, type Role } from "@/lib/admin-session";
 import { Skeleton, useAdminData } from "@/components/admin/ui";
 
@@ -43,6 +43,14 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/admin/synonyms", label: "Search synonyms", icon: Languages, minimum: "ADMIN" },
       { href: "/admin/export", label: "Print export", icon: Download, minimum: "ADMIN" },
     ] },
+  {
+    group: "Portal",
+    items: [
+      { href: "/admin/portal-guides", label: "Portal guides", icon: BookOpen, minimum: "ADMIN" },
+      { href: "/admin/portal-checklist", label: "Portal checklist", icon: ListChecks, minimum: "ADMIN" },
+      { href: "/admin/portal-requests", label: "Portal requests", icon: HandHeart, minimum: "MODERATOR" },
+    ],
+  },
   {
     group: "Account",
     items: [

@@ -35,7 +35,7 @@ export async function boot() {
   }
   let n = 0;
 
-  async function call(method: "GET" | "POST" | "PUT", url: string, o: { cookie?: string; device?: string; admin?: string; body?: object; xff?: string } = {}) {
+  async function call(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, o: { cookie?: string; device?: string; admin?: string; body?: object; xff?: string } = {}) {
     const res = await app.inject({
       method,
       url,

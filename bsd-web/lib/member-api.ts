@@ -9,6 +9,7 @@ export type Member = {
   postcode: string;
   phone: string | null;
   accountType: "GENERAL" | "STUDENT";
+  persona?: "STUDENT" | "NEWCOMER" | "FAMILY" | null;
   /** True only after the BSD team has checked a student document. The account type alone is a claim. */
   studentVerified: boolean;
   listingCount: number;

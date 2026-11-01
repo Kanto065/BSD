@@ -8,6 +8,9 @@ import { businessBySlug, publicApiBase, safeExternalUrl, whatsappLink } from "@/
 import ListingRequests from "@/components/ListingRequests";
 import { SITE_URL } from "@/lib/content";
 import { locationView } from "@/lib/business-profile";
+import { whatsappInquiryLink } from "@/lib/directory-actions";
+import OfferCard from "@/components/OfferCard";
+import { CopyPostcode, SaveShare } from "@/components/BusinessActions";
 
 // Rendered on every visit with fresh data from the API, so a listing approved, edited or removed in the admin panel
 // shows up straight away (no cached copy on the server or in the browser).
@@ -43,7 +46,9 @@ export default async function BusinessPage({ params }: { params: Params }) {
   const b = result.data;
 
   const website = safeExternalUrl(b.websiteOrSocial);
-  const wa = b.whatsapp ? whatsappLink(b.whatsapp) : null;
+  const waBase = b.whatsapp ? whatsappLink(b.whatsapp) : null;
+  // The enquiry opens with the client's sentence and a reference (#BC-SA1-1234) so the owner can see where it came from.
+  const wa = waBase ? whatsappInquiryLink(waBase, b.name, b.slug, b.postcodeDistrict) : null;
   const loc = locationView(b);
   const mapUrl = loc.mapUrl;
   const quickAction =
@@ -120,8 +125,14 @@ export default async function BusinessPage({ params }: { params: Params }) {
         )}
       </div>
 
+      <div className="mt-3">
+        <SaveShare slug={b.slug} name={b.name} />
+      </div>
+
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-8">
+          {b.offer && <OfferCard offer={b.offer} apiBase={publicApiBase()} slug={b.slug} />}
+
           <section>
             <h2 className="text-xl font-semibold text-brand-navy">About</h2>
             <p className="mt-3 whitespace-pre-line text-slate-600">{b.description}</p>
@@ -233,7 +244,7 @@ export default async function BusinessPage({ params }: { params: Params }) {
             ) : (
               <>
                 <p className="mt-3 text-sm text-slate-600">{loc.street}</p>
-                <p className="mt-1 text-sm font-semibold text-slate-800">{loc.postcode}</p>
+                <CopyPostcode postcode={loc.postcode} />
               </>
             )}
             {/* Map location (Website Structure doc). A plain link rather than an embedded map, so no third-party map

@@ -10,6 +10,8 @@ export type PassSummary = {
   district: string;
   status: "ACTIVE" | "SUSPENDED";
   joinedAt: string;
+  /** STUDENT after the BSD team verified a student document, otherwise MEMBER. Older answers have no badge. */
+  badge?: "STUDENT" | "MEMBER";
 };
 export type PassToken = { token: string; expiresInSeconds: number; serverTime: number };
 export type Savings = { totalPence: number; count: number; shops: number; thisYearPence: number };

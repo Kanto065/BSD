@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BadgeCheck, Download, Globe, Lock, Plus } from "lucide-react";
 import Logo from "@/components/Logo";
 import { hiddenPaths, isVisible, sectionText, type SiteConfig } from "@/lib/sections";
-import { CREATIVE_PARTNER, SUPPORT_EMAIL, ZONES, creativePartnerHref, zoneLabel } from "@/lib/content";
+import { COPYRIGHT, CREATIVE_PARTNER, SUPPORT_EMAIL, ZONES, creativePartnerHref, zoneLabel } from "@/lib/content";
 
 // Column 2 to 4 links follow "Website Footer Structural Layout". The Coverage Area link points at
 // /coverage-area directly, which is where /coverage redirects to.
@@ -30,7 +30,6 @@ export default function Footer({ config }: { config: SiteConfig }) {
   const hidden = hiddenPaths(config);
   const QUICK_LINKS = ALL_QUICK_LINKS.filter((l) => !hidden.includes(l.href));
   const LEGAL_LINKS = ALL_LEGAL_LINKS.filter((l) => !hidden.includes(l.href));
-  const year = new Date().getFullYear();
   const studioHref = creativePartnerHref();
 
   return (
@@ -159,7 +158,22 @@ export default function Footer({ config }: { config: SiteConfig }) {
         {/* Footer bottom bar */}
         <div className="border-t border-slate-200 bg-white">
           <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-4 text-xs text-slate-500 sm:px-6 md:flex-row md:items-center md:justify-between">
-            <p>© {year} BSD (Bangladeshi Business & Service Directory). All Rights Reserved.</p>
+            <p>
+              {COPYRIGHT} | Creative Partner:{" "}
+              {studioHref ? (
+                <a
+                  href={studioHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center hover:text-brand-blue hover:underline"
+                >
+                  {CREATIVE_PARTNER.name}
+                </a>
+              ) : (
+                CREATIVE_PARTNER.name
+              )}
+              .
+            </p>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {/* CLIENT-REVIEW: the Legal Disclaimer link is not in the v2 footer link list. It is added here so
                   the disclaimer page stays reachable from every page. */}
@@ -167,24 +181,9 @@ export default function Footer({ config }: { config: SiteConfig }) {
                 Legal Disclaimer
               </Link>
               <span aria-hidden="true">|</span>
-              <span>
-                <Link href="/bayconnect" className="inline-flex min-h-11 items-center hover:text-brand-blue hover:underline">
-                  Powered by BayConnect
-                </Link>{" "}
-                | Creative Partner:{" "}
-                {studioHref ? (
-                  <a
-                    href={studioHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center hover:text-brand-blue hover:underline"
-                  >
-                    {CREATIVE_PARTNER.name}
-                  </a>
-                ) : (
-                  CREATIVE_PARTNER.name
-                )}
-              </span>
+              <Link href="/bayconnect" className="inline-flex min-h-11 items-center hover:text-brand-blue hover:underline">
+                Powered by BayConnect
+              </Link>
             </p>
           </div>
         </div>

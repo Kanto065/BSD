@@ -27,7 +27,7 @@ describe("QR verify", () => {
     const r = await scanQr(s, h.token);
     expect(r.status).toBe(200);
     expect(r.body.valid).toBe(true);
-    expect(Object.keys(r.body.member).sort()).toEqual(["memberId", "name", "postcodeDistrict"]);
+    expect(Object.keys(r.body.member).sort()).toEqual(["badge", "memberId", "name", "postcodeDistrict"]);
     expect(r.body.member).toMatchObject({ name: h.name, postcodeDistrict: "SA1" });
     expect(r.body.member.memberId).toMatch(/^BC-\d{4}-\d{4,6}$/);
     expect(r.body.offer).toEqual({ title: "10% off", percent: 10, terms: "Show your pass." });

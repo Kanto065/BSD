@@ -22,7 +22,7 @@ const membersPassRoutes: FastifyPluginAsync = async (app) => {
     reply.header("Cache-Control", "no-store");
   });
 
-  const summary = (c: { cardNumber: string; level: number; status: string; createdAt: Date }, u: { name: string; postcodeDistrict: string }) => ({
+  const summary = (c: { cardNumber: string; level: number; status: string; createdAt: Date }, u: { name: string; postcodeDistrict: string; badges: { badge: string }[] }) => ({
     name: u.name,
     initials: u.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join(""),
     cardNumber: c.cardNumber,
@@ -30,9 +30,11 @@ const membersPassRoutes: FastifyPluginAsync = async (app) => {
     district: u.postcodeDistrict,
     status: c.status,
     joinedAt: c.createdAt,
+    // X1. STUDENT only after the BSD team verified a student document (the STUDENT badge). The account type is a claim.
+    badge: u.badges.some((b) => b.badge === "STUDENT") ? ("STUDENT" as const) : ("MEMBER" as const),
   });
 
-  const loadUser = (id: string) => app.prisma.user.findUniqueOrThrow({ where: { id }, select: { name: true, postcodeDistrict: true } });
+  const loadUser = (id: string) => app.prisma.user.findUniqueOrThrow({ where: { id }, select: { name: true, postcodeDistrict: true, badges: { select: { badge: true } } } });
   const cardOf = (userId: string) => app.prisma.privilegeCard.findUnique({ where: { userId } });
 
   app.post("/claim", { ...guard, config: { rateLimit: { max: 10, timeWindow: "1 hour" } } }, async (req, reply) => {

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
+import ShimmerImage from "@/components/market/ShimmerImage";
 import { mediaUrl, type MarketImage } from "@/lib/market-api";
 
 // Main image plus up to five thumbnails. The images already carry the bsd.wales watermark from the server.
@@ -18,9 +19,8 @@ export default function Gallery({ images, title }: { images: MarketImage[]; titl
   const main = images[Math.min(i, images.length - 1)]!;
   return (
     <div>
-      <div className="aspect-[4/3] overflow-hidden rounded-xl bg-slate-100">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={mediaUrl(main.url)} alt={`${title}, photo ${i + 1} of ${images.length}`} width={main.width} height={main.height} className="h-full w-full object-contain" />
+      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-slate-100">
+        <ShimmerImage key={main.url} src={mediaUrl(main.url)} alt={`${title}, photo ${i + 1} of ${images.length}`} width={main.width} height={main.height} className="relative h-full w-full object-contain" />
       </div>
       {images.length > 1 && (
         <ul role="list" className="mt-3 flex gap-2 overflow-x-auto pb-1">

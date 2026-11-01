@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LIVE_CAMERA, MANUAL_CODE, MERCHANT_LABELS as T, NEW_LABELS } from "@/lib/card-labels";
+import { LIVE_CAMERA, MANUAL_CODE, MERCHANT_LABELS as T, NEW_LABELS, TERMINAL } from "@/lib/card-labels";
 import { ApiError } from "@/lib/admin-session";
 import { confirmRedemption, getOffer, getToday, messageOf, verifyScan, type Today } from "@/lib/merchant-api";
 import { getOwnListings, memberCall, type OwnListingSummary } from "@/lib/member-api";
@@ -192,6 +192,15 @@ export default function ScannerApp({ apiBase }: { apiBase: string }) {
 
   return (
     <div className="space-y-4">
+      <p className="flex flex-wrap items-center justify-between gap-2 rounded-full bg-white/[0.06] px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/15">
+        <span>{TERMINAL.title}</span>
+        {live === true && (
+          <span className="inline-flex items-center gap-2 text-green-300">
+            <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-green-400" />
+            {TERMINAL.status}
+          </span>
+        )}
+      </p>
       <header className="flex items-center justify-between gap-3 rounded-2xl bg-white/[0.06] px-4 py-3 ring-1 ring-white/15">
         {listings.length > 1 ? (
           <label className="min-w-0 flex-1 text-xs text-slate-300">

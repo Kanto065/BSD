@@ -4,7 +4,8 @@ import { MarketFrame } from "@/components/market/MarketFrame";
 import { ListingGrid } from "@/components/market/ListingCard";
 import ZoneSelect from "@/components/ZoneSelect";
 import { ZONES, zoneShortLabel } from "@/lib/content";
-import { B2B_BANNER, BUYER_DEMAND, FALLBACK_CATEGORIES, HERO_SUBTITLE, marketCategories, marketListings, searchHref } from "@/lib/market-api";
+import { BuyerDemand, FinalCta, HubLinks, MarketFaq, TrustRibbon, WhyChoose } from "@/components/market/HomeSections";
+import { B2B_BANNER, FALLBACK_CATEGORIES, HERO_SLOGAN, HERO_SUBTITLE, HERO_TITLE, marketCategories, marketListings, searchHref } from "@/lib/market-api";
 
 // Rendered per request: listings change all the time and the API is never called while building.
 export const dynamic = "force-dynamic";
@@ -27,7 +28,8 @@ export default async function Page() {
       <main>
         <section className="bg-bc-shell px-4 py-12 text-white sm:py-16">
           <div className="mx-auto max-w-3xl text-center">
-            <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-5xl">BSD Marketplace</h1>
+            <p className="mb-3 inline-flex rounded-full bg-white/10 px-3 py-1 text-sm font-semibold text-sky-100 ring-1 ring-white/20">{HERO_SLOGAN}</p>
+            <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-5xl">{HERO_TITLE}</h1>
             <p className="mx-auto mt-3 max-w-[50ch] text-slate-200">{HERO_SUBTITLE}</p>
             <form action="/search" method="get" role="search" className="mt-6 flex flex-col gap-2 sm:flex-row">
               <label htmlFor="mq" className="sr-only">Search the Marketplace</label>
@@ -94,13 +96,12 @@ export default async function Page() {
             )}
           </section>
 
-          <section className="rounded-2xl bg-bc-shell p-6 text-white sm:p-8">
-            <h2 className="font-heading text-2xl font-bold">{BUYER_DEMAND.title}</h2>
-            <p className="mt-2 max-w-[55ch] text-slate-200">{BUYER_DEMAND.text}</p>
-            <Link href="/buyer-requests" className="press mt-4 inline-flex min-h-11 items-center rounded-full bg-white px-6 text-base font-semibold text-bc-shell hover:bg-slate-100">
-              View Wanted Board
-            </Link>
-          </section>
+          <BuyerDemand />
+          <HubLinks />
+          <WhyChoose />
+          <MarketFaq />
+          <TrustRibbon />
+          <FinalCta />
         </div>
       </main>
     </MarketFrame>

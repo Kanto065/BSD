@@ -127,13 +127,13 @@ const passVerifyRoutes: FastifyPluginAsync = async (app) => {
       const invalid = (reason: "invalid" | "expired" | "used") => ({ valid: false as const, reason, serverTime: now });
 
       // Finds the card for this scan, or a reason it is not good. A code is consumed later, after the duplicate check.
-      type Card = { id: string; cardNumber: string; user: { name: string; postcodeDistrict: string } };
+      type Card = { id: string; cardNumber: string; user: { name: string; postcodeDistrict: string; badges: { badge: string }[] } };
       let card: Card | null = null;
       let codeId: string | null = null;
 
       if (body.data.type === "qr") {
         const cardId = passTokenCardId(body.data.token);
-        const row = cardId ? await app.prisma.privilegeCard.findUnique({ where: { id: cardId }, include: { user: { select: { name: true, postcodeDistrict: true, deletedAt: true } } } }) : null;
+        const row = cardId ? await app.prisma.privilegeCard.findUnique({ where: { id: cardId }, include: { user: { select: { name: true, postcodeDistrict: true, deletedAt: true, badges: { select: { badge: true } } } } } }) : null;
         if (!row || row.status !== "ACTIVE" || row.user.deletedAt) return invalid("invalid");
         if (!verifyPassToken(body.data.token, row, now)) {
           // Same MAC but a slot that has passed counts as expired, anything else as invalid.
@@ -147,7 +147,7 @@ const passVerifyRoutes: FastifyPluginAsync = async (app) => {
         const code = body.data.code.toUpperCase().replace(/\s+/g, "");
         const row = await app.prisma.privilegeCode.findUnique({
           where: { offerId_code: { offerId: offer.id, code } },
-          include: { card: { include: { user: { select: { name: true, postcodeDistrict: true, deletedAt: true } } } } },
+          include: { card: { include: { user: { select: { name: true, postcodeDistrict: true, deletedAt: true, badges: { select: { badge: true } } } } } } },
         });
         if (!row || row.card.status !== "ACTIVE" || row.card.user.deletedAt) {
           wrongCodes.set(me, [...recentWrong(me, now), now]);
@@ -180,7 +180,7 @@ const passVerifyRoutes: FastifyPluginAsync = async (app) => {
       if ("used" in result) return invalid("used");
       return {
         valid: true,
-        member: { memberId: c.cardNumber, name: c.user.name, postcodeDistrict: c.user.postcodeDistrict },
+        member: { memberId: c.cardNumber, name: c.user.name, postcodeDistrict: c.user.postcodeDistrict, badge: c.user.badges.some((b) => b.badge === "STUDENT") ? ("STUDENT" as const) : ("MEMBER" as const) },
         offer: { title: offer.title, percent: offer.percent === null ? null : Number(offer.percent), terms: offer.terms },
         redemptionId: result.id,
         serverTime: now,

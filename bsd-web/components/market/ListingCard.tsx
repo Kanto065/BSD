@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { BadgeCheck, ImageOff, MapPin } from "lucide-react";
+import { BadgeCheck, ImageOff, MapPin, ShieldCheck } from "lucide-react";
+import FreeGiftBadge from "@/components/market/FreeGiftBadge";
+import ShimmerImage from "@/components/market/ShimmerImage";
+import { PRIVACY_MODE_LABEL } from "@/lib/market-home";
 import { mediaUrl, placeLabel, priceLabel, type MarketListItem } from "@/lib/market-api";
 
 // One product card: 4:3 image, title (2 lines), price or gold FREE badge, area tag, trust and discount badges.
@@ -15,8 +18,7 @@ export default function ListingCard({ item }: { item: MarketListItem }) {
       >
         <div className="relative aspect-[4/3] bg-slate-100">
           {item.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={mediaUrl(item.image.thumbUrl)} alt="" loading="lazy" width={item.image.width} height={item.image.height} className="h-full w-full object-cover" />
+            <ShimmerImage src={mediaUrl(item.image.thumbUrl)} width={item.image.width} height={item.image.height} className="relative h-full w-full object-cover" />
           ) : (
             <div aria-hidden="true" className="flex h-full items-center justify-center text-slate-400">
               <ImageOff className="h-8 w-8" />
@@ -27,7 +29,7 @@ export default function ListingCard({ item }: { item: MarketListItem }) {
           <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-snug text-slate-900 group-hover:text-bc-bar">{item.title}</h3>
           <p className="flex flex-wrap items-center gap-2">
             {item.free ? (
-              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-sm font-bold text-amber-900 ring-1 ring-amber-300">FREE</span>
+              <FreeGiftBadge />
             ) : (
               <span className="text-base font-bold text-bc-shell">{price}</span>
             )}
@@ -38,6 +40,12 @@ export default function ListingCard({ item }: { item: MarketListItem }) {
             {placeLabel(item)}
           </p>
           <p className="mt-auto flex flex-wrap gap-1.5 pt-1 text-xs font-medium">
+            {!item.isB2B && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-slate-800 ring-1 ring-slate-300">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                {PRIVACY_MODE_LABEL}
+              </span>
+            )}
             {item.verifiedBusiness && (
               <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-sky-900 ring-1 ring-sky-200">
                 <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />

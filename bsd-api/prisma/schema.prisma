@@ -28,6 +28,8 @@ enum AdminRole {
   ADMIN
   MODERATOR
   VOLUNTEER // can change verification status only (enforced by the M3 admin routes)
+  SAFEGUARDING_LEAD // Community Care vault (MOD-013): sees and decrypts Hadiya requests. Outside the rank ladder.
+  COORDINATOR // Community Care logistics (MOD-013): outward code and package only. Outside the rank ladder.
 }
 
 // The four v2 mailboxes.
@@ -65,6 +67,7 @@ model AdminUser {
   removalReviews     ListingRemovalRequest[] @relation("RemovalReviewedBy")
   auditLogs          AuditLog[]
   decidedOffers      PrivilegeOffer[]
+  careJobs           CareJob[]
 }
 
 // A category typed in through "Others" on the Submit form starts PENDING (hidden from the public site) until an
@@ -383,6 +386,8 @@ model User {
   marketSaves          MarketSave[]
   marketReports        MarketReport[]
   supportTickets       SupportTicket[]
+  careJobs             CareJob[]
+  careSponsorships     CareSponsorship[]
 }
 
 // The saved business details of one member, reused to prefill forms. Json until a field needs to be queried.
@@ -692,4 +697,161 @@ model SupportTicket {
 
   @@index([userId])
   @@index([status])
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// MOD-013 Community Care (Hadiya). Name, phone and address live only inside the AES-256-GCM columns of CareRequest and
+// are nulled by the scrub job 30 days after delivery or cancellation. Nothing here is returned by a public route.
+// ---------------------------------------------------------------------------------------------------------------
+
+enum CareCategory {
+  RAMADAN_IFTAR
+  EID_FESTIVITY
+  STUDENT_EXAM
+  WINTER_WARMTH
+  NEWCOMER_KITCHEN
+  FAMILY_SCHOOL
+}
+
+enum CareHouseholdSize {
+  SINGLE
+  COUPLE
+  SMALL_FAMILY // 3 to 4
+  LARGE_FAMILY // 5 or more
+}
+
+enum CareContactMode {
+  CHAT_RELAY
+  WHATSAPP_CALL
+  WHATSAPP_VOICE
+}
+
+enum CareRequestStatus {
+  RECEIVED
+  REVIEWED
+  PACKED
+  DISPATCHED
+  DELIVERED
+  CANCELLED
+}
+
+enum CareJobStatus {
+  ASSIGNED
+  IN_PROGRESS
+  DELIVERED
+  CANCELLED
+}
+
+enum GratitudeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model CareRequest {
+  id              String            @id @default(cuid())
+  ticketNo        Int               @unique @default(autoincrement()) // shown as #HD-<n>
+  category        CareCategory
+  householdSize   CareHouseholdSize
+  dietary         String[] // HALAL, VEGETARIAN, ALLERGY_BABY
+  zone            String // CoverageZone name
+  sector          String // postcode outward code, optionally with the first inward digit ("SA1" or "SA1 2"), never more
+  contactMode     CareContactMode
+  contactHint     String? // masked phone for the lead's ledger, nulled by the scrub
+  piiCipher       Bytes? // AES-256-GCM of the JSON {name, phone, address, note}
+  piiIv           Bytes?
+  authTag         Bytes?
+  consentAt       DateTime
+  statusTokenHash String // sha256 of the one-time status token handed to the requester
+  status          CareRequestStatus @default(RECEIVED)
+  scrubAt         DateTime? // set when DELIVERED or CANCELLED (30 days later)
+  scrubbedAt      DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  job             CareJob?
+
+  @@index([status, createdAt])
+  @@index([scrubAt])
+}
+
+// A blind delivery job. The volunteer sees the ticket, package, outward code and, during the window only, a map pin.
+model CareJob {
+  id            String        @id @default(cuid())
+  requestId     String        @unique
+  request       CareRequest   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  coordinatorId String?
+  coordinator   AdminUser?    @relation(fields: [coordinatorId], references: [id])
+  volunteerId   String?
+  volunteer     User?         @relation(fields: [volunteerId], references: [id], onDelete: SetNull)
+  windowStart   DateTime?
+  windowEnd     DateTime?
+  pinCipher     Bytes? // AES-256-GCM of the JSON {lat, lng}
+  pinIv         Bytes?
+  pinAuthTag    Bytes?
+  pinExpiresAt  DateTime? // 15 minutes after delivery, or the window end when never delivered
+  deliveredAt   DateTime?
+  proofPhotoKey String? // private object storage key, door-step bag only
+  status        CareJobStatus @default(ASSIGNED)
+  createdAt     DateTime      @default(now())
+
+  @@index([status])
+  @@index([pinExpiresAt])
+}
+
+model CareInventory {
+  id        String       @id @default(cuid())
+  category  CareCategory
+  zone      String
+  quantity  Int          @default(0)
+  updatedAt DateTime     @updatedAt
+
+  @@unique([category, zone])
+}
+
+model CareSponsorPack {
+  id           String            @id @default(cuid())
+  category     CareCategory
+  title        String
+  pricePence   Int
+  target       Int // packs wanted this season
+  active       Boolean           @default(true)
+  sortOrder    Int               @default(0)
+  sponsorships CareSponsorship[]
+}
+
+// A pledge to sponsor a pack. No payment is taken on the site: an admin confirms the money arrived outside it.
+model CareSponsorship {
+  id          String          @id @default(cuid())
+  packId      String
+  pack        CareSponsorPack @relation(fields: [packId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  quantity    Int             @default(1)
+  confirmed   Boolean         @default(false)
+  confirmedAt DateTime?
+  createdAt   DateTime        @default(now())
+
+  @@index([packId, confirmed])
+}
+
+model GratitudeNote {
+  id          String          @id @default(cuid())
+  message     String
+  badge       String? // "Student in SA1", never a name
+  packageName String?
+  status      GratitudeStatus @default(PENDING)
+  createdAt   DateTime        @default(now())
+  decidedAt   DateTime?
+
+  @@index([status, createdAt])
+}
+
+model WarmHub {
+  id        String  @id @default(cuid())
+  name      String  @unique
+  location  String
+  district  String // outward code, e.g. SA2
+  services  String
+  active    Boolean @default(true)
+  sortOrder Int     @default(0)
 }

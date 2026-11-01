@@ -32,7 +32,9 @@ declare module "fastify" {
 }
 
 // What each role may do. A higher role can do everything a lower one can.
-const RANK: Record<AdminRole, number> = { VOLUNTEER: 1, MODERATOR: 2, ADMIN: 3, SUPER_ADMIN: 4 };
+// The Community Care roles rank 0: below every minimum, so rolesFrom() never includes them and they get no existing
+// admin screen. They are allowed only where a route names them explicitly (requireRole("SAFEGUARDING_LEAD", ...)).
+const RANK: Record<AdminRole, number> = { SAFEGUARDING_LEAD: 0, COORDINATOR: 0, VOLUNTEER: 1, MODERATOR: 2, ADMIN: 3, SUPER_ADMIN: 4 };
 export const atLeast = (role: AdminRole, minimum: AdminRole) => RANK[role] >= RANK[minimum];
 
 const authPlugin: FastifyPluginAsync = async (app) => {

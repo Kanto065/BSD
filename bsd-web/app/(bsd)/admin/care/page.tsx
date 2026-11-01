@@ -51,6 +51,7 @@ export default function CareVaultPage() {
   const options = lead ? STATUSES : COORDINATOR_MAY;
   return (
     <>
+      <p className="mb-3 text-sm"><a href="/admin/care/delivery" className="font-semibold text-brand-navy underline">Delivery, sponsor pledges and gratitude notes</a></p>
       <PageTitle sub={lead ? "Contact details are masked. Open a request with your password to see the personal details for 60 seconds." : "You can see the ticket, postcode area, package and status. Personal details are not available to your role."}>
         Community Care vault
       </PageTitle>

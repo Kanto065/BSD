@@ -3,6 +3,9 @@ import { apiGet } from "@/lib/api";
 import { SPONSOR, type Counters } from "@/lib/care";
 import { SITES } from "@/lib/site";
 import { CarePage, card, outlineBtn, primaryBtn } from "@/components/care/ui";
+import { SponsorPacks } from "@/components/care/CareExtras";
+import { publicApiBase } from "@/lib/api";
+import type { PackView } from "@/lib/care-extras";
 
 export const revalidate = 60;
 export const metadata = { title: "Sponsor a Hadiya | BayConnect Care" };
@@ -10,6 +13,8 @@ export const metadata = { title: "Sponsor a Hadiya | BayConnect Care" };
 // Pledge-only: no payment is taken on this site. Sponsors contact BayConnect and an admin confirms the gift outside the site.
 export default async function Page() {
   const r = await apiGet<Counters>("/care/counters", { revalidate: 60 });
+  const packsRes = await apiGet<{ items: PackView[] }>("/care/packs", { revalidate: 60 });
+  const live = packsRes.ok ? packsRes.data.items : [];
   const c = r.ok && r.data.packsTarget > 0 ? r.data : null;
   return (
     <CarePage title="Sponsor a Hadiya & Share the Joy" lead="100% Transparent & Anonymized. For those who are able to help a neighbour.">
@@ -27,7 +32,9 @@ export default async function Page() {
         </section>
       )}
 
-      <ul role="list" className="mt-6 grid gap-3 sm:grid-cols-2">
+      {live.length > 0 && <div className="mt-6"><SponsorPacks apiBase={publicApiBase()} packs={live} /></div>}
+
+      {live.length === 0 && <ul role="list" className="mt-6 grid gap-3 sm:grid-cols-2">
         {SPONSOR.packs.map((p) => (
           <li key={p.title} className={card}>
             <h2 className="font-heading text-lg font-bold text-navy-shell">{p.title}</h2>
@@ -35,7 +42,7 @@ export default async function Page() {
             <p className="mt-1 text-sm text-slate-700">{p.line}</p>
           </li>
         ))}
-      </ul>
+      </ul>}
 
       <div className={`${card} mt-6`}>
         <h2 className="font-heading text-lg font-bold text-navy-shell">How to sponsor</h2>

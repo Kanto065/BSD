@@ -46,7 +46,7 @@ export const TABS: { key: Track | ""; label: string; hint: string }[] = [
 
 export const CTAS = [
   { label: "Browse Opportunities", href: "/jobs#feed" },
-  { label: "Build Free UK CV", href: "/jobs#tools" }, // CLIENT-REVIEW: CV builder is a later task, this opens the tools section
+  { label: "Build Free UK CV", href: "/jobs/cv" },
   { label: "Post a Vacancy", href: "/jobs/post" },
 ] as const;
 
@@ -191,7 +191,7 @@ export const FINAL_CTA = {
   buttons: [
     { label: "Browse Opportunities", href: "/jobs#feed" },
     { label: "Post Vacancy", href: "/jobs/post" },
-    { label: "Build Free UK CV", href: "/jobs#tools" },
+    { label: "Build Free UK CV", href: "/jobs/cv" },
   ],
 };
 

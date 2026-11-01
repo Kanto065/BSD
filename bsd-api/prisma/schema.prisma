@@ -418,6 +418,9 @@ model User {
   eventVolunteerSignups EventVolunteerSignup[]
   eventMemberVoices    EventMemberVoice[]
   housingVaults        HousingVault[]
+  jobCv                JobCv?
+  jobVault             JobVault?
+  jobCoverApplies      JobCoverApply[]
 }
 
 // The saved business details of one member, reused to prefill forms. Json until a field needs to be queried.
@@ -1041,6 +1044,7 @@ model EmployerProfile {
   badge            EmployerBadge @default(NONE)
   createdAt        DateTime      @default(now())
   jobs             Job[]
+  covers           JobCover[]
 }
 
 model Job {
@@ -1742,4 +1746,60 @@ model HousingVaultPhoto {
   takenAt   DateTime     @default(now())
 
   @@index([vaultId, takenAt])
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// MOD-006 Jobs extras (migration 34_jobs_extras). J3 ATS CV (one per member, no photo or age), J4 vault for the NI number
+// and Home Office share code (AES-256-GCM like Community Care; the share code is wiped 24 hours after it was saved),
+// J7 emergency shift cover board.
+// ---------------------------------------------------------------------------------------------------------------
+
+model JobCv {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+model JobVault {
+  userId         String    @id
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  niCipher       Bytes?
+  niIv           Bytes?
+  niTag          Bytes?
+  niHint         String? // last two characters, for display
+  shareCipher    Bytes?
+  shareIv        Bytes?
+  shareTag       Bytes?
+  shareExpiresAt DateTime?
+  updatedAt      DateTime  @updatedAt
+
+  @@index([shareExpiresAt])
+}
+
+model JobCover {
+  id               String           @id @default(cuid())
+  employerId       String
+  employer         EmployerProfile  @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  title            String
+  note             String
+  payPence         Int
+  startsAt         DateTime
+  postcodeDistrict String
+  status           String           @default("OPEN") // OPEN, FILLED or CLOSED
+  expiresAt        DateTime
+  createdAt        DateTime         @default(now())
+  applies          JobCoverApply[]
+
+  @@index([status, expiresAt])
+}
+
+model JobCoverApply {
+  coverId   String
+  cover     JobCover @relation(fields: [coverId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([coverId, userId])
 }

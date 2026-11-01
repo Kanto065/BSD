@@ -29,7 +29,7 @@ export async function apiCall<T = unknown>(apiBase: string, path: string, opts: 
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error ?? "Something went wrong.", data.fieldErrors ?? {});
+  if (!res.ok) throw new ApiError(res.status, data.error ?? "Something went wrong.", data.fieldErrors ?? {}, data.code);
   return data as T;
 }
 

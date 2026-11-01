@@ -102,7 +102,7 @@ export const FAB_ACTIONS = [
   { label: "Post Business", href: bsd("/submit") },
   { label: "Post Item", href: `${SITES.market.origin}/post-listing` },
   { label: "Post Housing", href: "/housing" },
-  { label: "Post Job", href: "/jobs" },
+  { label: "Post Job", href: "/jobs/post" },
   { label: "Ask Community", href: "/community-voice" },
   { label: "Request Care", href: "/care/request" },
 ] as const;

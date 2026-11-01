@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { BadgeCheck, BookOpen, ClipboardList, Download, ExternalLink, FileClock, FilePen, FolderTree, Globe, GraduationCap, HandHeart, HeartHandshake, Inbox, KeyRound, Languages, LayoutDashboard, ListChecks, LogOut, MessageSquare, Store, Tag, Users } from "lucide-react";
+import { BadgeCheck, BookOpen, Briefcase, ClipboardList, Download, ExternalLink, FileClock, FilePen, FolderTree, Globe, GraduationCap, HandHeart, HeartHandshake, Inbox, KeyRound, Languages, LayoutDashboard, ListChecks, LogOut, MessageSquare, Store, Tag, Users } from "lucide-react";
 import { atLeast, useSession, type Role } from "@/lib/admin-session";
 import { Skeleton, useAdminData } from "@/components/admin/ui";
 
@@ -35,6 +35,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/admin/messages", label: "Messages", icon: MessageSquare, minimum: "MODERATOR", count: (c) => c.openMessages },
       { href: "/admin/market", label: "Market", icon: Store, minimum: "MODERATOR", count: (c) => c.market },
       { href: "/admin/offers", label: "Offers", icon: Tag, minimum: "MODERATOR", count: (c) => c.offers },
+      { href: "/admin/jobs", label: "Jobs", icon: Briefcase, minimum: "MODERATOR" },
     ],
   },
   { group: "Care", items: [{ href: "/admin/care", label: "Community Care", icon: HeartHandshake, minimum: "SUPER_ADMIN", roles: ["SUPER_ADMIN", "SAFEGUARDING_LEAD", "COORDINATOR"] }] },

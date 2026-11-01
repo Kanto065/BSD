@@ -5,9 +5,10 @@ import { sanitizeText } from "../../common/sanitize.js";
 import { badQuery } from "../../common/public.js";
 import { idParams, invalid } from "../admin/admin.service.js";
 import {
-  BEST_SOLUTION_CREDITS, POST_TYPES_MEMBER, REPORTS_TO_HIDE, REPORT_REASONS, VOICE_CATEGORIES, badgesFor, creditsToHours, initialStatus, refLabel,
+  BEST_SOLUTION_CREDITS, POST_TYPES_MEMBER, REPORTS_TO_HIDE, REPORT_REASONS, VOICE_CATEGORIES, badgesFor, creditsToHours, hashChallenge, initialStatus, refLabel, sensitiveFindings,
   type VoiceCategoryKey,
 } from "../../common/voice.js";
+import voiceExtras from "./voice.extras.js";
 import { PUBLIC_STATUS, cardSelect, petitionSelect, searchWhere, toAuthor, toCard, toPetition } from "./voice.shared.js";
 
 // Community Voice API (MOD-007). Reading is public. Writing needs a signed-in member who has joined the hub (HUB).
@@ -35,8 +36,19 @@ const postBody = z
     title: z.string().trim().min(10, "Write at least 10 characters.").max(200, "Keep the title under 200 characters."),
     body: z.string().trim().min(10, "Write at least 10 characters.").max(4000, "Keep this under 4000 characters."),
     anonymous: z.boolean().default(false),
+    helpKind: z.enum(["OFFER", "REQUEST"]).optional(),
+    challengeQuestion: z.string().trim().min(5, "Write at least 5 characters.").max(120, "Keep this under 120 characters.").optional(),
+    challengeAnswer: z.string().trim().min(1, "Enter the answer.").max(60, "Keep this under 60 characters.").optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((v, ctx) => {
+    const add = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+    if (v.type === "FOUND" && (!v.challengeQuestion || !v.challengeAnswer)) add("challengeQuestion", "Add a secret question only the owner can answer, for example the colour of the lining.");
+    if (v.type === "LOST" || v.type === "FOUND") {
+      const bad = sensitiveFindings(`${v.title} ${v.body} ${v.challengeQuestion ?? ""}`);
+      if (bad.length) add("body", `Please remove ${bad.join(", ")}. Never post personal numbers; the owner proves it with your secret question instead.`);
+    }
+  });
 
 const petitionBody = z
   .object({
@@ -58,6 +70,8 @@ const voiceRoutes: FastifyPluginAsync = async (app) => {
   const db = app.prisma;
 
   const visible = (ref: number): Prisma.VoicePostWhereInput => ({ ref, status: { in: [...PUBLIC_STATUS] }, type: { not: "PETITION" } });
+
+  await app.register(voiceExtras);
 
   // ---- public ----
 
@@ -225,7 +239,11 @@ const voiceRoutes: FastifyPluginAsync = async (app) => {
     const earlier = await db.voicePost.count({ where: { authorId: user.id, type: { in: ["QUESTION", "HELP"] }, status: { not: "REJECTED" } } });
     const status = initialStatus(b.data.type, earlier);
     const post = await db.voicePost.create({
-      data: { authorId: user.id, type: b.data.type, category: b.data.category, sector, title: sanitizeText(b.data.title), body: sanitizeText(b.data.body), anonymous: b.data.anonymous, status },
+      data: {
+        authorId: user.id, type: b.data.type, category: b.data.category, sector, title: sanitizeText(b.data.title), body: sanitizeText(b.data.body), anonymous: b.data.anonymous, status,
+        ...(b.data.type === "HELP" ? { helpKind: b.data.helpKind ?? "REQUEST" } : {}),
+        ...(b.data.type === "FOUND" ? { challengeQuestion: sanitizeText(b.data.challengeQuestion!), challengeHash: hashChallenge(b.data.challengeAnswer!) } : {}),
+      },
       select: { ref: true, status: true },
     });
     return reply.code(201).send({ ok: true, ref: post.ref, refLabel: refLabel(post.ref), held: post.status === "PENDING" });

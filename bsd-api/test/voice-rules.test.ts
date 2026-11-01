@@ -31,3 +31,27 @@ describe("voice rules", () => {
     expect(badgesFor({ studentVerified: true, volunteer: false, bestByCategory: { HOUSING: 1 }, topRank: true })).toEqual(["Student Mentor", "Housing Contributor", "Top Contributor"]);
   });
 });
+
+import { checkChallenge, hashChallenge, helpLink, sensitiveFindings } from "../src/common/voice.js";
+
+describe("voice lost and found rules", () => {
+  it("finds personal numbers in free text", () => {
+    expect(sensitiveFindings("Black wallet with card 4111 1111 1111 1111")).toContain("a bank card number");
+    expect(sensitiveFindings("BRP number ZU1234567")).toContain("a BRP or passport number");
+    expect(sensitiveFindings("call 07911 123456")).toContain("a phone number");
+    expect(sensitiveFindings("me@example.com")).toContain("an email address");
+    expect(sensitiveFindings("Blue umbrella left on the 4 bus near the library")).toEqual([]);
+  });
+  it("checks the secret answer ignoring case and spaces, with a salt", () => {
+    const h = hashChallenge("Red  Silk");
+    expect(checkChallenge(h, "red silk")).toBe(true);
+    expect(checkChallenge(h, "blue")).toBe(false);
+    expect(hashChallenge("red silk")).not.toBe(h);
+  });
+  it("points help requests at the right hub", () => {
+    expect(helpLink("secondhand student desk")?.href).toBe("/market");
+    expect(helpLink("proofreading buddy for my essay")?.label).toBe("Time-Bank");
+    expect(helpLink("how do I get to Neath")).toBeNull();
+  });
+  it("holds ideas for review", () => expect(initialStatus("IDEA", 9)).toBe("PENDING"));
+});

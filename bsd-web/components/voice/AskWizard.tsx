@@ -6,24 +6,24 @@ import { ApiError } from "@/lib/admin-session";
 import { apiCall } from "@/lib/member-api";
 import SpeechButton from "@/components/voice/SpeechButton";
 import VoiceGate from "@/components/voice/VoiceGate";
-import { ANON_NOTE, CATEGORIES, TYPE_LABEL, categoryLabel } from "@/lib/voice-api";
+import { ANON_NOTE, CATEGORIES, LOST_FOUND, TYPE_LABEL, categoryLabel } from "@/lib/voice-api";
 
 // Section 5A: the multi step ask wizard. Type, category and area, details with the anonymous toggle, then a review.
 
-const TYPES = ["QUESTION", "HELP", "LOST", "FOUND"] as const;
+const TYPES = ["QUESTION", "HELP", "LOST", "FOUND", "IDEA"] as const;
 const STEPS = ["Type", "Category", "Details", "Review"] as const;
 const field = "mt-1 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 focus-visible:outline-top-bar";
 const btn = "press min-h-12 rounded-full px-6 text-base font-semibold";
 
-export default function AskWizard({ apiBase, initialType = "QUESTION" }: { apiBase: string; initialType?: string }) {
+export default function AskWizard({ apiBase, initialType = "QUESTION", initialKind }: { apiBase: string; initialType?: string; initialKind?: string }) {
   return (
     <VoiceGate apiBase={apiBase} title="Sign in to ask the community">
-      {(member) => <Wizard apiBase={apiBase} area={member.postcode.split(" ")[0]!.toUpperCase()} initialType={initialType} />}
+      {(member) => <Wizard apiBase={apiBase} area={member.postcode.split(" ")[0]!.toUpperCase()} initialType={initialType} initialKind={initialKind} />}
     </VoiceGate>
   );
 }
 
-function Wizard({ apiBase, area, initialType }: { apiBase: string; area: string; initialType: string }) {
+function Wizard({ apiBase, area, initialType, initialKind }: { apiBase: string; area: string; initialType: string; initialKind?: string }) {
   const [step, setStep] = useState(0);
   const [type, setType] = useState<string>(TYPES.includes(initialType as never) ? initialType : "QUESTION");
   const [category, setCategory] = useState("");
@@ -31,17 +31,20 @@ function Wizard({ apiBase, area, initialType }: { apiBase: string; area: string;
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [anonymous, setAnonymous] = useState(false);
+  const [helpKind, setHelpKind] = useState(initialKind === "OFFER" ? "OFFER" : "REQUEST");
+  const [question, setQuestion] = useState("");
+  const [secret, setSecret] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [done, setDone] = useState<{ ref: number; refLabel: string; held: boolean } | null>(null);
 
-  const canNext = step === 0 ? !!type : step === 1 ? !!category && /^[A-Za-z]{1,2}\d[A-Za-z\d]?$/.test(sector.trim()) : step === 2 ? title.trim().length >= 10 && body.trim().length >= 10 : true;
+  const canNext = step === 0 ? !!type : step === 1 ? !!category && /^[A-Za-z]{1,2}\d[A-Za-z\d]?$/.test(sector.trim()) : step === 2 ? title.trim().length >= 10 && body.trim().length >= 10 && (type !== "FOUND" || (question.trim().length >= 5 && secret.trim().length >= 1)) : true;
 
   async function submit() {
     setBusy(true);
     setError(null);
     try {
-      const r = await apiCall<{ ref: number; refLabel: string; held: boolean }>(apiBase, "voice/posts", { body: { type, category, sector: sector.trim(), title, body, anonymous } });
+      const r = await apiCall<{ ref: number; refLabel: string; held: boolean }>(apiBase, "voice/posts", { body: { type, category, sector: sector.trim(), title, body, anonymous, ...(type === "HELP" ? { helpKind } : {}), ...(type === "FOUND" ? { challengeQuestion: question, challengeAnswer: secret } : {}) } });
       setDone(r);
     } catch (e) {
       setError(e instanceof ApiError ? e : new ApiError(500, "Something went wrong. Please try again.", {}));
@@ -79,7 +82,7 @@ function Wizard({ apiBase, area, initialType }: { apiBase: string; area: string;
               {TYPES.map((t) => (
                 <label key={t} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 ${type === t ? "border-top-bar bg-sky-50" : "border-slate-300"}`}>
                   <input type="radio" name="type" value={t} checked={type === t} onChange={() => setType(t)} className="h-5 w-5" />
-                  <span className="font-semibold text-navy-shell">{t === "QUESTION" ? "Ask a community question" : t === "HELP" ? "Ask for small help or advice" : t === "LOST" ? "Report a lost item" : "Report a found item"}</span>
+                  <span className="font-semibold text-navy-shell">{t === "QUESTION" ? "Ask a community question" : t === "HELP" ? "Ask for small help or advice" : t === "LOST" ? "Report a lost item" : t === "FOUND" ? "Report a found item" : "Suggest a community idea"}</span>
                 </label>
               ))}
             </div>
@@ -111,6 +114,25 @@ function Wizard({ apiBase, area, initialType }: { apiBase: string; area: string;
             <label className="block text-sm font-semibold text-slate-800">Details
               <textarea className={`${field} min-h-36`} rows={6} value={body} onChange={(e) => setBody(e.target.value)} maxLength={4000} />
             </label>
+            {type === "HELP" && (
+              <fieldset>
+                <legend className="text-sm font-semibold text-slate-800">Are you offering or asking?</legend>
+                <div className="mt-1 grid grid-cols-2 gap-2">
+                  {([["OFFER", "Offer Help"], ["REQUEST", "Request Small Advice / Help"]] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={helpKind === k} onClick={() => setHelpKind(k)} className={`press min-h-12 rounded-xl px-3 text-sm font-semibold ${helpKind === k ? "bg-top-bar text-white" : "ring-1 ring-slate-300"}`}>{l}</button>)}
+                </div>
+              </fieldset>
+            )}
+            {type === "FOUND" && (
+              <div className="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-300">
+                <p className="text-sm text-amber-950">{LOST_FOUND.secretHelp}</p>
+                <label className="mt-2 block text-sm font-semibold text-slate-800">Secret question
+                  <input className={field} value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={120} placeholder="What color is the inner lining?" />
+                </label>
+                <label className="mt-2 block text-sm font-semibold text-slate-800">Answer (only you see it)
+                  <input className={field} value={secret} onChange={(e) => setSecret(e.target.value)} maxLength={60} />
+                </label>
+              </div>
+            )}
             <SpeechButton label="Speak Question" onText={(t) => setBody((b) => (b ? `${b} ${t}` : t))} />
             <fieldset>
               <legend className="sr-only">Who can see your name</legend>
@@ -120,7 +142,7 @@ function Wizard({ apiBase, area, initialType }: { apiBase: string; area: string;
               </div>
               {anonymous && <p className="mt-2 text-sm text-slate-700">{ANON_NOTE}</p>}
             </fieldset>
-            <p className="text-sm text-slate-700">Please do not share phone numbers, addresses or document numbers in the text.</p>
+            <p className="text-sm text-slate-700">{type === "LOST" || type === "FOUND" ? LOST_FOUND.masking : "Please do not share phone numbers, addresses or document numbers in the text."}</p>
           </>
         )}
 

@@ -6,7 +6,7 @@ import VoiceSearch from "@/components/voice/VoiceSearch";
 import { ProgressBar } from "@/components/voice/PetitionBits";
 import { MODULES } from "@/lib/hub";
 import {
-  BADGES, CATEGORIES, FAQ, GUIDE_TITLES, IMPACT_NOTE, PETITION_RULES, SUBMODULES, VOICE, feedHref, threadPath, voiceChampions, voicePetitions, voicePosts, voicePulse,
+  BADGES, CATEGORIES, FAQ, FEED, GUIDE_TITLES, IDEAS, IMPACT_NOTE, PETITION_RULES, SUBMODULES, VOICE, feedHref, threadPath, voiceChampions, voiceIdeas, voicePetitions, voicePosts, voicePulse,
 } from "@/lib/voice-api";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +22,7 @@ export default async function Page({ searchParams }: Props) {
   const category = CATEGORIES.some((c) => c.key === sp.category) ? sp.category : undefined;
   const q = sp.q?.trim().slice(0, 100) || undefined;
   const pageNo = Math.max(1, Number(sp.page) || 1);
-  const [pulse, feed, lost, found, pets, champs, guides] = await Promise.all([
+  const [pulse, feed, lost, found, pets, champs, guides, ideas] = await Promise.all([
     voicePulse(),
     voicePosts({ category, q, page: String(pageNo), limit: "10" }),
     voicePosts({ type: "LOST", limit: "2" }),
@@ -30,6 +30,7 @@ export default async function Page({ searchParams }: Props) {
     voicePetitions(),
     voiceChampions(),
     voicePosts({ guides: "true", limit: "6" }),
+    voiceIdeas(),
   ]);
   const converted = guides.ok ? guides.data.items : [];
   const pulseItems = pulse.ok
@@ -56,7 +57,7 @@ export default async function Page({ searchParams }: Props) {
           <ul role="list" className="mt-6 flex gap-2 overflow-x-auto pb-1">
             {SUBMODULES.map((s) => (
               <li key={s.label} className="shrink-0">
-                {s.href === "#" ? <span className="inline-flex min-h-12 items-center rounded-full bg-white/5 px-4 text-sm text-slate-300 ring-1 ring-white/15">{s.label} (coming soon)</span> : <Link href={s.href} className="inline-flex min-h-12 items-center rounded-full bg-white/10 px-4 text-sm font-semibold ring-1 ring-white/25 hover:bg-white/20">{s.label}</Link>}
+                <Link href={s.href} className="inline-flex min-h-12 items-center rounded-full bg-white/10 px-4 text-sm font-semibold ring-1 ring-white/25 hover:bg-white/20">{s.label}</Link>
               </li>
             ))}
           </ul>
@@ -127,6 +128,7 @@ export default async function Page({ searchParams }: Props) {
             <div className="space-y-3"><h3 className="font-semibold text-navy-shell">Recent Found</h3>{found.ok && found.data.items.map((c) => <VoiceCardView key={c.ref} c={c} />)}{(!found.ok || found.data.items.length === 0) && <p className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-700">Nothing reported found right now.</p>}</div>
           </div>
           <Link href="/community-voice/ask?type=LOST" className="press mt-4 inline-flex min-h-12 items-center gap-2 rounded-full bg-top-bar px-6 font-semibold text-white hover:bg-navy-shell"><Search className="h-4 w-4" aria-hidden="true" />Report Lost / Found Item</Link>
+          <Link href="/community-voice/claims" className="press mt-4 ml-0 inline-flex min-h-12 items-center rounded-full border border-slate-300 px-6 font-semibold text-navy-shell hover:bg-slate-50 sm:ml-3">My Lost & Found chats</Link>
           <p className="mt-3 text-sm text-slate-700">{VOICE.lostDisclaimer}</p>
         </section>
 
@@ -174,6 +176,18 @@ export default async function Page({ searchParams }: Props) {
             {GUIDE_TITLES.map((g) => <li key={g} className="flex min-h-12 items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white p-4 text-slate-800"><HelpCircle className="h-4 w-4 shrink-0" aria-hidden="true" />{g}</li>)}
           </ul>
           <p className="mt-2 text-sm text-slate-700">Guides appear here when moderators convert a top-rated discussion.</p>
+        </section>
+
+        <section aria-labelledby="ideas-h">
+          <h2 id="ideas-h" className={h2}>{IDEAS.title}</h2>
+          <p className="mt-1 text-slate-700">{IDEAS.purpose}</p>
+          <ul role="list" className="mt-4 space-y-2">
+            {ideas.ok && ideas.data.items.slice(0, 3).map((i) => <li key={i.ref}><Link href={threadPath(i)} className="card-lift flex min-h-12 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 font-semibold text-navy-shell"><span>{i.title}</span><span className="shrink-0 text-sm font-normal text-slate-700">Support ({i.support.toLocaleString("en-GB")})</span></Link></li>)}
+          </ul>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link href="/community-voice/ideas" className="press inline-flex min-h-12 items-center rounded-full bg-top-bar px-6 font-semibold text-white hover:bg-navy-shell">{IDEAS.suggest}</Link>
+            <Link href="/community-voice/feed" className="press inline-flex min-h-12 items-center rounded-full border border-slate-300 px-6 font-semibold text-navy-shell hover:bg-slate-50">{FEED.title}</Link>
+          </div>
         </section>
 
         <section aria-labelledby="eco">

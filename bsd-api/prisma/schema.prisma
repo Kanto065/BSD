@@ -412,6 +412,9 @@ model User {
   creditLedger         ImpactCreditLedger[]
   events               Event[]
   eventTickets         EventTicket[]
+  voiceClaims          VoiceClaim[]
+  voiceClaimMessages   VoiceClaimMessage[]
+  voiceSupports        VoiceSupport[]
 }
 
 // The saved business details of one member, reused to prefill forms. Json until a field needs to be queried.
@@ -1377,6 +1380,13 @@ model VoicePost {
   saves         VoiceSave[]
   reports       VoiceReport[]
   signatures    VoiceSignature[]
+  // V4 lost and found: the finder's secret question and the salted hash of its answer ("salt$hash"), never returned.
+  challengeQuestion String?
+  challengeHash     String?
+  helpKind          String? // HELP posts: OFFER or REQUEST
+  draftFor          String? // IDEA posts: EVENTS, CARE or IMPACT once an admin starts a project draft
+  claims        VoiceClaim[]
+  supports      VoiceSupport[]
 
   @@index([status, type, createdAt])
   @@index([authorId])
@@ -1451,6 +1461,57 @@ model VoiceSignature {
 }
 
 // Trusted Contributor flag (admin granted) and the opt-in for the public champions leaderboard.
+// V4: a reclaimer who answered the finder's secret question. The in-app chat opens once `unlocked`.
+model VoiceClaim {
+  id        String              @id @default(cuid())
+  postId    String
+  post      VoicePost           @relation(fields: [postId], references: [id], onDelete: Cascade)
+  claimerId String
+  claimer   User                @relation(fields: [claimerId], references: [id], onDelete: Cascade)
+  attempts  Int                 @default(0)
+  unlocked  Boolean             @default(false)
+  status    String              @default("OPEN") // OPEN or RETURNED
+  createdAt DateTime            @default(now())
+  messages  VoiceClaimMessage[]
+
+  @@unique([postId, claimerId])
+}
+
+model VoiceClaimMessage {
+  id        String     @id @default(cuid())
+  claimId   String
+  claim     VoiceClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User       @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime   @default(now())
+
+  @@index([claimId, createdAt])
+}
+
+// V5: one Support vote per member on an idea.
+model VoiceSupport {
+  postId    String
+  post      VoicePost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@id([postId, userId])
+}
+
+// V5: neighbourhood alerts (bin day, road closure) typed in by an admin. No external feed is used.
+model VoiceAlert {
+  id          String    @id @default(cuid())
+  kind        String // BIN, ROAD or OTHER
+  sector      String // outward code, or ALL
+  text        String
+  activeUntil DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([sector, createdAt])
+}
+
 model VoiceProfile {
   userId      String   @id
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)

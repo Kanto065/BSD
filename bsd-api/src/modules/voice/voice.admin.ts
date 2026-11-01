@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { rolesFrom } from "../../plugins/auth.js";
 import { sanitizeText } from "../../common/sanitize.js";
-import { PETITION_DAYS, refLabel } from "../../common/voice.js";
+import { DRAFT_TARGETS, IDEA_DRAFT_THRESHOLD, PETITION_DAYS, refLabel } from "../../common/voice.js";
 import { audit, idParams, invalid, page, pageQuery } from "../admin/admin.service.js";
 
 // Voice moderation, mounted at /admin/voice. Moderators and above; the Trusted Contributor flag is ADMIN. Every change
@@ -140,6 +140,51 @@ const adminVoiceRoutes: FastifyPluginAsync = async (app) => {
       db.voiceProfile.upsert({ where: { userId: user.id }, create: { userId: user.id, trusted: b.data.trusted }, update: { trusted: b.data.trusted } }),
       audit(db, req.admin!.id, b.data.trusted ? "VOICE_TRUST_GRANT" : "VOICE_TRUST_REVOKE", "User", user.id),
     ]);
+    return { ok: true };
+  });
+
+  // ---- V5 neighbourhood alerts and the idea wall ----
+
+  const alertBody = z.object({
+    kind: z.enum(["BIN", "ROAD", "OTHER"]),
+    sector: z.string().trim().toUpperCase().regex(/^(ALL|[A-Z]{1,2}\d[A-Z\d]?)$/, "Use ALL or a postcode area such as SA1."),
+    text: z.string().trim().min(5).max(300),
+    days: z.number().int().min(1).max(60).optional(),
+  }).strict();
+
+  app.get("/alerts", moderator, async () => ({ items: await db.voiceAlert.findMany({ orderBy: { createdAt: "desc" }, take: 100 }) }));
+  app.post("/alerts", moderator, async (req, reply) => {
+    const b = alertBody.safeParse(req.body);
+    if (!b.success) return invalid(reply, b.error);
+    const row = await db.voiceAlert.create({ data: { kind: b.data.kind, sector: b.data.sector, text: sanitizeText(b.data.text), activeUntil: b.data.days ? new Date(Date.now() + b.data.days * DAY) : null } });
+    await audit(db, req.admin!.id, "VOICE_ALERT_ADD", "VoiceAlert", row.id);
+    return reply.code(201).send({ ok: true, id: row.id });
+  });
+  app.delete("/alerts/:id", moderator, async (req, reply) => {
+    const p = idParams.safeParse(req.params);
+    if (!p.success) return notFound(reply);
+    const r = await db.voiceAlert.deleteMany({ where: { id: p.data.id } });
+    if (r.count === 0) return notFound(reply);
+    await audit(db, req.admin!.id, "VOICE_ALERT_DELETE", "VoiceAlert", p.data.id);
+    return { ok: true };
+  });
+
+  // Ideas ranked by support. Once an idea passes the threshold an admin can start a project draft for Events, Care or Impact.
+  app.get("/ideas", moderator, async () => {
+    const rows = await db.voicePost.findMany({
+      where: { type: "IDEA", status: "ACTIVE" }, orderBy: [{ supports: { _count: "desc" } }, { createdAt: "desc" }], take: 100,
+      select: { id: true, ref: true, title: true, body: true, sector: true, draftFor: true, _count: { select: { supports: true } } },
+    });
+    return { threshold: IDEA_DRAFT_THRESHOLD, items: rows.map(({ _count, ...r }) => ({ ...r, support: _count.supports, ready: _count.supports >= IDEA_DRAFT_THRESHOLD })) };
+  });
+  app.post("/ideas/:id/draft", moderator, async (req, reply) => {
+    const p = idParams.safeParse(req.params);
+    const b = z.object({ target: z.enum(DRAFT_TARGETS).nullable() }).strict().safeParse(req.body);
+    if (!p.success) return notFound(reply);
+    if (!b.success) return invalid(reply, b.error);
+    const r = await db.voicePost.updateMany({ where: { id: p.data.id, type: "IDEA" }, data: { draftFor: b.data.target } });
+    if (r.count === 0) return notFound(reply);
+    await audit(db, req.admin!.id, "VOICE_IDEA_DRAFT", "VoicePost", p.data.id, { target: b.data.target });
     return { ok: true };
   });
 };

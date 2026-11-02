@@ -30,3 +30,5 @@ export const getRef = (base: string, topic: string, label: string) => apiCall<{ 
 export const binLink = (base: string, postcode: string) => apiCall<{ postcode: string; council: string; url: string }>(base, `portal/bin-link?postcode=${encodeURIComponent(postcode)}`);
 export const sendRequest = (base: string, kind: "mentor" | "pack", body: object) =>
   apiCall<{ id: string }>(base, kind === "mentor" ? "portal/mentor-requests" : "portal/welcome-pack-requests", { body });
+
+export const sendExtraRequest = (base: string, body: object) => apiCall<{ id: string }>(base, "portal/extra-requests", { body });

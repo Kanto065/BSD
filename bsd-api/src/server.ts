@@ -22,6 +22,7 @@ import { startMarketExpiry } from "./common/market-expiry.js";
 import marketRoutes from "./modules/market/market.routes.js";
 import marketSafetyRoutes from "./modules/market/market.safety.js";
 import marketAdminRoutes from "./modules/admin/admin.market.js";
+import adminShieldRoutes from "./modules/admin/admin.shield.js";
 import housingRoutes from "./modules/housing/housing.routes.js";
 import housingAdminRoutes from "./modules/admin/admin.housing.js";
 import contactRoutes from "./modules/contact/contact.routes.js";
@@ -106,6 +107,7 @@ export function buildApp(opts: AppOptions = {}) {
   app.register(marketRoutes, { prefix: "/market" });
   app.register(marketSafetyRoutes, { prefix: "/market" });
   app.register(marketAdminRoutes, { prefix: "/admin/market" });
+  app.register(adminShieldRoutes, { prefix: "/admin/shield" });
   app.register(jobsRoutes, { prefix: "/jobs" });
   app.register(jobsAdminRoutes, { prefix: "/admin/jobs" });
   app.register(housingRoutes, { prefix: "/housing" });

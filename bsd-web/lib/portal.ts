@@ -198,3 +198,8 @@ export function whatsappUrl(text: string, number = process.env.NEXT_PUBLIC_WHATS
   const digits = number.replace(/\D/g, "");
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
+
+// Section 7 (Mentorship & Care) micro-cards. The Host Family sentence is the client's exact wording. The Arrival Buddy
+// text is ours: the master only gives the idea (pair newcomers by area who arrived in the same month). CLIENT-REVIEW.
+export const HOST_FAMILY_CARD = "🍲 Join a Local Family Meal: Connect with verified local hosts for a warm home-cooked dinner during your first week.";
+export const ARRIVAL_BUDDY_CARD = "🤝 Arrival Buddy: Share your first weeks with a newcomer from your area who arrived in the same month."; // CLIENT-REVIEW

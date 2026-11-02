@@ -157,6 +157,7 @@ export const filterQuery = pageQuery.extend({
   zone: slug.optional(),
   locality: slug.optional(),
   lang: z.enum(["English", "Bengali", "Welsh"]).optional(),
+  open: z.enum(["1"]).optional(), // Open Now filter, evaluated in Europe/London time
 });
 
 export type Filters = z.infer<typeof filterQuery>;
@@ -186,10 +187,25 @@ const ORDER: Prisma.BusinessOrderByWithRelationInput[] = [{ verificationStatus: 
 export async function listPublicBusinesses(
   prisma: PrismaClient,
   extra: Prisma.BusinessWhereInput[],
-  paging: { page: number; pageSize: number },
+  paging: { page: number; pageSize: number; open?: "1" },
   orderBy: Prisma.BusinessOrderByWithRelationInput[] = ORDER
 ): Promise<Page<ReturnType<typeof toPublicListItem>>> {
   const where = publicWhere({ AND: extra });
+  if (paging.open) {
+    // ponytail: hours live in JSON, so Open Now is filtered in app code over every listing that has hours, then paged.
+    // Fine for a few thousand listings; move to a SQL expression if the directory grows far beyond that.
+    const all = await prisma.business.findMany({ where: { AND: [where, { hoursJson: { not: Prisma.DbNull } }] }, select: publicBusinessListSelect, orderBy });
+    const now = new Date();
+    const open = all.filter((r) => openNow(r.hoursJson, now) === true);
+    const start = (paging.page - 1) * paging.pageSize;
+    return {
+      items: open.slice(start, start + paging.pageSize).map(toPublicListItem),
+      page: paging.page,
+      pageSize: paging.pageSize,
+      total: open.length,
+      totalPages: Math.max(1, Math.ceil(open.length / paging.pageSize)),
+    };
+  }
   const [total, rows] = await prisma.$transaction([
     prisma.business.count({ where }),
     prisma.business.findMany({

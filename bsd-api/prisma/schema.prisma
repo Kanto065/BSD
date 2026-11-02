@@ -398,6 +398,7 @@ model User {
   checklistProgress    ChecklistProgress[]
   portalRefs           PortalRef[]
   mentorRequests       MentorRequest[]
+  portalExtraRequests  PortalExtraRequest[]
   welcomePackRequests  WelcomePackRequest[]
   employerProfile      EmployerProfile?
   jobApplications      JobApplication[]
@@ -996,6 +997,31 @@ model MentorRequest {
   updatedAt   DateTime            @updatedAt
 
   @@index([status, createdAt])
+}
+
+enum PortalExtraKind {
+  HOST_MEAL // "Join a Local Family Meal"
+  ARRIVAL_BUDDY // peer match by area and arrival month
+}
+
+// Migration 36. Host Family meal and Arrival Buddy requests. Matched by hand like the mentor queue: nothing automatic.
+// arrivalMonth is "YYYY-MM" and only used by Arrival Buddy so the team can pair newcomers who landed in the same month.
+model PortalExtraRequest {
+  id           String              @id @default(cuid())
+  userId       String
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind         PortalExtraKind
+  area         String // outward code only
+  arrivalMonth String?
+  language     String?
+  note         String?
+  status       PortalRequestStatus @default(NEW)
+  adminNote    String?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@index([kind, status, createdAt])
+  @@index([userId])
 }
 
 model WelcomePackRequest {

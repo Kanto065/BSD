@@ -199,4 +199,39 @@ describe("DELETE /auth/me", () => {
     for (let i = 0; i < 6; i++) last = (await call("DELETE", "/auth/me", { cookie: m.cookie, body: { password: "wrong-password-1" } })).status;
     expect(last).toBe(429);
   });
+
+it("deletes Housing vault photos and Care proof photos from private storage, and logs a failure without blocking", async () => {
+    const m = await makeMember("files@test.example");
+    const put = async (key: string) => storage.put({ key, body: PNG, contentType: "image/png", private: true });
+    await put("vault/a.webp");
+    await put("vault/b.webp");
+    await put("care/proof.webp");
+    const vault = await prisma.housingVault.create({ data: { userId: m.id, label: "Flat 1" } });
+    const photo = { vaultId: vault.id, room: "Kitchen", sha256: "x", width: 1, height: 1 };
+    await prisma.housingVaultPhoto.create({ data: { ...photo, key: "vault/a.webp" } });
+    await prisma.housingVaultPhoto.create({ data: { ...photo, key: "vault/b.webp" } });
+    const req = await prisma.careRequest.create({
+      data: { category: "RAMADAN_IFTAR", householdSize: "SINGLE", dietary: [], zone: "Zone 1", sector: "SA1", contactMode: "CHAT_RELAY", consentAt: new Date(), statusTokenHash: "h" },
+    });
+    const job = await prisma.careJob.create({ data: { requestId: req.id, volunteerId: m.id, proofPhotoKey: "care/proof.webp" } });
+    const realDelete = storage.delete.bind(storage);
+    const warn = vi.fn();
+    vi.spyOn(storage, "delete").mockImplementation(async (k, o) => {
+      if (k === "vault/b.webp") throw new Error("boom");
+      return realDelete(k, o);
+    });
+    const { purgeUserFiles } = await import("../src/common/account-files.js");
+    expect(await purgeUserFiles(prisma, storage, m.id, { warn })).toBe(2);
+    expect(warn).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+    expect(await storage.get("vault/a.webp", { private: true })).toBeNull();
+    expect(await storage.get("care/proof.webp", { private: true })).toBeNull();
+    expect(await storage.get("vault/b.webp", { private: true })).not.toBeNull();
+    expect((await prisma.careJob.findUniqueOrThrow({ where: { id: job.id } })).proofPhotoKey).toBeNull();
+    expect(await prisma.housingVaultPhoto.count({ where: { vaultId: vault.id } })).toBe(1);
+
+    // Through the real endpoint, the leftover file goes too.
+    expect((await call("DELETE", "/auth/me", { cookie: m.cookie, body: { password: PASSWORD } })).status).toBe(200);
+    expect(await storage.get("vault/b.webp", { private: true })).toBeNull();
+  });
 });

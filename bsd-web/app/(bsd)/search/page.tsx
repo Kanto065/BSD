@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 type Param = string | string[] | undefined;
-type SearchParams = Promise<{ q?: Param; zone?: Param; category?: Param; page?: Param }>;
+type SearchParams = Promise<{ q?: Param; zone?: Param; category?: Param; open?: Param; page?: Param }>;
 
 const one = (v: Param) => (Array.isArray(v) ? v[0] : v)?.trim().slice(0, 100) ?? "";
 
@@ -32,15 +32,17 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const categories = await getCategories();
   const category = categories.find((c) => c.slug === one(sp.category));
   const pageNumber = Math.min(1000, Math.max(1, Number.parseInt(one(sp.page), 10) || 1));
+  const open = one(sp.open) === "1";
   const needle = q.toLowerCase();
 
-  const listings = await searchListings({ q, zone: zone?.slug, category: category?.slug, page: pageNumber });
+  const listings = await searchListings({ q, zone: zone?.slug, category: category?.slug, open, page: pageNumber });
   const pageData = listings.ok ? listings.data : null;
   const pageHref = (n: number) => {
     const qs = new URLSearchParams();
     if (q) qs.set("q", q);
     if (zone) qs.set("zone", zone.slug);
     if (category) qs.set("category", category.slug);
+    if (open) qs.set("open", "1");
     if (n > 1) qs.set("page", String(n));
     const s = qs.toString();
     return s ? `/search?${s}` : "/search";
@@ -57,7 +59,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         .filter((m): m is { category: Taxon; subs: string[] } => m !== null)
     : pool.map((c) => ({ category: c, subs: [] as string[] }));
 
-  const hasFilter = Boolean(q || zone || category);
+  const hasFilter = Boolean(q || zone || category || open);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
@@ -107,6 +109,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
             ))}
           </select>
         </div>
+        <label className="flex min-h-12 items-center gap-2 text-sm font-medium text-brand-navy md:col-span-3">
+          <input type="checkbox" name="open" value="1" defaultChecked={open} className="h-5 w-5" />
+          Open now
+        </label>
         <button
           type="submit"
           className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-blue px-6 py-3 text-sm font-semibold text-white hover:bg-brand-navy"

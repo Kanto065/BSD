@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { purgeUserFiles } from "../../common/account-files.js";
 import type { FastifyPluginAsync, FastifyReply } from "fastify";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
@@ -265,6 +266,8 @@ const membersRoutes: FastifyPluginAsync = async (app) => {
         await app.prisma.studentVerification.update({ where: { id: row.id }, data: { purgeAt: now } });
       }
     }
+
+    await purgeUserFiles(app.prisma, app.storage, user.id, req.log);
 
     const passwordHash = await hashPassword(randomUUID()); // nobody knows it, so the old password is gone too
     await app.prisma.$transaction([

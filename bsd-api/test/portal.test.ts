@@ -154,7 +154,7 @@ describe("mentor and welcome pack requests", () => {
     expect(patched.body).toMatchObject({ status: "ASSIGNED", assignedTo: "Rahim A." });
     const pp = await c.call("PATCH", `/admin/portal/welcome-pack-requests/${pack.body.id}`, { admin: "MODERATOR", body: { status: "COMPLETED" } });
     expect(pp.body.status).toBe("COMPLETED");
-    expect((await c.call("GET", "/admin/portal/counts", { admin: "MODERATOR" })).body).toEqual({ mentor: 0, pack: 0 });
+    expect((await c.call("GET", "/admin/portal/counts", { admin: "MODERATOR" })).body).toEqual({ mentor: 0, pack: 0, extra: 0 });
     const mine = await pub("GET", "/portal/mentor-requests", { cookie: m.cookie });
     expect(mine.body.items[0].status).toBe("ASSIGNED");
   });

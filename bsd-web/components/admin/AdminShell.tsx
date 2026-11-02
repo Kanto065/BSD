@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { BadgeCheck, BookOpen, Briefcase, CalendarDays, ClipboardList, Download, ExternalLink, FileClock, FilePen, FolderTree, Globe, Handshake, Library, Plane, GraduationCap, HandHeart, HeartHandshake, Home, Inbox, KeyRound, Languages, LayoutDashboard, ListChecks, LogOut, Megaphone, MessageSquare, Store, Tag, Users } from "lucide-react";
+import { BadgeCheck, BookOpen, Briefcase, CalendarDays, ClipboardList, Download, ExternalLink, FileClock, FilePen, FolderTree, Globe, Handshake, Library, Plane, GraduationCap, HandHeart, HeartHandshake, Home, Inbox, KeyRound, Languages, LayoutDashboard, ListChecks, LogOut, Megaphone, MessageSquare, Store, Tag, Users, ShieldCheck } from "lucide-react";
 import { atLeast, useSession, type Role } from "@/lib/admin-session";
 import { Skeleton, useAdminData } from "@/components/admin/ui";
 
@@ -47,6 +47,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
   { group: "Directory", items: [{ href: "/admin/categories", label: "Categories", icon: FolderTree, minimum: "ADMIN" },
       { href: "/admin/site", label: "Site", icon: Globe, minimum: "ADMIN" },
       { href: "/admin/synonyms", label: "Search synonyms", icon: Languages, minimum: "ADMIN" },
+      { href: "/admin/shield", label: "Privacy Shield", icon: ShieldCheck, minimum: "MODERATOR" },
       { href: "/admin/export", label: "Print export", icon: Download, minimum: "ADMIN" },
     ] },
   {

@@ -39,7 +39,7 @@ const itemFields = z.object({
 });
 const itemPatch = itemFields.partial().strict();
 
-const queueQuery = pageQuery.extend({ status: z.enum(STATUSES).optional() });
+const queueQuery = pageQuery.extend({ status: z.enum(STATUSES).optional(), kind: z.enum(["HOST_MEAL", "ARRIVAL_BUDDY"]).optional() });
 const queuePatch = z
   .object({ status: z.enum(STATUSES), assignedTo: optText(120), adminNote: optText(500) })
   .strict();
@@ -145,6 +145,38 @@ const portalAdminRoutes: FastifyPluginAsync = async (app) => {
     return { total, page: q.data.page, pageSize: q.data.pageSize, items };
   });
 
+  // Host meal and Arrival Buddy. For a buddy request, cohort counts the other open requests from the same area and
+  // arrival month, so the team can pair newcomers by hand.
+  app.get("/extra-requests", staff, async (req, reply) => {
+    const q = queueQuery.safeParse(req.query);
+    if (!q.success) return invalid(reply, q.error);
+    const where = { ...(q.data.status ? { status: q.data.status } : {}), ...(q.data.kind ? { kind: q.data.kind } : {}) };
+    const [total, rows] = await Promise.all([
+      app.prisma.portalExtraRequest.count({ where }),
+      app.prisma.portalExtraRequest.findMany({ where, orderBy: { createdAt: "desc" }, include: { user }, ...page(q.data) }),
+    ]);
+    const items = await Promise.all(
+      rows.map(async (r) => ({
+        ...r,
+        cohort: r.kind === "ARRIVAL_BUDDY" && r.arrivalMonth
+          ? await app.prisma.portalExtraRequest.count({ where: { kind: "ARRIVAL_BUDDY", area: r.area, arrivalMonth: r.arrivalMonth, status: { in: ["NEW", "ASSIGNED"] }, id: { not: r.id } } })
+          : 0,
+      }))
+    );
+    return { total, page: q.data.page, pageSize: q.data.pageSize, items };
+  });
+
+  app.patch("/extra-requests/:id", staff, async (req, reply) => {
+    const p = idParams.safeParse(req.params);
+    const b = queuePatch.omit({ assignedTo: true }).safeParse(req.body);
+    if (!p.success) return reply.code(404).send({ error: "Not found" });
+    if (!b.success) return invalid(reply, b.error);
+    if (!(await app.prisma.portalExtraRequest.findUnique({ where: { id: p.data.id }, select: { id: true } }))) return reply.code(404).send({ error: "Not found" });
+    const row = await app.prisma.portalExtraRequest.update({ where: { id: p.data.id }, data: { status: b.data.status, adminNote: b.data.adminNote ?? null } });
+    await audit(app.prisma, req.admin!.id, "PORTAL_EXTRA_UPDATE", "PortalExtraRequest", row.id, { status: row.status, kind: row.kind });
+    return row;
+  });
+
   app.get("/welcome-pack-requests", staff, async (req, reply) => {
     const q = queueQuery.safeParse(req.query);
     if (!q.success) return invalid(reply, q.error);
@@ -179,11 +211,12 @@ const portalAdminRoutes: FastifyPluginAsync = async (app) => {
   });
 
   app.get("/counts", staff, async () => {
-    const [mentor, pack] = await Promise.all([
+    const [mentor, pack, extra] = await Promise.all([
       app.prisma.mentorRequest.count({ where: { status: "NEW" } }),
       app.prisma.welcomePackRequest.count({ where: { status: "NEW" } }),
+      app.prisma.portalExtraRequest.count({ where: { status: "NEW" } }),
     ]);
-    return { mentor, pack };
+    return { mentor, pack, extra };
   });
 };
 

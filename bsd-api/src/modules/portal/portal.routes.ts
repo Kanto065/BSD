@@ -44,6 +44,17 @@ const packBody = z
   })
   .strict();
 
+const extraBody = z
+  .object({
+    kind: z.enum(["HOST_MEAL", "ARRIVAL_BUDDY"]),
+    area,
+    arrivalMonth: z.string().trim().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/, "Choose a month.").optional(),
+    language: z.string().trim().max(40).optional(),
+    note,
+  })
+  .strict()
+  .refine((v) => v.kind !== "ARRIVAL_BUDDY" || !!v.arrivalMonth, { message: "Choose the month you arrived or arrive.", path: ["arrivalMonth"] });
+
 const portalRoutes: FastifyPluginAsync = async (app) => {
   const hub = { preHandler: app.requireModule("HUB") };
 
@@ -186,6 +197,29 @@ const portalRoutes: FastifyPluginAsync = async (app) => {
 
   app.get("/mentor-requests", hub, async (req) => ({
     items: await app.prisma.mentorRequest.findMany({ where: { userId: req.user!.id }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, help: true, area: true, status: true, createdAt: true } }),
+  }));
+
+  // Host Family meal and Arrival Buddy. Matched by hand by the team, one open request per kind.
+  app.post("/extra-requests", { ...hub, config: { rateLimit: { max: 5, timeWindow: "1 hour" } } }, async (req, reply) => {
+    const b = extraBody.safeParse(req.body);
+    if (!b.success) return invalid(reply, b.error);
+    const userId = req.user!.id;
+    if (!(await zoneOk(b.data.area))) return reply.code(400).send({ error: "Please check the highlighted fields.", fieldErrors: { area: OUTSIDE_COVERAGE_MESSAGE } });
+    if (await app.prisma.portalExtraRequest.findFirst({ where: { userId, kind: b.data.kind, status: open }, select: { id: true } })) return reply.code(409).send({ error: "You already have an open request here. We will be in touch." });
+    const row = await app.prisma.portalExtraRequest.create({
+      data: {
+        userId, kind: b.data.kind, area: b.data.area,
+        ...(b.data.kind === "ARRIVAL_BUDDY" ? { arrivalMonth: b.data.arrivalMonth } : {}),
+        ...(b.data.language ? { language: sanitizeText(b.data.language) } : {}),
+        ...(b.data.note ? { note: sanitizeText(b.data.note) } : {}),
+      },
+      select: { id: true },
+    });
+    return reply.code(201).send({ id: row.id });
+  });
+
+  app.get("/extra-requests", hub, async (req) => ({
+    items: await app.prisma.portalExtraRequest.findMany({ where: { userId: req.user!.id }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, kind: true, area: true, arrivalMonth: true, status: true, createdAt: true } }),
   }));
 
   app.post("/welcome-pack-requests", { ...hub, config: { rateLimit: { max: 5, timeWindow: "1 hour" } } }, async (req, reply) => {

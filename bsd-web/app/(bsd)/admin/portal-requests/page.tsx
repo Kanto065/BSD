@@ -9,6 +9,7 @@ import { MENTOR_OPTIONS, PACK_OPTIONS } from "@/lib/portal";
 
 type Req = {
   id: string; area: string; status: string; assignedTo?: string | null; adminNote: string | null; note: string | null; createdAt: string;
+  kind?: string; arrivalMonth?: string | null; cohort?: number;
   help?: string[]; items?: string[]; householdSize?: number; arrivalDate?: string | null; language?: string | null;
   user: { name: string; email: string; phone: string | null; postcode: string };
 };
@@ -19,10 +20,10 @@ const label = (opts: readonly { value: string; label: string }[], v: string) => 
 export default function PortalRequestsPage() {
   const { api, admin } = useSession();
   const allowed = atLeast(admin?.role, "MODERATOR");
-  const [kind, setKind] = useState<"mentor" | "pack">("mentor");
+  const [kind, setKind] = useState<"mentor" | "pack" | "extra">("mentor");
   const [status, setStatus] = useState<"" | (typeof STATUSES)[number]>("NEW");
   const [pageNo, setPageNo] = useState(1);
-  const path = kind === "mentor" ? "mentor-requests" : "welcome-pack-requests";
+  const path = kind === "mentor" ? "mentor-requests" : kind === "pack" ? "welcome-pack-requests" : "extra-requests";
   const { data, error, reload } = useAdminData<{ items: Req[]; total: number; pageSize: number }>(allowed ? `/portal/${path}?page=${pageNo}${status ? `&status=${status}` : ""}` : null);
   const [edits, setEdits] = useState<Record<string, { status: string; assignedTo: string; adminNote: string }>>({});
   const [err, setErr] = useState<unknown>(null);
@@ -52,6 +53,7 @@ export default function PortalRequestsPage() {
       <PageTitle sub="Requests are matched by hand. Nothing is assigned automatically.">Portal requests</PageTitle>
       <div className="mb-3 flex flex-wrap gap-2">
         <button type="button" aria-pressed={kind === "mentor"} className={tab(kind === "mentor")} onClick={() => { setKind("mentor"); setPageNo(1); }}>Mentor requests</button>
+        <button type="button" aria-pressed={kind === "extra"} className={tab(kind === "extra")} onClick={() => { setKind("extra"); setPageNo(1); }}>Family meals and buddies</button>
         <button type="button" aria-pressed={kind === "pack"} className={tab(kind === "pack")} onClick={() => { setKind("pack"); setPageNo(1); }}>Welcome packs</button>
       </div>
       <div className="mb-4 flex flex-wrap gap-2">
@@ -68,7 +70,7 @@ export default function PortalRequestsPage() {
               <p className="font-semibold text-brand-navy">{r.user.name} <span className="font-normal text-slate-600">({r.area})</span></p>
               <p className="break-words text-sm text-slate-700">{r.user.email}{r.user.phone ? ` · ${r.user.phone}` : ""} · Home postcode {r.user.postcode}</p>
               <p className="mt-2 text-sm text-slate-800">
-                {kind === "mentor" ? (r.help ?? []).map((h) => label(MENTOR_OPTIONS, h)).join(", ") : (r.items ?? []).map((h) => label(PACK_OPTIONS, h)).join(", ")}
+                {kind === "extra" ? (r.kind === "HOST_MEAL" ? "Family meal" : `Arrival Buddy, arrival month ${r.arrivalMonth ?? ""}, ${r.cohort ?? 0} other open request(s) from ${r.area} that month`) : kind === "mentor" ? (r.help ?? []).map((h) => label(MENTOR_OPTIONS, h)).join(", ") : (r.items ?? []).map((h) => label(PACK_OPTIONS, h)).join(", ")}
                 {kind === "pack" && r.householdSize ? ` · ${r.householdSize} people` : ""}
                 {kind === "mentor" && r.arrivalDate ? ` · arriving ${fmtDate(r.arrivalDate).split(",")[0]}` : ""}
                 {kind === "mentor" && r.language ? ` · ${r.language}` : ""}

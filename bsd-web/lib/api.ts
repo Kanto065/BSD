@@ -106,11 +106,12 @@ export const listingsForZone = (slug: string, pageSize = 12) =>
 
 export const businessBySlug = (slug: string) => apiGet<PublicDetail>(`/businesses/${encodeURIComponent(slug)}`);
 
-export function searchListings(params: { q?: string; zone?: string; category?: string; page?: number }) {
+export function searchListings(params: { q?: string; zone?: string; category?: string; page?: number; open?: boolean }) {
   const qs = new URLSearchParams();
   if (params.q) qs.set("q", params.q);
   if (params.zone) qs.set("zone", params.zone);
   if (params.category) qs.set("category", params.category);
+  if (params.open) qs.set("open", "1");
   if (params.page && params.page > 1) qs.set("page", String(params.page));
   qs.set("pageSize", "12");
   // No caching: search text is never stored by the web server.

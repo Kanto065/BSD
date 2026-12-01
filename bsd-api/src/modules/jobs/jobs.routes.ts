@@ -5,6 +5,7 @@ import { badQuery } from "../../common/public.js";
 import { checkPay, currentRates } from "../../common/nmw.js";
 import { parsePostcode, INVALID_POSTCODE_MESSAGE } from "../../common/postcode.js";
 import { sanitizeText } from "../../common/sanitize.js";
+import { notify } from "../../common/notify.js";
 import { LOCKED_MESSAGE, UKVI_DISCLAIMER, WEEKLY_LIMIT, londonDate, workedAtForDate } from "../../common/ukvi.js";
 import { idParams, invalid } from "../admin/admin.service.js";
 import {
@@ -294,9 +295,11 @@ const jobsRoutes: FastifyPluginAsync = async (app) => {
     const p = idParams.safeParse(req.params);
     const b = z.object({ status: z.enum(["SHORTLISTED", "REJECTED", "HIRED"]) }).strict().safeParse(req.body);
     if (!b.success) return invalid(reply, b.error);
-    const row = p.success ? await app.prisma.jobApplication.findFirst({ where: { id: p.data.id, job: { employer: { userId: req.user!.id } } }, select: { id: true, respondedAt: true } }) : null;
+    const row = p.success ? await app.prisma.jobApplication.findFirst({ where: { id: p.data.id, job: { employer: { userId: req.user!.id } } }, select: { id: true, respondedAt: true, userId: true, job: { select: { title: true } } } }) : null;
     if (!row) return notFound(reply);
     await app.prisma.jobApplication.update({ where: { id: row.id }, data: { status: b.data.status, respondedAt: row.respondedAt ?? new Date() } });
+    const word = { SHORTLISTED: "shortlisted", REJECTED: "not taken forward", HIRED: "successful" }[b.data.status];
+    await notify(app.prisma, row.userId, { group: "JOBS_VISAS", title: "Application update", body: `Your application for ${row.job.title} was ${word}.`, href: "/me?tab=applications" }, req.log);
     return { ok: true };
   });
 

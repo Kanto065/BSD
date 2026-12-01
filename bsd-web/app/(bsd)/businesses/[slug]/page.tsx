@@ -135,7 +135,7 @@ export default async function BusinessPage({ params }: { params: Params }) {
       </div>
 
       <div className="mt-3">
-        <SaveShare slug={b.slug} name={b.name} />
+        <SaveShare slug={b.slug} name={b.name} apiBase={publicApiBase()} />
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]">

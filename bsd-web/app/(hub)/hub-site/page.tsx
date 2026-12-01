@@ -1,5 +1,6 @@
 import Link from "next/link";
 import SiteSession from "@/components/SiteSession";
+import MyBayConnectPreview from "@/components/hub/MyBayConnectPreview";
 import { publicApiBase } from "@/lib/api";
 import { MODULES, TIERS } from "@/lib/hub";
 import { SITES } from "@/lib/site";
@@ -48,6 +49,8 @@ export default function Page() {
           </section>
         ))}
       </div>
+      {/* Section 7: between Section 6 and Section 8 */}
+      <MyBayConnectPreview apiBase={apiBase} />
     </main>
   );
 }

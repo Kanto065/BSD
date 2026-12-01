@@ -5,6 +5,7 @@ import { SESSION_COOKIE } from "../../common/tokens.js";
 import { deviceHashOf, passTokenCardId, qrSeconds, verifyPassToken } from "../../common/pass-token.js";
 import { badQuery, filterConditions, filterQuery, listPublicBusinesses } from "../../common/public.js";
 import { idParams } from "../admin/admin.service.js";
+import { notify } from "../../common/notify.js";
 import { DEVICE_ID } from "./members.pass.js";
 
 // M11-B, mounted at /pass. Public partner grid, member one time codes, merchant scan verification and confirm.
@@ -69,7 +70,7 @@ const passVerifyRoutes: FastifyPluginAsync = async (app) => {
     const scannable = (businessId: string, userId: string) =>
       app.prisma.business.findFirst({
         where: { id: businessId, ownerUserId: userId, status: "APPROVED", privilegeOffer: { status: "ACTIVE" } },
-        select: { id: true, postcodeDistrict: true, privilegeOffer: { select: { id: true, title: true, percent: true, terms: true, studentOnly: true, studentExtra: true } } },
+        select: { id: true, name: true, postcodeDistrict: true, privilegeOffer: { select: { id: true, title: true, percent: true, terms: true, studentOnly: true, studentExtra: true } } },
       });
 
     // ---- Member: reveal a one time code ----
@@ -131,7 +132,7 @@ const passVerifyRoutes: FastifyPluginAsync = async (app) => {
       const invalid = (reason: "invalid" | "expired" | "used" | "student_only") => ({ valid: false as const, reason, serverTime: now });
 
       // Finds the card for this scan, or a reason it is not good. A code is consumed later, after the duplicate check.
-      type Card = { id: string; cardNumber: string; user: { name: string; postcodeDistrict: string; badges: { badge: string }[] } };
+      type Card = { id: string; userId: string; cardNumber: string; user: { name: string; postcodeDistrict: string; badges: { badge: string }[] } };
       let card: Card | null = null;
       let codeId: string | null = null;
 
@@ -183,6 +184,7 @@ const passVerifyRoutes: FastifyPluginAsync = async (app) => {
       });
       if ("duplicate" in result) return { valid: true, duplicate: true, secondsAgo: result.duplicate, serverTime: now };
       if ("used" in result) return invalid("used");
+      await notify(app.prisma, c.userId, { group: "PASS_DEALS", title: "Offer redeemed", body: `${offer.title} at ${biz.name}.`, href: "/me?tab=overview" }, req.log);
       return {
         valid: true,
         member: { memberId: c.cardNumber, name: c.user.name, postcodeDistrict: c.user.postcodeDistrict, badge: c.user.badges.some((b) => b.badge === "STUDENT") ? ("STUDENT" as const) : ("MEMBER" as const) },

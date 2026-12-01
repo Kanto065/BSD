@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import { publicWhere } from "../../common/public.js";
 import { sanitizeText } from "../../common/sanitize.js";
+import { notify, replyTitle } from "../../common/notify.js";
 import { MAX_SHIELD_PER_DAY, MAX_SHIELD_PER_TARGET_PER_DAY, SHIELD_BANNER } from "../../common/shield.js";
 import { idParams } from "../admin/admin.service.js";
 import { CONTACT_COOLDOWN_MS, contactTokenAge, sign } from "../market/market.routes.js";
@@ -78,7 +79,9 @@ const shieldRoutes: FastifyPluginAsync = async (app) => {
       data: { [t.key]: t.id, fromUserId: me, toUserId: t.ownerUserId, kind: body.data.kind, body: sanitizeText(body.data.body) },
       select,
     });
-    return reply.code(201).send({ ok: true, message: shape(msg), banner: SHIELD_BANNER });
+    const sent = shape(msg);
+    await notify(app.prisma, t.ownerUserId, { group: "HOUSING_MARKET", title: body.data.kind === "CONTACT_REQUEST" ? "New contact request" : "New message", body: `About ${sent.title}.`, href: "/me?tab=applications" }, req.log);
+    return reply.code(201).send({ ok: true, message: sent, banner: SHIELD_BANNER });
   });
 
   // What the member sent (with the owner's answer) and what arrived for the member as an owner.
@@ -94,7 +97,7 @@ const shieldRoutes: FastifyPluginAsync = async (app) => {
   app.post("/messages/:id/decide", member, async (req, reply) => {
     const p = idParams.safeParse(req.params);
     const body = decideBody.safeParse(req.body);
-    const m = p.success ? await app.prisma.shieldMessage.findFirst({ where: { id: p.data.id, toUserId: req.user!.id }, select: { id: true, kind: true, status: true } }) : null;
+    const m = p.success ? await app.prisma.shieldMessage.findFirst({ where: { id: p.data.id, toUserId: req.user!.id }, select: { id: true, kind: true, status: true, fromUserId: true } }) : null;
     if (!m) return reply.code(404).send({ error: "Not found." });
     if (!body.success) return reply.code(400).send({ error: "Send a decision or a reply." });
     if (body.data.decision && (m.kind !== "CONTACT_REQUEST" || m.status !== "PENDING")) return reply.code(409).send({ error: "That is not possible for this message." });
@@ -106,7 +109,9 @@ const shieldRoutes: FastifyPluginAsync = async (app) => {
       },
       select,
     });
-    return { ok: true, message: shape(updated) };
+    const out = shape(updated);
+    await notify(app.prisma, m.fromUserId, { group: "HOUSING_MARKET", title: replyTitle(body.data.decision), body: `About ${out.title}.`, href: "/me?tab=applications" }, req.log);
+    return { ok: true, message: out };
   });
 
   // The number only after approval, and only after the 10 second warning (same signed-token wait as Housing).

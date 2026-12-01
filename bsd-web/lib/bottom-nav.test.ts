@@ -26,7 +26,7 @@ describe("navHref", () => {
     ["market", "profile", "https://bsd.wales/account"],
     ["hub", "home", "/"],
     ["hub", "pass", "https://card.bsd.wales"],
-    ["hub", "profile", "https://bsd.wales/account"],
+    ["hub", "profile", "/me"],
   ] as const)("%s %s", (site, key, href) => {
     expect(navHref(site, key)).toBe(href);
   });

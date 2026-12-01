@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
   CREDIT_STRIP, NONPROFIT_LINE, DATA_SAVER_KEY, EXTRA_PAGES, FAB_ACTIONS, FAB_WHATSAPP, FOOTER, HEADER_ACTIONS, LEGAL_BLOCKS, LEGAL_NOTICES,
-  LOCAL_MODULES, MEGA_MENU, MODULES, SOS, TIERS, UTILITY, applyDataSaver, pageByPath, readDataSaver, writeDataSaver,
+  LOCAL_MODULES, MEGA_MENU, MODULES, SOS, TIERS, UTILITY, applyDataSaver, readDataSaver, writeDataSaver,
 } from "./hub";
 
 const read = (p: string) => readFileSync(path.resolve(__dirname, "..", p), "utf8");
@@ -27,12 +27,26 @@ describe("hub menu (Revision 2)", () => {
     expect(HEADER_ACTIONS.map((a) => a.label)).toEqual(["Search", "Saved Items", "My BayConnect"]);
   });
 
-  it("points the portal items at the /portal paths and every local link at a real page", () => {
-    const hrefs = MEGA_MENU.flatMap((m) => m.sub.map((s) => s.href));
+  it("points the portal items at the /portal paths and every local link (levels 2 and 3) at a real page", () => {
+    const subs = MEGA_MENU.flatMap((m) => m.sub);
+    const hrefs = [...subs.map((s) => s.href), ...subs.flatMap((s) => (s.sub ?? []).map((d) => d.href)), ...FOOTER.utilities.map((u) => u.href)];
     expect(hrefs).toContain("/portal/students");
     expect(hrefs).toContain("/portal/newcomers");
     expect(hrefs).not.toContain("/students");
-    for (const h of hrefs.filter((x) => x.startsWith("/"))) expect(pageByPath(h), h).toBeDefined();
+    for (const h of hrefs.filter((x) => x.startsWith("/"))) {
+      const p = h.split(/[?#]/)[0]!;
+      expect(existsSync(path.resolve(__dirname, "..", `app/(hub)/hub-site${p}/page.tsx`)), h).toBe(true);
+    }
+  });
+
+  it("gives every hub of Services and Community its third level of the document, and About its /about anchors", () => {
+    const deep = (l: string) => Object.fromEntries(MEGA_MENU.find((m) => m.label === l)!.sub.map((s) => [s.label, (s.sub ?? []).map((d) => d.label)]));
+    expect(deep("Services")["Housing & Sublet Shield"]).toEqual(["Anti-Scam Shield", "Verified Rooms", "Deposit Calculator"]);
+    expect(deep("Community")["Newcomer Portal"]).toHaveLength(9);
+    for (const l of ["Services", "Community"]) for (const [k, v] of Object.entries(deep(l))) expect(v.length, k).toBeGreaterThan(1);
+    expect(MEGA_MENU.find((m) => m.label === "About")!.sub.map((s) => s.href)).toEqual(["/about#mission", "/about#vision", "/about#pillars"]);
+    const about = read("app/(hub)/hub-site/about/page.tsx");
+    for (const id of ["mission", "vision", "pillars", "roadmap"]) expect(about).toContain(`id="${id}"`);
   });
 });
 
@@ -55,7 +69,7 @@ describe("hub modules and stub routes", () => {
 
 describe("FAB sheet", () => {
   it("has the six actions of the document and WhatsApp Support only inside the sheet", () => {
-    expect(FAB_ACTIONS.map((a) => a.label)).toEqual(["Post Business", "Post Item", "Post Housing", "Post Job", "Ask Community", "Request Care"]);
+    expect(FAB_ACTIONS.map((a) => a.label)).toEqual(["Post Business", "Post Item", "Post Housing", "Post Job", "Ask Community", "Request Care", "Submit Story / Blog"]);
     expect(FAB_WHATSAPP.label).toBe("WhatsApp Support");
     const fab = read("components/hub/HubFab.tsx");
     expect(fab).toContain("bottom-[calc(80px+env(safe-area-inset-bottom))] right-5");

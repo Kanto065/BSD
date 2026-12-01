@@ -36,6 +36,39 @@ export const PAGE_PATHS: Record<string, string> = {
   "download-pdf": "/download-pdf",
 };
 
+/** Whole modules on the hub and market hosts that the admin can switch off (feature flags). Everything under the path answers 404. */
+export const MODULE_TOGGLES: Record<string, { site: "hub" | "market"; path: string }> = {
+  "hub-portal": { site: "hub", path: "/portal" },
+  "hub-housing": { site: "hub", path: "/housing" },
+  "hub-jobs": { site: "hub", path: "/jobs" },
+  "hub-community-voice": { site: "hub", path: "/community-voice" },
+  "hub-events": { site: "hub", path: "/events" },
+  "hub-resources": { site: "hub", path: "/resources" },
+  "hub-travel": { site: "hub", path: "/travel" },
+  "hub-volunteer": { site: "hub", path: "/volunteer" },
+  "hub-care": { site: "hub", path: "/care" },
+  market: { site: "market", path: "/" },
+};
+const MARKET_ORIGIN = "https://marketplace.bsd.wales";
+
+/** True when the path is the module path or below it. "/" covers the whole host. */
+export const underPath = (pathname: string, base: string) => base === "/" || pathname === base || pathname.startsWith(base + "/");
+
+/** Keys of the module toggles that cover this request on this host. */
+export const moduleKeysFor = (site: string, pathname: string) =>
+  Object.entries(MODULE_TOGGLES).filter(([, m]) => m.site === site && underPath(pathname, m.path)).map(([k]) => k);
+
+/** Link targets of switched-off modules, for the hub menus: local hub paths, and the market origin when the market is off. */
+export function hiddenModuleLinks(config: SiteConfig): string[] {
+  return Object.entries(MODULE_TOGGLES).filter(([k]) => !isVisible(config, k)).map(([, m]) => (m.site === "hub" ? m.path : MARKET_ORIGIN));
+}
+
+/** True when a menu link points into a switched-off module. */
+export function isHiddenHref(href: string, hidden: string[]): boolean {
+  const path = href.split(/[?#]/)[0]!;
+  return hidden.some((h) => (h.startsWith("http") ? href.startsWith(h) : path !== "/" && underPath(path, h)));
+}
+
 export const DEFAULT_CONFIG: SiteConfig = {
   maintenance: { enabled: false, textEn: "", textBn: "" },
   sections: {},

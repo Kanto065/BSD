@@ -9,7 +9,8 @@ const PATHS: Record<"home" | "search" | "profile", string> = { home: "/", search
 export function navHref(site: SiteKey, key: NavKey): string {
   if (key === "pass") return SITES.card.origin;
   if (key === "market") return SITES.market.origin;
-  if (site === "hub" && key === "home") return "/";
+  // The hub keeps Search and Profile inside bayconnect.uk: its own search page and My BayConnect.
+  if (site === "hub") return { home: "/", search: "/search", profile: "/me" }[key];
   return (site === "bsd" ? "" : SITES.bsd.origin) + PATHS[key];
 }
 
@@ -23,7 +24,7 @@ export function activeKey(site: SiteKey, pathname: string): NavKey | null {
   if (site === "hub" && pathname === "/") return "home";
   if (pathname === "/") return "home";
   if (under(pathname, "/search")) return "search";
-  if (under(pathname, "/account")) return "profile";
+  if (under(pathname, "/account") || (site === "hub" && under(pathname, "/me"))) return "profile";
   return null;
 }
 

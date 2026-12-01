@@ -10,6 +10,11 @@ import LegalBanner from "@/components/hub/LegalBanner";
 import Footer from "@/components/hub/Footer";
 import { LangProvider } from "@/components/hub/LangProvider";
 import { getLang } from "@/lib/i18n-server";
+import { cookies } from "next/headers";
+import { THEME_COOKIE } from "@/lib/hub";
+import { getWeather } from "@/lib/weather";
+import { getSiteConfig } from "@/lib/site-config";
+import { hiddenModuleLinks } from "@/lib/sections";
 
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 const montserrat = Montserrat({ subsets: ["latin"], display: "swap", variable: "--font-montserrat" });
@@ -29,16 +34,19 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { viewportFit: "cover", themeColor: site.themeColor };
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  const lang = await getLang();
+  const [lang, jar, weather, config] = await Promise.all([getLang(), cookies(), getWeather(), getSiteConfig()]);
+  // The theme comes from the cookie on the server, so a dark page never flashes light first.
+  const dark = jar.get(THEME_COOKIE)?.value === "dark";
+  const hidden = hiddenModuleLinks(config);
   return (
-    <html lang={lang} className={`${inter.variable} ${montserrat.variable}`}>
-      <body className="flex min-h-[100dvh] flex-col bg-canvas-light font-sans text-slate-900 antialiased [-webkit-tap-highlight-color:transparent]">
+    <html lang={lang} className={`${inter.variable} ${montserrat.variable} ${dark ? "dark [color-scheme:dark]" : ""}`}>
+      <body className="flex min-h-[100dvh] flex-col bg-canvas-light font-sans text-slate-900 antialiased [-webkit-tap-highlight-color:transparent] dark:bg-slate-950 dark:text-slate-100">
         <LangProvider lang={lang}>
-        <UtilityBar />
-        <MegaMenu />
+        <UtilityBar weather={weather} dark={dark} />
+        <MegaMenu hidden={hidden} />
         <div className="flex-1">{children}</div>
-        <Footer />
-        <LegalBanner />
+        <Footer lang={lang} hidden={hidden} />
+        <LegalBanner lang={lang} />
         <HubFab />
         <BottomNav site="hub" />
         </LangProvider>

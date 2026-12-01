@@ -49,41 +49,109 @@ export const EXTRA_PAGES = [
 export const pageByPath = (path: string): { name: string; line: string } | undefined =>
   LOCAL_MODULES.find((m) => m.href === path) ?? EXTRA_PAGES.find((p) => p.href === path);
 
-export type MenuItem = { label: string; href: string; sub: { label: string; href: string }[] };
+export type MenuLink = { label: string; href: string };
+export type MenuSub = MenuLink & { icon?: string; sub?: MenuLink[] };
+export type MenuItem = { label: string; href: string; sub: MenuSub[] };
 
 const link = (label: string, href: string) => ({ label, href });
 const bsd = (path: string) => SITES.bsd.origin + path;
+const card = (path: string) => SITES.card.origin + path;
+const market = (path: string) => SITES.market.origin + path;
+/** A hub with its own third level of deep links. */
+const hub = (icon: string, label: string, href: string, sub: [string, string][]): MenuSub => ({ icon, label, href, sub: sub.map(([l, h]) => link(l, h)) });
 
-// The mega menu of the Revision 2 master document: Home, Services, Community, About, Support. Item names are verbatim.
-// About and Support items open the governance and contact pages until those have their own sections.
+// The mega menu of the homepage specification: Home, Services, Community, About, Support. Item names are verbatim. Each hub
+// opens its own third level of deep links; where a module has no exact tool for an item, the link opens the closest section.
 export const MEGA_MENU: MenuItem[] = [
   { label: "Home", href: "/", sub: [] },
   {
     label: "Services",
     href: "",
     sub: [
-      link("BSD Wales Directory", SITES.bsd.origin),
-      link("Privilege Pass & Deals", SITES.card.origin),
-      link("Community Marketplace", SITES.market.origin),
-      link("Housing & Sublet Shield", "/housing"),
-      link("Jobs, Skills & Career", "/jobs"),
-      link("Travel & Mobility Guide", "/travel"),
+      hub("🏪", "BSD Wales Directory", SITES.bsd.origin, [
+        ["Halal Dining", bsd("/categories/restaurants-and-takeaways")],
+        ["Groceries", bsd("/categories/groceries-and-halal")],
+        ["Local Trades", bsd("/categories/trades-and-contractors")],
+        ["Print Book", bsd("/download-pdf")],
+      ]),
+      hub("💳", "Privilege Pass & Deals", SITES.card.origin, [
+        ["Digital Pass", card("/pass")],
+        ["Local Perks", card("/merchants")],
+        ["Wallet Setup", card("/how-it-works")],
+      ]),
+      hub("🛒", "Community Marketplace", SITES.market.origin, [
+        ["Buy & Sell", market("/search")],
+        ["Free Items", market("/search?free=true")],
+        ["Lost & Found", "/community-voice#lost-found"],
+      ]),
+      hub("🏠", "Housing & Sublet Shield", "/housing", [
+        ["Anti-Scam Shield", "/housing/safety"],
+        ["Verified Rooms", "/housing/search"],
+        ["Deposit Calculator", "/housing/tools#rc-h"],
+      ]),
+      hub("💼", "Jobs, Skills & Career", "/jobs", [
+        ["Student 20h Safe Jobs", "/jobs?visaSafe=true#feed"],
+        ["Local Jobs", "/jobs#feed"],
+        ["ATS CV Helper", "/jobs/cv"],
+        ["ESOL", "/jobs/training"],
+      ]),
+      hub("🚌", "Travel & Mobility Guide", "/travel", [
+        ["First Bus & Rail", "/travel#transit"],
+        ["Ride-Share", "/travel/rides"],
+        ["Airport Helper", "/travel#journeys"],
+        ["NVR/Flight Helper", "/travel#bangladesh"],
+      ]),
     ],
   },
   {
     label: "Community",
     href: "",
     sub: [
-      link("Student Portal", "/portal/students"),
-      link("Newcomer Portal", "/portal/newcomers"),
-      link("Events & Culture", "/events"),
-      link("Community Voice & Q&A", "/community-voice"),
-      link("Community Care & Support Hub", "/care"),
-      link("Resources & Heritage", "/resources"),
-      link("Impact & Volunteer Hub", "/volunteer"),
+      hub("🎓", "Student Portal", "/portal/students", [
+        ["University Support", "/portal/students#support"],
+        ["Student Housing", "/housing/search?tenure=SUBLET"],
+        ["Student Jobs", "/jobs?visaSafe=true#feed"],
+        ["Career Support", "/jobs/cv"],
+        ["Travel & Discounts", "/travel"],
+      ]),
+      hub("🔰", "Newcomer Portal", "/portal/newcomers", [
+        ["Arrival Guide", "/portal/checklist"],
+        ["GP Registrations", "/portal/newcomers#search"],
+        ["Banking", "/portal/newcomers#search"],
+        ["eVisa", "/portal/newcomers#search"],
+        ["Health & Wellbeing", "/care/wellbeing"],
+        ["NHS & Safety", "/portal/newcomers#search"],
+        ["Housing", "/housing"],
+        ["Council Services", "/portal/newcomers#utilities"],
+        ["Community Integration", "/portal/newcomers#support"],
+      ]),
+      hub("📅", "Events & Culture", "/events", [
+        ["Master Calendar & RSVP", "/events#cal"],
+        ["Festivals", "/events#cats"],
+        ["Drop-In Finder", "/resources#dropins"],
+        ["Mosques", bsd("/categories/community-and-faith")],
+      ]),
+      hub("🗣️", "Community Voice & Q&A", "/community-voice", [
+        ["Ask Community", "/community-voice/ask"],
+        ["Petitions & Issues", "/community-voice/petitions"],
+        ["Surveys & Polls", "/community-voice#pulse"],
+      ]),
+      hub("🎁", "Community Care & Support Hub", "/care", [
+        ["Confidential Request", "/care/request"],
+        ["Festivity Packs", "/care/sponsor"],
+      ]),
+      hub("🏛️", "Resources & Heritage", "/resources", [
+        ["Welsh-Bangla History", "/resources#heritage"],
+        ["Support Directory", "/resources#orgs"],
+      ]),
+      hub("🌟", "Impact & Volunteer Hub", "/volunteer", [
+        ["Task Board", "/volunteer#tasks"],
+        ["Visa Tracker", "/volunteer#ukvi"],
+        ["Skill Barter", "/volunteer/skills"],
+      ]),
     ],
   },
-  { label: "About", href: "", sub: ["Mission", "Vision", "Strategic Pillars & CIC Roadmap"].map((l) => link(l, "/governance")) },
+  { label: "About", href: "", sub: [link("Mission", "/about#mission"), link("Vision", "/about#vision"), link("Strategic Pillars & CIC Roadmap", "/about#pillars")] },
   { label: "Support", href: "", sub: [link("Helpdesk", bsd("/contact")), link("Direct Support & Inquiries", bsd("/contact"))] },
 ];
 
@@ -105,6 +173,8 @@ export const FAB_ACTIONS = [
   { label: "Post Job", href: "/jobs/post" },
   { label: "Ask Community", href: "/community-voice" },
   { label: "Request Care", href: "/care/request" },
+  // No story or blog form exists yet, so this opens Community Voice.
+  { label: "Submit Story / Blog", href: "/community-voice" },
 ] as const;
 export const FAB_WHATSAPP = { label: "WhatsApp Support", href: WHATSAPP_SUPPORT_URL } as const;
 
@@ -119,13 +189,13 @@ export const FOOTER = {
     "MOD-004-PORTAL", "MOD-002-DIR", "MOD-001-PASS", "MOD-003-MARKET", "MOD-005-HOUSING", "MOD-006-JOBS",
     "MOD-010-TRAVEL", "MOD-008-EVENTS", "MOD-007-VOICE", "MOD-013-CARE", "MOD-009-RESOURCES", "MOD-011-IMPACT",
   ],
-  // CLIENT-REVIEW: these tools are not built yet, so they open the closest page.
+  // Each opens its tool: the bin day lookup, the ride board, the 30-day checklist and the NVR tabs.
   utilities: [
-    { label: "Smart Bin Day", href: "/portal/newcomers" },
-    { label: "DVLA Ride Share", href: "/travel" },
+    { label: "Smart Bin Day", href: "/portal/newcomers#utilities" },
+    { label: "DVLA Ride Share", href: "/travel/rides" },
     { label: "Privilege Pass & Local Deals", href: SITES.card.origin },
-    { label: "30-Day Newcomer Guide", href: "/portal/newcomers" },
-    { label: "NVR Helper", href: "/travel" },
+    { label: "30-Day Newcomer Guide", href: "/portal/checklist" },
+    { label: "NVR Helper", href: "/travel#bangladesh" },
     { label: "Print Book Order", href: bsd("/download-pdf") },
   ],
   governance: [
@@ -171,12 +241,12 @@ export const GOVERNANCE_HREF = "/governance";
 export const CREDIT_STRIP = "© 2026 BayConnect Ecosystem. All Rights Reserved. | Creative Partner: CREOVA Studio.";
 export const NONPROFIT_LINE = "A Non-Profit Community Initiative | CIC Incorporation in Progress";
 
-// Utility bar. Weather is left out (needs an external service), so the place is static with a Met Office link.
+// Utility bar. Live weather comes from lib/weather.ts; without it the place shows as text next to the Met Office link.
 export const UTILITY = {
   place: "Swansea SA1",
   warningsLabel: "Met Office warnings",
   warningsHref: "https://www.metoffice.gov.uk/weather/warnings-and-advice/uk-warnings",
-  languages: ["EN", "বাংলা", "Cymraeg"], // only EN is active until the client supplies translations
+  languages: ["EN", "বাংলা", "Cymraeg"], // Cymraeg stays disabled until Welsh text exists
   notifications: ["Care & SOS", "Jobs & Visas", "Housing & Market", "Pass & Deals"],
 };
 
@@ -203,6 +273,8 @@ export const SOS = {
 } as const;
 
 export const DATA_SAVER_KEY = "bc-data-saver";
+/** Hub theme cookie ("dark" or "light"), read by the hub layout so the page renders in the right theme without a flash. */
+export const THEME_COOKIE = "bc_theme";
 
 type KV = Pick<Storage, "getItem" | "setItem">;
 

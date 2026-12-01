@@ -4,19 +4,24 @@ import { useRef } from "react";
 import Link from "next/link";
 import { MessageCircle, Plus, X } from "lucide-react";
 import { FAB_ACTIONS, FAB_WHATSAPP } from "@/lib/hub";
+import { SHELL, tl } from "@/lib/hub-shell-i18n";
+import { t } from "@/lib/i18n";
+import { useLang } from "@/components/hub/LangProvider";
 
 // The + button and its bottom sheet. A native modal dialog gives the focus trap, Escape to close and focus return.
 // It is the only floating control: WhatsApp Support sits inside the sheet. Hidden from lg up where the menu carries the links.
 
-const row = "flex min-h-12 items-center rounded-lg px-3 text-base font-semibold text-top-bar hover:bg-slate-100";
+const row = "flex min-h-12 items-center rounded-lg px-3 text-base font-semibold text-top-bar hover:bg-slate-100 dark:text-sky-300 dark:hover:bg-slate-800";
 
 export default function HubFab() {
   const sheet = useRef<HTMLDialogElement>(null);
+  const lang = useLang();
+  const s = t(SHELL, lang);
   return (
     <>
       <button
         type="button"
-        aria-label="Add something"
+        aria-label={s.addSomething}
         aria-haspopup="dialog"
         onClick={() => sheet.current?.showModal()}
         className="fixed bottom-[calc(80px+env(safe-area-inset-bottom))] right-5 z-40 flex h-14 w-14 touch-manipulation items-center justify-center rounded-full bg-top-bar text-white shadow-lg motion-safe:transition-transform active:scale-95 print:hidden lg:hidden"
@@ -27,12 +32,12 @@ export default function HubFab() {
         ref={sheet}
         aria-labelledby="fab-title"
         onClick={(e) => e.target === sheet.current && sheet.current?.close()}
-        className="m-0 mt-auto w-full max-w-none rounded-t-2xl bg-white p-0 text-slate-900 backdrop:bg-slate-900/50"
+        className="m-0 mt-auto w-full max-w-none rounded-t-2xl bg-white p-0 text-slate-900 backdrop:bg-slate-900/50 dark:bg-slate-900 dark:text-slate-100"
       >
         <div className="mx-auto max-w-lg px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2">
           <div className="flex items-center justify-between">
-            <h2 id="fab-title" className="font-heading text-lg font-bold text-navy-shell">Add to BayConnect</h2>
-            <button type="button" aria-label="Close" onClick={() => sheet.current?.close()} className="flex h-12 w-12 items-center justify-center rounded-full hover:bg-slate-100">
+            <h2 id="fab-title" className="font-heading text-lg font-bold text-navy-shell dark:text-white">{s.addTitle}</h2>
+            <button type="button" aria-label={s.close} onClick={() => sheet.current?.close()} className="flex h-12 w-12 items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800">
               <X className="h-6 w-6" aria-hidden="true" />
             </button>
           </div>
@@ -40,16 +45,16 @@ export default function HubFab() {
             {FAB_ACTIONS.map((a) => (
               <li key={a.label}>
                 {a.href.startsWith("/") ? (
-                  <Link href={a.href} onClick={() => sheet.current?.close()} className={row}>{a.label}</Link>
+                  <Link href={a.href} onClick={() => sheet.current?.close()} className={row}>{tl(a.label, lang)}</Link>
                 ) : (
-                  <a href={a.href} className={row}>{a.label}</a>
+                  <a href={a.href} className={row}>{tl(a.label, lang)}</a>
                 )}
               </li>
             ))}
-            <li className="mt-1 border-t border-slate-200 pt-1">
+            <li className="mt-1 border-t border-slate-200 pt-1 dark:border-slate-700">
               <a href={FAB_WHATSAPP.href} target="_blank" rel="noopener noreferrer" className={`${row} gap-2`}>
                 <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                {FAB_WHATSAPP.label}
+                {tl(FAB_WHATSAPP.label, lang)}
               </a>
             </li>
           </ul>

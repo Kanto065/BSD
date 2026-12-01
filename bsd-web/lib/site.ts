@@ -65,6 +65,23 @@ export type RouteResult = { action: "next" } | { action: "rewrite"; to: string }
 // Old portal addresses go to the portal paths of the Revision 2 document. From bsd.wales the target is absolute.
 const PORTAL_REDIRECTS: Record<string, string> = { "/students": "/portal/students", "/newcomer": "/portal/newcomers", "/welcome": "/portal/newcomers" };
 
+// Secondary addresses from the routing table of the handoff package. bsd.wales/legal is not here: it is a live bsd.wales page.
+const HUB_REDIRECTS: Record<string, string> = {
+  "/pass": SITES.card.origin,
+  "/directory": SITES.bsd.origin,
+  "/market": SITES.market.origin,
+  "/support-hub": "/care",
+};
+const BSD_TO_HUB: Record<string, string> = {
+  "/housing": "/housing",
+  "/jobs": "/jobs",
+  "/voice": "/community-voice",
+  "/events": "/events",
+  "/resources": "/resources",
+  "/travel": "/travel",
+  "/volunteer": "/volunteer",
+};
+
 const INTERNAL = ["/card-site", "/market-site", "/hub-site"];
 const isInternal = (p: string) => INTERNAL.some((i) => p === i || p.startsWith(i + "/"));
 const SHARED = ["/manifest.webmanifest", "/robots.txt", "/favicon.ico"];
@@ -73,6 +90,8 @@ export function resolveRoute(site: SiteKey, pathname: string): RouteResult {
   if (isInternal(pathname)) return { action: "notFound" };
   const portal = PORTAL_REDIRECTS[pathname];
   if (portal && (site === "hub" || site === "bsd")) return { action: "redirect", to: site === "hub" ? portal : SITES.hub.origin + portal };
+  if (site === "hub" && HUB_REDIRECTS[pathname]) return { action: "redirect", to: HUB_REDIRECTS[pathname] };
+  if (site === "bsd" && BSD_TO_HUB[pathname]) return { action: "redirect", to: SITES.hub.origin + BSD_TO_HUB[pathname] };
   if (site === "bsd") return { action: "next" };
   if (SHARED.includes(pathname) || pathname.startsWith("/pwa-icon/")) return { action: "next" };
   return { action: "rewrite", to: pathname === "/" ? SITES[site].prefix : SITES[site].prefix + pathname };

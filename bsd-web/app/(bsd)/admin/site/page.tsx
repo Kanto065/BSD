@@ -138,7 +138,7 @@ export default function SitePage() {
       </Card>
 
       <Card title="Pages">
-        <p className="mb-2 text-sm text-slate-600">A hidden page disappears from the menus, the footer and the sitemap, and its address shows Page not found.</p>
+        <p className="mb-2 text-sm text-slate-600">A hidden page disappears from the menus, the footer and the sitemap, and its address shows Page not found. A BayConnect module or the Marketplace switched off here answers Page not found on every page it has, and leaves the BayConnect menus.</p>
         <ul className="divide-y divide-slate-100">
           {pages.map((d) => (
             <li key={d.key}>

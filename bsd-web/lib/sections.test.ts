@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { DEFAULT_CONFIG, HOME_KEYS, PAGE_PATHS, SECTION_TEXT, bannerLines, hiddenPaths, normalizeConfig, plainText, sectionText } from "./sections";
+import { DEFAULT_CONFIG, HOME_KEYS, MODULE_TOGGLES, PAGE_PATHS, SECTION_TEXT, bannerLines, hiddenPaths, normalizeConfig, plainText, sectionText } from "./sections";
 import { sanitizeText } from "../../bsd-api/src/common/sanitize";
 
 describe("banner preview text", () => {
@@ -23,7 +23,7 @@ describe("sections registry", () => {
   const apiKeys = [...api.matchAll(/key: "([a-z-]+)"/g)].map((m) => m[1]);
 
   it("uses keys the API knows, and the API's homepage order", () => {
-    for (const k of [...HOME_KEYS, ...Object.keys(PAGE_PATHS), ...Object.keys(SECTION_TEXT)]) expect(apiKeys).toContain(k);
+    for (const k of [...HOME_KEYS, ...Object.keys(PAGE_PATHS), ...Object.keys(MODULE_TOGGLES), ...Object.keys(SECTION_TEXT)]) expect(apiKeys).toContain(k);
     const apiHome = apiKeys.filter((k) => k.startsWith("home-"));
     expect(apiHome).toEqual(HOME_KEYS);
   });

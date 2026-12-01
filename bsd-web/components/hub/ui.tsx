@@ -7,10 +7,10 @@ export const btnPrimary = "press inline-flex min-h-12 items-center justify-cente
 export const btnOutline = "press inline-flex min-h-12 items-center justify-center rounded-full border-2 border-top-bar px-6 text-base font-semibold text-top-bar hover:bg-slate-100";
 export const btnLight = "press inline-flex min-h-12 items-center justify-center rounded-full bg-white px-6 text-base font-semibold text-navy-shell";
 export const btnGhostDark = "press inline-flex min-h-12 items-center justify-center rounded-full px-6 text-base font-semibold text-white ring-1 ring-white/50";
-export const card = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
+export const card = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900";
 export const field = "mt-1 block min-h-12 w-full rounded-xl border border-slate-400 bg-white px-3 text-base text-slate-900";
 export const label = "block text-sm font-semibold text-slate-800";
-export const h2c = "font-heading text-2xl font-bold tracking-tight text-navy-shell";
+export const h2c = "font-heading text-2xl font-bold tracking-tight text-navy-shell dark:text-white";
 
 /** A link that is a Next route when local and a plain anchor when it leaves the hub. */
 export function A({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {

@@ -8,6 +8,8 @@ const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   // Hover styles apply only on devices that can hover, so they do not stick after a tap on phones.
   future: { hoverOnlyWhenSupported: true },
+  // Dark mode follows the "dark" class the hub sets on <html> from the bc_theme cookie. The other sites never set it.
+  darkMode: "class",
   theme: {
     extend: {
       colors: {

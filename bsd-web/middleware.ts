@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { resolveRoute, siteFromHost } from "@/lib/site";
+import { SITES, resolveRoute, siteFromHost } from "@/lib/site";
 import { isHiddenRequest } from "@/lib/hidden-gate";
 
 // Sends the card and marketplace hosts to their own placeholder sites. The bsd host passes through untouched.
@@ -16,6 +16,12 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
   if (result.action === "notFound") return new NextResponse(null, { status: 404 });
+  // A hub module or the marketplace switched off in /admin/site answers the host's own 404 page.
+  if (result.action === "rewrite" && (site === "hub" || site === "market") && (await isHiddenRequest(req.nextUrl.pathname, site))) {
+    const url = req.nextUrl.clone();
+    url.pathname = `${SITES[site].prefix}/_hidden`;
+    return NextResponse.rewrite(url);
+  }
   if (result.action === "redirect") return NextResponse.redirect(result.to.startsWith("/") ? new URL(result.to, req.nextUrl) : result.to, 308);
   const url = req.nextUrl.clone();
   url.pathname = result.to;

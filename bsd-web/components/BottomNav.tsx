@@ -5,19 +5,18 @@ import { usePathname } from "next/navigation";
 import { Home, Search, Store, Ticket, User } from "lucide-react";
 import { NAV_KEYS, activeKey, navHref, showBottomNav, type NavKey } from "@/lib/bottom-nav";
 import type { SiteKey } from "@/lib/site";
+import { SHELL } from "@/lib/hub-shell-i18n";
+import { t } from "@/lib/i18n";
+import { useLang } from "@/components/hub/LangProvider";
 
-const ITEMS = {
-  home: { label: "Home", Icon: Home },
-  search: { label: "Search", Icon: Search },
-  pass: { label: "Pass", Icon: Ticket },
-  market: { label: "Market", Icon: Store },
-  profile: { label: "Profile", Icon: User },
-} satisfies Record<NavKey, { label: string; Icon: typeof Home }>;
+const ICONS = { home: Home, search: Search, pass: Ticket, market: Store, profile: User } satisfies Record<NavKey, typeof Home>;
 
 const SAFE_HEIGHT = "h-[calc(4rem+env(safe-area-inset-bottom))]";
 
 export default function BottomNav({ site }: { site: SiteKey }) {
   const pathname = usePathname();
+  // Bangla labels only on the hub; the other sites have no language provider and stay in English.
+  const labels = t(SHELL, useLang()).nav;
   if (!showBottomNav(pathname)) return null;
   const active = activeKey(site, pathname);
 
@@ -25,16 +24,17 @@ export default function BottomNav({ site }: { site: SiteKey }) {
     <>
       <div aria-hidden="true" className={`${SAFE_HEIGHT} lg:hidden print:hidden`} />
       <nav
-        aria-label="App sections"
-        className={`fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden ${SAFE_HEIGHT}`}
+        aria-label={labels.sections}
+        className={`fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-950 lg:hidden print:hidden ${SAFE_HEIGHT}`}
       >
         <ul className="flex h-16 px-4">
           {NAV_KEYS.map((key) => {
-            const { label, Icon } = ITEMS[key];
+            const Icon = ICONS[key];
+            const label = labels[key];
             const href = navHref(site, key);
             const isActive = key === active;
-            const cls = `relative flex h-full min-h-11 w-full touch-manipulation select-none flex-col items-center justify-center gap-1 text-xs hover:text-bc-bar focus-visible:outline-offset-[-3px] motion-safe:transition-colors active:bg-slate-100 ${
-              isActive ? "font-semibold text-bc-bar" : "text-slate-600"
+            const cls = `relative flex h-full min-h-11 w-full touch-manipulation select-none flex-col items-center justify-center gap-1 text-xs hover:text-bc-bar focus-visible:outline-offset-[-3px] motion-safe:transition-colors active:bg-slate-100 dark:active:bg-slate-800 ${
+              isActive ? "font-semibold text-bc-bar dark:text-sky-300" : "text-slate-600 dark:text-slate-300"
             }`;
             const inner = (
               <>

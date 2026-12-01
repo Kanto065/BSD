@@ -5,6 +5,8 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SiteChrome from "@/components/SiteChrome";
 import BottomNav from "@/components/BottomNav";
+import UtilityBar from "@/components/hub/UtilityBar";
+import LegalBanner from "@/components/hub/LegalBanner";
 import MaintenanceBanner from "@/components/MaintenanceBanner";
 import { getSiteConfig } from "@/lib/site-config";
 import { publicApiBase } from "@/lib/api";
@@ -70,12 +72,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
         <SiteChrome>
+          <UtilityBar lite />
           <MaintenanceBanner lines={bannerLines(config.maintenance)} />
           <Header hidden={hidden} apiBase={publicApiBase()} />
         </SiteChrome>
         <main className="flex-1">{children}</main>
         <SiteChrome>
           <Footer config={config} />
+          <LegalBanner external />
         </SiteChrome>
         <BottomNav site="bsd" />
       </body>

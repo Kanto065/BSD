@@ -26,6 +26,18 @@ describe("hidden page gate", () => {
     expect(await isHiddenRequest("/privacy")).toBe(false);
   });
 
+  it("switches off whole hub modules and the market host, never the hub home", async () => {
+    const { isHiddenRequest, fetchMock } = await load(async () => Response.json(config(["hub-housing", "market"])));
+    expect(await isHiddenRequest("/", "hub")).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await isHiddenRequest("/housing", "hub")).toBe(true);
+    expect(await isHiddenRequest("/housing/search", "hub")).toBe(true);
+    expect(await isHiddenRequest("/jobs", "hub")).toBe(false);
+    expect(await isHiddenRequest("/listing/x", "market")).toBe(true);
+    expect(await isHiddenRequest("/about", "hub")).toBe(false);
+    expect(await isHiddenRequest("/housing", "bsd")).toBe(false);
+  });
+
   it("only asks the API for hideable paths, and at most once per 30 seconds", async () => {
     vi.useFakeTimers();
     const { isHiddenRequest, fetchMock } = await load(async () => Response.json(config(["about"])));

@@ -43,6 +43,7 @@ import resourcesRoutes, { resourcesAdminRoutes } from "./modules/resources/resou
 import impactRoutes, { impactAdminRoutes } from "./modules/impact/impact.routes.js";
 import shieldRoutes from "./modules/shield/shield.routes.js";
 import meRoutes from "./modules/me/me.routes.js";
+import hubRoutes from "./modules/hub/hub.routes.js";
 import { startCareScrub } from "./common/care-scrub.js";
 import { careKeyConfigured } from "./common/care-crypto.js";
 import { passSecretConfigured } from "./common/pass-token.js";
@@ -129,6 +130,7 @@ export function buildApp(opts: AppOptions = {}) {
   app.register(impactAdminRoutes, { prefix: "/admin/impact" });
   app.register(shieldRoutes, { prefix: "/shield" });
   app.register(meRoutes, { prefix: "/me" });
+  app.register(hubRoutes, { prefix: "/hub" });
 
   return app;
 }

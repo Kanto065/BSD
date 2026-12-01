@@ -157,7 +157,7 @@ export const MEGA_MENU: MenuItem[] = [
 
 // Right action hub of the header. Saved Items and My BayConnect open the hub dashboard (/me).
 export const HEADER_ACTIONS = [
-  { label: "Search", href: bsd("/search") },
+  { label: "Search", href: "/search" }, // hub search across every module
   { label: "Saved Items", href: "/me?tab=saved" },
   { label: "My BayConnect", href: "/me" },
 ] as const;

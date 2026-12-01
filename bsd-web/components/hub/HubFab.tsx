@@ -29,6 +29,7 @@ export default function HubFab() {
         <Plus className="h-7 w-7" aria-hidden="true" />
       </button>
       <dialog
+        id="fab-sheet"
         ref={sheet}
         aria-labelledby="fab-title"
         onClick={(e) => e.target === sheet.current && sheet.current?.close()}

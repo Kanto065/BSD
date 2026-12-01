@@ -34,6 +34,17 @@ export function pointFromPostcode(input: string): Point | null {
   return c ? { lat: c[0], lng: c[1] } : null;
 }
 
+/** The BSD district whose centre is closest to a GPS point. Hub Near Me sends only this district, never the point. */
+export function nearestDistrict(p: Point): string {
+  let best = "SA1";
+  let d = Infinity;
+  for (const [k, [lat, lng]] of Object.entries(DISTRICTS)) {
+    const dd = (lat - p.lat) ** 2 + ((lng - p.lng) * Math.cos((p.lat * Math.PI) / 180)) ** 2;
+    if (dd < d) [d, best] = [dd, k];
+  }
+  return best;
+}
+
 export type NearFilters = { q?: string; category?: string; zone?: string };
 
 /** Path (under the API root) for the near call. Coordinates are rounded to 3 decimals (about 100 m). */

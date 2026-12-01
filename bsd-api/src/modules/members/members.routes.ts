@@ -87,6 +87,10 @@ const membersRoutes: FastifyPluginAsync = async (app) => {
         phone: true,
         accountType: true,
         persona: true,
+        onboardRole: true,
+        onboardSector: true,
+        onboardNeed: true,
+        onboardedAt: true,
         modules: { select: { module: true } },
         badges: { select: { badge: true } },
         _count: { select: { businesses: true } },
@@ -102,6 +106,8 @@ const membersRoutes: FastifyPluginAsync = async (app) => {
         phone: u.phone,
         accountType: u.accountType,
         persona: u.persona,
+        // The 3-question card on the hub homepage. done is true once it was answered or skipped.
+        onboarding: { role: u.onboardRole, sector: u.onboardSector, need: u.onboardNeed, done: !!u.onboardedAt },
         // Only the STUDENT badge (given after a check by the BSD team) means verified. The account type is a claim.
         studentVerified: badges.includes("STUDENT"),
         listingCount: u._count.businesses,
@@ -202,6 +208,25 @@ const membersRoutes: FastifyPluginAsync = async (app) => {
     return profile(req.user!.id);
   });
 
+  // Hub homepage card (migration 38): who you are, your postcode sector and your main need. skip only marks it done.
+  app.patch("/me/onboarding", { preHandler: app.requireUser(), config: { rateLimit: { max: 30, timeWindow: "1 hour" } } }, async (req, reply) => {
+    const body = z.union([
+      z.object({ skip: z.literal(true) }).strict(),
+      z.object({
+        role: z.enum(["STUDENT", "NEWCOMER", "RESIDENT"]),
+        sector: z.string().trim().toUpperCase().regex(/^SA([1-9]|[12]\d|3[0-4])$/, "Choose a postcode sector from SA1 to SA34.").nullable(),
+        need: z.enum(["HOUSING", "JOBS", "DEALS", "SETTLEMENT"]),
+      }).strict(),
+    ]).safeParse(req.body);
+    if (!body.success) return invalid(reply, body.error);
+    const b = body.data;
+    await app.prisma.user.update({
+      where: { id: req.user!.id },
+      data: "skip" in b ? { onboardedAt: new Date() } : { onboardRole: b.role, onboardSector: b.sector, onboardNeed: b.need, onboardedAt: new Date() },
+    });
+    return profile(req.user!.id);
+  });
+
   // Change password while signed in. A wrong current password counts toward the same lock as a failed login.
   // MOD-004: the Student, Newcomer or Family view, remembered on the account. null clears it.
   app.patch("/me/persona", { preHandler: app.requireUser(), config: { rateLimit: { max: 60, timeWindow: "1 hour" } } }, async (req, reply) => {
@@ -294,6 +319,9 @@ const membersRoutes: FastifyPluginAsync = async (app) => {
           phone: null,
           postcode: "",
           postcodeDistrict: "",
+          onboardRole: null,
+          onboardSector: null,
+          onboardNeed: null,
           passwordHash,
           failedLoginCount: 0,
           lockedUntil: null,

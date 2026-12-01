@@ -28,7 +28,7 @@ const MAX_NEW_PER_DAY = 5;
 export const MAX_EVENT_DAYS_AHEAD = 540;
 const DAY = 86_400_000;
 
-const upcoming = (now: Date): Prisma.EventWhereInput => ({
+export const upcoming = (now: Date): Prisma.EventWhereInput => ({
   status: "PUBLISHED",
   organiser: { deletedAt: null },
   OR: [{ endsAt: { gt: now } }, { endsAt: null, startsAt: { gt: new Date(now.getTime() - 3 * 3_600_000) } }],

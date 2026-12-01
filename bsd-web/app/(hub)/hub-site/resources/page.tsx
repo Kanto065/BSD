@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { apiGet, publicApiBase } from "@/lib/api";
 import { A, Block, Hero, btnOutline, card } from "@/components/hub/ui";
 import DownloadLink from "@/components/hub/DownloadLink";
-import { COPY, ORGS, ORG_TABS, STATE_LABEL, mapsLink, type DropIn, type Item, type OrgTab } from "@/lib/resources";
+import { COPY, STATE_LABEL, mapsLink, type DropIn, type Item } from "@/lib/resources";
+import OrgCards from "@/components/hub/home/OrgCards";
 import { SOS } from "@/lib/hub";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,6 @@ const SECTION_PILLS = [["Heritage Stories", "#heritage"], ["Diaspora Tales", "#h
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const org = (ORG_TABS.find((t) => t.key === sp["org"])?.key ?? "all") as OrgTab;
   const [drop, items] = await Promise.all([apiGet<{ items: DropIn[] }>("/resources/dropins"), apiGet<{ items: Item[] }>("/resources/items")]);
   const apiBase = publicApiBase();
   // If the API is down the fixed list from the SOS content still shows the places, without times.
@@ -23,7 +23,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const all = items.ok ? items.data.items : [];
   const heritage = all.filter((i) => i.kind === "HERITAGE");
   const vault = all.filter((i) => i.kind !== "HERITAGE");
-  const orgs = ORGS.filter((o) => org === "all" || o.tab.includes(org));
 
   return (
     <main>
@@ -86,20 +85,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </Block>
 
       <Block id="orgs" title={COPY.orgTitle} sub={COPY.orgTag} tint>
-        <nav aria-label="Filter organisations" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-          {ORG_TABS.map((t) => (
-            <A key={t.key} href={t.key === "all" ? "/resources#orgs" : `/resources?org=${t.key}#orgs`} className={`press inline-flex min-h-12 shrink-0 items-center rounded-full px-4 text-sm font-semibold ${org === t.key ? "bg-top-bar text-white" : "bg-slate-200 text-slate-800"}`}>{t.label}</A>
-          ))}
-        </nav>
-        <ul role="list" className="mt-4 grid gap-3 sm:grid-cols-2">
-          {orgs.map((o) => (
-            <li key={o.name} className={card}>
-              <h3 className="font-heading text-lg font-bold text-navy-shell">{o.name}</h3>
-              <p className="mt-1 text-slate-700">{o.role}</p>
-              <A href={mapsLink(`${o.name} Swansea`)} className={`${btnOutline} mt-3 text-sm`}>View Services & Signposting</A>
-            </li>
-          ))}
-        </ul>
+        <OrgCards drops={sessions} />
         <p className="mt-4 text-sm text-slate-700">Information • Support • Care • Opportunities • Community • Culture • Heritage • Empowerment</p>
       </Block>
     </main>

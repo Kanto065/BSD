@@ -3,6 +3,7 @@ import { Prisma, type HousingStatus } from "@prisma/client";
 import { z } from "zod";
 import { badQuery } from "../../common/public.js";
 import { sanitizeText } from "../../common/sanitize.js";
+import { notify, replyTitle } from "../../common/notify.js";
 import { idParams } from "../admin/admin.service.js";
 import { MarketError, readMultipart } from "../market/market.listings.js";
 import { CONTACT_COOLDOWN_MS, contactTokenAge, sign } from "../market/market.routes.js";
@@ -285,6 +286,8 @@ const housingRoutes: FastifyPluginAsync = async (app) => {
       data: { listingId: listing.id, fromUserId: req.user!.id, toUserId: listing.ownerUserId, kind: body.data.kind, body: sanitizeText(body.data.body) },
       select: messageSelect,
     });
+    const what = body.data.kind === "CONTACT_REQUEST" ? "New contact request" : "New message";
+    await notify(app.prisma, listing.ownerUserId, { group: "HOUSING_MARKET", title: what, body: `About your listing ${msg.listing.title}.`, href: "/housing/my" }, req.log);
     return reply.code(201).send({ ok: true, message: msg, banner: ANTI_SCAM_BANNER });
   });
 
@@ -303,7 +306,7 @@ const housingRoutes: FastifyPluginAsync = async (app) => {
   app.post("/messages/:id/decide", { preHandler: member }, async (req, reply) => {
     const p = idParams.safeParse(req.params);
     const body = decideBody.safeParse(req.body);
-    const m = p.success ? await app.prisma.housingMessage.findFirst({ where: { id: p.data.id, toUserId: req.user!.id }, select: { id: true, kind: true, status: true } }) : null;
+    const m = p.success ? await app.prisma.housingMessage.findFirst({ where: { id: p.data.id, toUserId: req.user!.id }, select: { id: true, kind: true, status: true, fromUserId: true } }) : null;
     if (!m) return reply.code(404).send({ error: "Not found." });
     if (!body.success) return reply.code(400).send({ error: "Send a decision or a reply." });
     if (body.data.decision && (m.kind !== "CONTACT_REQUEST" || m.status !== "PENDING")) return reply.code(409).send({ error: "That is not possible for this message." });
@@ -315,6 +318,7 @@ const housingRoutes: FastifyPluginAsync = async (app) => {
       },
       select: messageSelect,
     });
+    await notify(app.prisma, m.fromUserId, { group: "HOUSING_MARKET", title: replyTitle(body.data.decision), body: `About ${updated.listing.title}.`, href: "/housing/my" }, req.log);
     return { ok: true, message: updated };
   });
 

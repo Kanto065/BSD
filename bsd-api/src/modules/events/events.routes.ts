@@ -5,6 +5,7 @@ import { z } from "zod";
 import { SESSION_COOKIE } from "../../common/tokens.js";
 import { badQuery } from "../../common/public.js";
 import { sanitizeText } from "../../common/sanitize.js";
+import { notify } from "../../common/notify.js";
 import { checkCoverage } from "../../common/postcode.js";
 import { ImageRejected } from "../../common/images.js";
 import { processMarketImage } from "../../common/market-images.js";
@@ -301,6 +302,7 @@ const eventsRoutes: FastifyPluginAsync = async (app) => {
           if ((await tx.eventTicket.count({ where: { typeId: type.id } })) >= type.quota) throw new BookingError(409, "Sorry, this ticket type is sold out.");
           return tx.eventTicket.create({ data: { code: ticketCode(), eventId: e.id, typeId: type.id, userId, seed: newSeed(), adults: party.party.adults, children: party.party.children }, select: { id: true, code: true } });
         }, { maxWait: 15_000, timeout: 15_000 });
+        await notify(app.prisma, userId, { group: "PASS_DEALS", title: "Ticket booked", body: `${e.title}: your ticket code is ${ticket.code}.`, href: `/me/tickets/${ticket.id}` }, req.log);
         return reply.code(201).send({ ok: true, ticketId: ticket.id, code: ticket.code });
       } catch (err) {
         if (err instanceof BookingError) return reply.code(err.status).send({ error: err.message });

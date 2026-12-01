@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import { sealJson } from "../../common/care-crypto.js";
 import { sanitizeText } from "../../common/sanitize.js";
+import { notify } from "../../common/notify.js";
 import { audit, idParams, invalid } from "../admin/admin.service.js";
 import { CARE_CATEGORY_LIST } from "./care.rules.js";
 
@@ -61,6 +62,7 @@ const careExtrasAdmin: FastifyPluginAsync = async (app) => {
       await tx.careRequest.update({ where: { id: request.id }, data: { status: "DISPATCHED" } });
       await audit(tx, req.admin!.id, "CARE_DISPATCH", "CareRequest", request.id, { ticket: request.ticketNo }); // never the pin
     });
+    await notify(db, vol.id, { group: "CARE_SOS", title: "New care delivery job", body: `Ticket #HD-${request.ticketNo} has been assigned to you.`, href: "/care/volunteer-jobs" }, req.log);
     return reply.code(201).send({ ok: true });
   });
 
@@ -121,6 +123,8 @@ const careExtrasAdmin: FastifyPluginAsync = async (app) => {
     const r = p.success ? await db.careSponsorship.updateMany({ where: { id: p.data.id, confirmed: false }, data: { confirmed: true, confirmedAt: new Date() } }) : { count: 0 };
     if (!r.count || !p.success) return nf(reply);
     await audit(db, req.admin!.id, "CARE_PLEDGE_CONFIRM", "CareSponsorship", p.data.id);
+    const s = await db.careSponsorship.findUnique({ where: { id: p.data.id }, select: { userId: true, pack: { select: { title: true } } } });
+    await notify(db, s?.userId, { group: "CARE_SOS", title: "Sponsorship confirmed", body: `Thank you. Your ${s?.pack.title ?? "pack"} sponsorship is confirmed.`, href: "/care/sponsor" }, req.log);
     return { ok: true };
   });
 

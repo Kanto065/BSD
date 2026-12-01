@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Bell, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Sun, TriangleAlert, Zap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Sun, TriangleAlert, Zap } from "lucide-react";
 import { THEME_COOKIE, UTILITY, applyDataSaver, readDataSaver, writeDataSaver } from "@/lib/hub";
 import { SHELL, tl } from "@/lib/hub-shell-i18n";
 import { t, type Lang } from "@/lib/i18n";
 import type { Weather, WeatherKind } from "@/lib/weather";
 import { useLang, useSetLang } from "@/components/hub/LangProvider";
 import SosModal from "@/components/hub/SosModal";
+import NotificationBell from "@/components/hub/NotificationBell";
 
 // Top utility bar, 36px tall. Each control keeps a 48px tap area through the ::before overlay.
 // Left: live weather (server fetched, falls back to the place name) and the Met Office link. Right: SOS, notifications,
@@ -38,7 +39,6 @@ export default function UtilityBar({ weather = null, dark = false, lite = false 
   const s = t(SHELL, lang);
   const [saver, setSaver] = useState(false);
   const [isDark, setDark] = useState(dark);
-  const bell = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const on = readDataSaver();
     setSaver(on);
@@ -71,11 +71,7 @@ export default function UtilityBar({ weather = null, dark = false, lite = false 
           </p>
           <div className="flex items-center">
             <SosModal triggerClass={cell} />
-            {!lite && (
-              <button type="button" aria-label={s.notifications} aria-haspopup="dialog" className={cell} onClick={() => bell.current?.showModal()}>
-                <Bell className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
+            {!lite && <NotificationBell triggerClass={cell} />}
             <button
               type="button"
               role="switch"
@@ -123,30 +119,6 @@ export default function UtilityBar({ weather = null, dark = false, lite = false 
             )}
           </div>
         </div>
-        {!lite && (
-          <dialog
-            ref={bell}
-            aria-labelledby="bell-title"
-            onClick={(e) => e.target === bell.current && bell.current?.close()}
-            className="sos-dialog m-0 mt-auto w-full max-w-none rounded-t-2xl bg-white p-0 text-slate-900 dark:bg-slate-900 dark:text-slate-100 sm:m-auto sm:max-w-md sm:rounded-2xl"
-          >
-            <div className="px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
-              <div className="flex items-center justify-between">
-                <h2 id="bell-title" className="font-heading text-lg font-bold text-navy-shell dark:text-white">{s.notifications}</h2>
-                <button type="button" aria-label={s.close} onClick={() => bell.current?.close()} className="flex h-12 w-12 items-center justify-center rounded-full text-2xl hover:bg-slate-100 dark:hover:bg-slate-800">&times;</button>
-              </div>
-              {/* Stub: no data yet. CLIENT-REVIEW: the empty message is ours. */}
-              <ul role="list" className="mt-1">
-                {UTILITY.notifications.map((g) => (
-                  <li key={g} className="border-b border-slate-200 py-2 dark:border-slate-700">
-                    <p className="text-sm font-semibold">{tl(g, lang)}</p>
-                    <p className="text-sm text-slate-600 dark:text-slate-300">{s.nothingNew}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </dialog>
-        )}
       </div>
       {weather?.alert && (
         <p role="status" className="bg-amber-400 px-4 py-1.5 text-center text-sm font-medium text-slate-950 print:hidden">

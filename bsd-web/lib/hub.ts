@@ -155,11 +155,11 @@ export const MEGA_MENU: MenuItem[] = [
   { label: "Support", href: "", sub: [link("Helpdesk", bsd("/contact")), link("Direct Support & Inquiries", bsd("/contact"))] },
 ];
 
-// Right action hub of the header. CLIENT-REVIEW: Saved Items and My BayConnect point at the BSD account until the hub has its own.
+// Right action hub of the header. Saved Items and My BayConnect open the hub dashboard (/me).
 export const HEADER_ACTIONS = [
   { label: "Search", href: bsd("/search") },
-  { label: "Saved Items", href: bsd("/account") },
-  { label: "My BayConnect", href: bsd("/account") },
+  { label: "Saved Items", href: "/me?tab=saved" },
+  { label: "My BayConnect", href: "/me" },
 ] as const;
 
 // CLIENT-REVIEW: the WhatsApp support number was not in the document, so this opens WhatsApp without a chat.

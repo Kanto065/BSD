@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import { Bookmark, Copy, Share2 } from "lucide-react";
 import { SAVED_KEY, parseSaved, toggleSavedSlug } from "@/lib/directory-actions";
+import { deleteSaved, directoryRows, getSaved, putSaved, syncSaved } from "@/lib/my-bayconnect";
 
-// Save, Share and click-to-copy postcode on a business page (Master Document v1.1, Directory 4.D and 7). Saving is kept
-// in this browser only (no account, nothing sent). Every message appears in a status line that screen readers announce.
+// Save, Share and click-to-copy postcode on a business page (Master Document v1.1, Directory 4.D and 7). Signed in,
+// saves go to the account (My BayConnect, Saved Items); signed out they stay in this browser and move to the account at
+// the next signed-in visit. Every message appears in a status line that screen readers announce.
 // A short vibration plays on phones that support it.
 
 const btn =
@@ -44,20 +46,48 @@ const Toast = ({ text }: { text: string }) => (
   </p>
 );
 
-export function SaveShare({ slug, name }: { slug: string; name: string }) {
+export function SaveShare({ slug, name, apiBase }: { slug: string; name: string; apiBase: string }) {
   const [saved, setSaved] = useState(false);
+  const [account, setAccount] = useState(false); // true when signed in: saves live on the account (My BayConnect)
   const [toast, setToast] = useToast();
 
   useEffect(() => {
+    let local: string[] = [];
     try {
-      setSaved(parseSaved(localStorage.getItem(SAVED_KEY)).includes(slug));
+      local = parseSaved(localStorage.getItem(SAVED_KEY));
+      setSaved(local.includes(slug));
     } catch {
       // Storage can be blocked, the button then works for this visit only.
     }
-  }, [slug]);
+    // Signed in: move this device's saves to the account once, then read the account. Signed out keeps the device list.
+    (async () => {
+      if (local.length) {
+        await syncSaved(apiBase, directoryRows(local, { [slug]: name }));
+        try {
+          localStorage.removeItem(SAVED_KEY);
+        } catch {
+          // see above
+        }
+      }
+      const r = await getSaved(apiBase);
+      setSaved(r.items.some((i) => i.module === "directory" && i.refId === slug));
+      setAccount(true);
+    })().catch(() => setAccount(false));
+  }, [slug, name, apiBase]);
 
-  function save() {
+  async function save() {
     buzz();
+    if (account) {
+      try {
+        if (saved) await deleteSaved(apiBase, "directory", slug);
+        else await putSaved(apiBase, directoryRows([slug], { [slug]: name })[0]!);
+        setSaved(!saved);
+        setToast(saved ? "Removed from saved." : "Saved to My BayConnect.");
+      } catch {
+        setToast("Could not save. Please try again.");
+      }
+      return;
+    }
     let current: string[] = [];
     try {
       current = parseSaved(localStorage.getItem(SAVED_KEY));
@@ -88,7 +118,7 @@ export function SaveShare({ slug, name }: { slug: string; name: string }) {
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={save} aria-pressed={saved} className={btn}>
+        <button type="button" onClick={() => void save()} aria-pressed={saved} className={btn}>
           <Bookmark className="h-4 w-4" fill={saved ? "currentColor" : "none"} aria-hidden="true" />
           {saved ? "Saved" : "Save"}
         </button>

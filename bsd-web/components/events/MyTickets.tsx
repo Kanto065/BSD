@@ -10,12 +10,12 @@ import { TICKET_LABEL, getMyTickets, whenLabel, type MyTicket } from "@/lib/even
 export default function MyTickets({ apiBase }: { apiBase: string }) {
   return (
     <HubGate apiBase={apiBase} title="Sign in to see your tickets">
-      {() => <List apiBase={apiBase} />}
+      {() => <TicketList apiBase={apiBase} />}
     </HubGate>
   );
 }
 
-function List({ apiBase }: { apiBase: string }) {
+export function TicketList({ apiBase }: { apiBase: string }) {
   const [items, setItems] = useState<MyTicket[] | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {

@@ -438,6 +438,10 @@ model User {
   jobCv                JobCv?
   jobVault             JobVault?
   jobCoverApplies      JobCoverApply[]
+  notifications        Notification[]
+  savedItems           SavedItem[]
+  notifyEmail          NotificationGroup[]   @default([]) // My BayConnect settings: groups the member wants by email
+  notifyPush           NotificationGroup[]   @default([]) // and by push. Stored only: nothing sends email or push yet.
 }
 
 // The saved business details of one member, reused to prefill forms. Json until a field needs to be queried.
@@ -2139,4 +2143,45 @@ model ShieldMessage {
   @@index([fromUserId, createdAt])
   @@index([businessId])
   @@index([marketListingId])
+}
+
+// ---- My BayConnect (migration 37) ----
+
+// The four bell groups of the Cross-Module Smart Notification Matrix.
+enum NotificationGroup {
+  CARE_SOS
+  JOBS_VISAS
+  HOUSING_MARKET
+  PASS_DEALS
+}
+
+// One line in the member's bell. Written best-effort by module events (common/notify.ts), never by the client.
+model Notification {
+  id        String            @id @default(cuid())
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group     NotificationGroup
+  title     String
+  body      String
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime          @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// A saved item from a module without its own save table (for example a Directory business). Market, Housing, Jobs and
+// Voice keep their own save tables, and the dashboard reads those too.
+model SavedItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module    String // one of SAVE_MODULES in modules/me/me.routes.ts
+  refId     String
+  title     String
+  href      String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, module, refId])
+  @@index([userId, createdAt])
 }

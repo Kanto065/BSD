@@ -273,6 +273,8 @@ const membersRoutes: FastifyPluginAsync = async (app) => {
     await app.prisma.$transaction([
       app.prisma.studentVerification.updateMany({ where: { userId: user.id, status: "PENDING" }, data: { status: "EXPIRED", note: null } }),
       app.prisma.businessProfile.deleteMany({ where: { userId: user.id } }),
+      app.prisma.notification.deleteMany({ where: { userId: user.id } }),
+      app.prisma.savedItem.deleteMany({ where: { userId: user.id } }),
       // Waiting claims are closed so their document is purged, and every claim loses the personal details copied from the account.
       app.prisma.listingClaimRequest.updateMany({
         where: { userId: user.id, status: "PENDING" },

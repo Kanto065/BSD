@@ -8,6 +8,8 @@ import MegaMenu from "@/components/hub/MegaMenu";
 import HubFab from "@/components/hub/HubFab";
 import LegalBanner from "@/components/hub/LegalBanner";
 import Footer from "@/components/hub/Footer";
+import { LangProvider } from "@/components/hub/LangProvider";
+import { getLang } from "@/lib/i18n-server";
 
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 const montserrat = Montserrat({ subsets: ["latin"], display: "swap", variable: "--font-montserrat" });
@@ -26,10 +28,12 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { viewportFit: "cover", themeColor: site.themeColor };
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  const lang = await getLang();
   return (
-    <html lang="en" className={`${inter.variable} ${montserrat.variable}`}>
+    <html lang={lang} className={`${inter.variable} ${montserrat.variable}`}>
       <body className="flex min-h-[100dvh] flex-col bg-canvas-light font-sans text-slate-900 antialiased [-webkit-tap-highlight-color:transparent]">
+        <LangProvider lang={lang}>
         <UtilityBar />
         <MegaMenu />
         <div className="flex-1">{children}</div>
@@ -37,6 +41,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <LegalBanner />
         <HubFab />
         <BottomNav site="hub" />
+        </LangProvider>
       </body>
     </html>
   );

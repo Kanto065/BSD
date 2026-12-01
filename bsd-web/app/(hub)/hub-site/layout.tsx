@@ -9,6 +9,7 @@ import HubFab from "@/components/hub/HubFab";
 import LegalBanner from "@/components/hub/LegalBanner";
 import Footer from "@/components/hub/Footer";
 import { LangProvider } from "@/components/hub/LangProvider";
+import HubOffline from "@/components/hub/HubOffline";
 import { getLang } from "@/lib/i18n-server";
 import { cookies } from "next/headers";
 import { THEME_COOKIE } from "@/lib/hub";
@@ -49,6 +50,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         <LegalBanner lang={lang} />
         <HubFab />
         <BottomNav site="hub" />
+        <HubOffline />
         </LangProvider>
       </body>
     </html>

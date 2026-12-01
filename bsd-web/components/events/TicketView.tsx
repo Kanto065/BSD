@@ -10,7 +10,7 @@ import { COPY, TICKET_LABEL, cancelTicket, getTicket, getTicketToken, whenLabel,
 // One ticket. The QR is a 30 second rotating token (never a screenshot that keeps working). Offline: Print / Save as
 // PDF gives a one page sheet with the ticket code as a fixed QR, which the organiser can scan or type in.
 
-function Qr({ text, label, className = "" }: { text: string; label: string; className?: string }) {
+export function Qr({ text, label, className = "" }: { text: string; label: string; className?: string }) {
   const [svg, setSvg] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;

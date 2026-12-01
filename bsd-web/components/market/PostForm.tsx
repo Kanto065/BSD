@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { enqueue, formToBody, isRetryable, pending, resumeOutbox, takeDone, watchOutbox, type OutboxResult } from "@/lib/outbox";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import MarketGate from "@/components/market/MarketGate";
 import Stepper from "@/components/Stepper";
@@ -9,7 +10,7 @@ import { ApiError } from "@/lib/admin-session";
 import { getBusinessProfile, type Member } from "@/lib/member-api";
 import { PRIVACY_MODE_A, PRIVACY_MODE_B, PRIVACY_MODE_LABEL_FIELD, PRIVACY_RULE_NOTE } from "@/lib/shield-api";
 import {
-  CONDITIONS, CONDITION_LABEL, KIND_OPTIONS, LEGAL_TEXT, MAX_IMAGES, POST_STEPS, SPOT_FALLBACK, createMarketListing, emptyPost, hasErrors,
+  CONDITIONS, CONDITION_LABEL, KIND_OPTIONS, LEGAL_TEXT, MAX_IMAGES, POST_STEPS, SPOT_FALLBACK, buildPostForm, createMarketListing, emptyPost, hasErrors,
   priceLabel, earliestStep, validatePostStep, type Errors, type MarketCategory, type MarketCondition, type MarketKind, type PostValues, type SafeSpot,
 } from "@/lib/market-api";
 
@@ -56,6 +57,36 @@ function Flow({ apiBase, member, categories, spots }: { apiBase: string; member:
 
   const set = <K extends keyof PostValues>(k: K, val: PostValues[K]) => setV((p) => ({ ...p, [k]: val }));
 
+  const showRejected = useCallback((fieldErrors: Record<string, unknown>, message: string) => {
+    const fe = Object.fromEntries(Object.entries(fieldErrors).map(([k, m]) => [k, String(m)]));
+    const s = earliestStep(Object.keys(fe));
+    setErrors(fe);
+    if (s !== null) setStep(s);
+    setFormError(s !== null ? "Please check the highlighted fields." : message);
+  }, []);
+
+  // Offline queue (lib/outbox.ts). The marketplace has no other worker, so this one only does Background Sync.
+  const [queued, setQueued] = useState(false);
+  const check = useCallback(async () => {
+    const r: OutboxResult | null = await takeDone("market");
+    const draft = (r?.draft ?? (await pending("market"))?.draft) as { v: PostValues; files: File[] } | undefined;
+    if (draft) {
+      setV(draft.v);
+      setFiles(draft.files);
+    }
+    if (!r) return setQueued(Boolean(draft));
+    setQueued(false);
+    const data = r.data as { listing?: { slug: string }; held?: boolean; fieldErrors?: Record<string, unknown>; error?: string };
+    if (r.ok && data.listing) setDone({ slug: data.listing.slug, held: Boolean(data.held) });
+    else showRejected(data.fieldErrors ?? {}, data.error ?? "Could not post the listing. Please try again.");
+  }, [showRejected]);
+  useEffect(() => {
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/outbox-sw.js").catch(() => undefined);
+    void check();
+    void resumeOutbox().then(check);
+    return watchOutbox(() => void check());
+  }, [check]);
+
   function next() {
     const e = validatePostStep(step, v, files);
     setErrors(e);
@@ -75,16 +106,17 @@ function Flow({ apiBase, member, categories, spots }: { apiBase: string; member:
     setBusy(true);
     setFormError("");
     try {
+      if (queued) throw new TypeError("already queued"); // replace the queued copy rather than post twice
       const r = await createMarketListing(apiBase, v, files);
       setDone({ slug: r.listing.slug, held: r.held });
     } catch (err) {
-      if (err instanceof ApiError) {
-        const fe = Object.fromEntries(Object.entries(err.fieldErrors ?? {}).map(([k, m]) => [k, String(m)]));
-        const step = earliestStep(Object.keys(fe));
-        setErrors(fe);
-        if (step !== null) setStep(step);
-        setFormError(step !== null ? "Please check the highlighted fields." : err.message);
-      } else setFormError("Could not post the listing. Please try again.");
+      if (err instanceof ApiError && !isRetryable(err.status)) showRejected(err.fieldErrors ?? {}, err.message);
+      else {
+        // No signal or the server is down: keep the post (photos too) on the device and send it when online.
+        const saved = await enqueue({ kind: "market", url: `${apiBase}/market/listings`, body: formToBody(buildPostForm(v, files)), draft: { v, files } });
+        if (saved) setQueued(true);
+        else setFormError("Could not post the listing. Please try again.");
+      }
     } finally {
       setBusy(false);
     }
@@ -274,6 +306,7 @@ function Flow({ apiBase, member, categories, spots }: { apiBase: string; member:
         )}
 
         {formError && <p role="alert" className="text-sm font-medium text-red-700">{formError}</p>}
+        {queued && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">No connection right now. Your listing is saved on this device and will be posted automatically when you are back online. Your photos are removed from this device once it is posted.</p>}
 
         <div className="flex flex-wrap gap-3">
           <button type="button" onClick={() => { setErrors({}); setStep(step - 1); }} disabled={step === 0 || busy} className={`${btn} border border-slate-300 text-bc-shell disabled:opacity-50`}>Back</button>

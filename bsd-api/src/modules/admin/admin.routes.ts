@@ -228,6 +228,17 @@ const adminRoutes: FastifyPluginAsync = async (app) => {
     ]);
     return { items, total, page: q.data.page, pageSize: q.data.pageSize };
   });
+
+  // The anonymised GDPR purge log (migration 39), newest first. Read-only, written by common/proof-purge.ts.
+  app.get("/purge-log", admin, async (req, reply) => {
+    const q = pageQuery.safeParse(req.query);
+    if (!q.success) return invalid(reply, q.error);
+    const [total, items] = await app.prisma.$transaction([
+      app.prisma.gdprPurgeAuditLog.count(),
+      app.prisma.gdprPurgeAuditLog.findMany({ orderBy: { createdAt: "desc" }, ...page(q.data), select: { id: true, message: true, createdAt: true } }),
+    ]);
+    return { items, total, page: q.data.page, pageSize: q.data.pageSize };
+  });
 };
 
 export default adminRoutes;

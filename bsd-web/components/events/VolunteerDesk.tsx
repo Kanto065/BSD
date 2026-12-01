@@ -6,6 +6,7 @@ import HubGate from "@/components/hub/HubGate";
 import { ApiError } from "@/lib/admin-session";
 import { apiCall } from "@/lib/member-api";
 import { VOLUNTEER, type MyVolunteer, type VolRole } from "@/lib/events";
+import { Qr } from "@/components/events/TicketView";
 
 // Browse open volunteer roles, sign up, and keep the code to show the organiser. Hours credited so far are real ledger totals.
 
@@ -56,6 +57,7 @@ function Mine({ apiBase, roles }: { apiBase: string; roles: VolRole[] }) {
         {mine?.items.map((m) => (
           <li key={m.id} className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
             <span className="font-semibold text-navy-shell">{m.role}</span> at {m.event.title} · {m.checkedIn ? "Checked in, hours credited" : <>Your code: <strong className="font-mono text-base">{m.code}</strong></>}
+            {!m.checkedIn && <Qr text={m.code} label={`Volunteer check-in QR for ${m.code}`} className="mt-2 max-w-[160px]" />}
           </li>
         ))}
       </ul>

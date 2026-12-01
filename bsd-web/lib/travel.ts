@@ -172,7 +172,7 @@ export type TravelSettings = {
 };
 export type Ride = {
   ref: string; originZone: string; destinationKey: string; destinationName: string; departureAt: string; totalSeats: number; seatsAvailable: number; capPence: number; askedPence: number;
-  luggageLabel: string; vehicle: string; status: string; hideReason?: string | null; driver: { name: string; student: boolean; volunteer: boolean };
+  luggageLabel: string; vehicle: string; status: string; hideReason?: string | null; driver: { name: string; student: boolean; volunteer: boolean; resident?: boolean };
 };
 export type RidePage = { total: number; page: number; pageSize: number; items: Ride[] };
 export type TransitRoute = { id: string; origin: string; destination: string; mode: string; operator: string; service: string; departures: string; durationMin: number; farePence: number | null; note: string | null; bookUrl: string | null };

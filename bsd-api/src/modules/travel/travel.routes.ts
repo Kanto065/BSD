@@ -62,7 +62,8 @@ const publicRide = (r: { ref: string; originZone: string; destinationKey: string
   seatsAvailable: r.seatsAvailable, capPence: r.capPence, askedPence: r.askedPence, luggage: r.luggage, luggageLabel: LUGGAGE_LABEL[r.luggage as keyof typeof LUGGAGE_LABEL],
   vehicle: r.vehicle, status: r.status,
   // First name and initial only, and the badges the driver holds. Never a phone number or an email.
-  driver: { name: shortName(r.driver.name), student: r.driver.badges.some((b) => b.badge === "STUDENT"), volunteer: r.driver.badges.some((b) => b.badge === "VOLUNTEER") },
+  // resident: the MEMBER badge (Resident Verified, Travel to Pass link MOD-010 to MOD-001).
+  driver: { name: shortName(r.driver.name), student: r.driver.badges.some((b) => b.badge === "STUDENT"), volunteer: r.driver.badges.some((b) => b.badge === "VOLUNTEER"), resident: r.driver.badges.some((b) => b.badge === "MEMBER") },
 });
 const rideSelect = {
   ref: true, originZone: true, destinationKey: true, destinationName: true, departureAt: true, totalSeats: true, seatsAvailable: true, capPence: true, askedPence: true, luggage: true, vehicle: true, status: true,

@@ -79,6 +79,10 @@ export default function Checklist({ apiBase, items, mode }: { apiBase: string; i
                             {i.detail && <span className="mt-0.5 block text-sm text-slate-600">{i.detail}</span>}
                           </span>
                         </label>
+                        {/* Portal to Care (MOD-004 to MOD-013): a confidential request straight from the checklist. */}
+                        <Link href="/care/request" className="-mt-1 ml-9 inline-flex min-h-12 items-center text-sm font-semibold text-top-bar underline underline-offset-2">
+                          Need help with this step?
+                        </Link>
                       </li>
                     ))}
                   </ul>

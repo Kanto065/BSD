@@ -347,6 +347,9 @@ export function stepOfField(field: string): number {
   return 3;
 }
 
+/** A volunteer's check-in QR holds their VOL- code. Anything else the camera sees (a ticket, a URL) is ignored. */
+export const isVolunteerCode = (text: string) => /^VOL-?[A-Z0-9]{4,12}$/i.test(text.trim());
+
 /** What a camera read or typed text is: a rotating ticket token, a ticket code (also what the printed ticket carries), or nothing. */
 export function parseScan(text: string): { type: "qr"; token: string } | { type: "code"; code: string } | null {
   const t = text.trim();

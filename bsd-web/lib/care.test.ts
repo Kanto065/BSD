@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FAQ, buildSearchItems, mapsLink, normaliseTicket, searchCare } from "@/lib/care";
-import { isRetryable } from "@/lib/care-draft";
+import { isRetryable } from "@/lib/outbox";
 
 const hubs = [{ name: "Manselton Community Drop-In", location: "Manselton Area", district: "SA5", services: "Local warm space, free tea/coffee" }];
 

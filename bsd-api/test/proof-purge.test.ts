@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import type { PrismaClient } from "@prisma/client";
 import { startTestDb, type TestDb } from "./helpers/testdb.js";
 import { MemoryStorage } from "../src/common/storage.js";
-import { purgeExpiredProofs } from "../src/common/proof-purge.js";
+import { purgeExpiredProofs, purgeLogLine } from "../src/common/proof-purge.js";
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 240_000 });
 
@@ -67,6 +67,24 @@ describe("purgeExpiredProofs", () => {
     expect(storage.privateObjects.has(x.key)).toBe(false);
     expect(await purgeExpiredProofs(prisma, storage)).toBe(0);
   });
+
+  it("writes one anonymised purge log line per purge in the client's format (migration 39)", async () => {
+    const at = new Date();
+    const when = at.toISOString().slice(0, 16).replace("T", " ");
+    const a = await row("VERIFIED", -1);
+    const b = await row("REJECTED", -1);
+    await purgeExpiredProofs(prisma, storage, at);
+    await purgeExpiredProofs(prisma, storage, at); // a second run logs nothing more
+    const logs = await prisma.gdprPurgeAuditLog.findMany({ where: { userId: { in: [a.userId, b.userId] } }, orderBy: { status: "asc" } });
+    expect(logs.map((l) => l.message)).toEqual([
+      `[${when}] User_ID #${a.userId} verification processed. Verification Status: APPROVED. Identity documents purged permanently.`,
+      `[${when}] User_ID #${b.userId} verification processed. Verification Status: REJECTED. Identity documents purged permanently.`,
+    ]);
+    expect(JSON.stringify(logs)).not.toContain(a.key);
+    expect(purgeLogLine("u1", "PENDING", new Date(Date.UTC(2026, 11, 1, 9, 5)))).toBe(
+      "[2026-12-01 09:05] User_ID #u1 verification processed. Verification Status: EXPIRED. Identity documents purged permanently.",
+    );
+  });
 });
 
 describe("purgeExpiredProofs for owner claim documents", () => {
@@ -109,5 +127,6 @@ describe("purgeExpiredProofs for owner claim documents", () => {
     expect(storage.privateObjects.has(old.key)).toBe(false);
     expect(await prisma.listingClaimRequest.findUniqueOrThrow({ where: { id: old.r.id } })).toMatchObject({ status: "PENDING", proofKey: null });
     expect(await purgeExpiredProofs(prisma, storage)).toBe(0);
+    expect(await prisma.gdprPurgeAuditLog.count({ where: { message: { contains: "User_ID #unknown verification processed. Verification Status: EXPIRED." } } })).toBe(1);
   });
 });

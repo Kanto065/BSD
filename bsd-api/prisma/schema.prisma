@@ -2140,3 +2140,17 @@ model ShieldMessage {
   @@index([businessId])
   @@index([marketListingId])
 }
+
+// Migration 39. One anonymised line per purged identity document (student proof or owner claim document), written
+// when the file is deleted. No file key, name or contact detail, only the account id and the decision. No foreign
+// key on purpose: the line outlives the account.
+model GdprPurgeAuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  status    String // APPROVED, REJECTED or EXPIRED
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("gdpr_purge_audit_logs")
+}

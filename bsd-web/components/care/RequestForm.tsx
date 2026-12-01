@@ -1,14 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Shield } from "lucide-react";
 import { CARE_CATEGORIES, CONTACT_MODES, DIETARY, HOUSEHOLD_SIZES, REQUEST_BANNER } from "@/lib/care";
-import { clearDraft, isRetryable, loadDraft, saveDraft } from "@/lib/care-draft";
+import { enqueue, pending, replay, resumeOutbox, takeDone, watchOutbox, type OutboxResult } from "@/lib/outbox";
 import { primaryBtn } from "@/components/care/ui";
 
 // The confidential request in four steps. Submits to POST /hadiya/submit. With no signal the answers are kept on the
-// device (IndexedDB) and sent when the browser reports it is online again; the page says so plainly.
+// device (IndexedDB outbox) and sent by Background Sync as soon as there is signal, even with the page closed, or by
+// the page when the browser reports it is online again. The page says so plainly.
 
 type Form = {
   category: string; householdSize: string; dietary: string[]; sector: string; contactMode: string;
@@ -30,64 +31,36 @@ export default function RequestForm({ apiBase, initialCategory }: { apiBase: str
   const [queued, setQueued] = useState<null | "saved" | "unsaved">(null);
   const [done, setDone] = useState<Done | null>(null);
   const [general, setGeneral] = useState("");
-  const sending = useRef(false);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
 
-  // Returns "sent", "queued" (kept for later) or "rejected".
-  const send = useCallback(async (body: Form): Promise<"sent" | "queued" | "rejected"> => {
-    if (sending.current) return "queued";
-    sending.current = true;
-    try {
-      let res: Response | null = null;
-      try {
-        res = await fetch(`${apiBase}/hadiya/submit`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, note: body.note || undefined }) });
-      } catch {
-        res = null; // no signal
-      }
-      if (res && res.ok) {
-        const data = (await res.json()) as Done;
-        await clearDraft();
-        setQueued(null);
-        setDone({ ticket: data.ticket, statusToken: data.statusToken });
-        return "sent";
-      }
-      if (isRetryable(res ? res.status : null)) return "queued";
-      const data = await res!.json().catch(() => ({}));
-      const fe: Record<string, string> = data.fieldErrors ?? {};
-      setErrors(fe);
-      setGeneral(data.error ?? "Something went wrong. Please check your answers.");
-      const first = Object.keys(fe).map((k) => STEP_OF[k]).filter(Boolean).sort()[0];
-      if (first) setStep(first);
-      await clearDraft();
-      setQueued(null);
-      return "rejected";
-    } finally {
-      sending.current = false;
-    }
-  }, [apiBase]);
+  // Shows the server's answer, whether it came just now or from the offline queue (lib/outbox.ts).
+  const show = useCallback((r: OutboxResult) => {
+    setQueued(null);
+    if (r.ok) return setDone({ ticket: String(r.data.ticket), statusToken: String(r.data.statusToken) });
+    if (r.draft) setF(r.draft as Form);
+    const fe = (r.data.fieldErrors ?? {}) as Record<string, string>;
+    setErrors(fe);
+    setGeneral(typeof r.data.error === "string" ? r.data.error : "Something went wrong. Please check your answers.");
+    setStep(Object.keys(fe).map((k) => STEP_OF[k]).filter(Boolean).sort()[0] ?? 4);
+  }, []);
 
-  // A draft left from an earlier visit: restore the answers and try again at once if we are online.
-  useEffect(() => {
-    let alive = true;
-    void loadDraft<Form>().then((d) => {
-      if (!alive || !d) return;
-      setF(d);
+  // Answers queued on an earlier visit, or sent in the background since: show where they are.
+  const check = useCallback(async () => {
+    const r = await takeDone("care");
+    if (r) return show(r);
+    const p = await pending("care");
+    if (p) {
+      setF(p.draft as Form);
       setQueued("saved");
       setStep(4);
-      if (navigator.onLine) void send(d);
-    });
-    return () => { alive = false; };
-  }, [send]);
+    }
+  }, [show]);
 
-  // Retry when the connection comes back.
   useEffect(() => {
-    const retry = async () => {
-      const d = await loadDraft<Form>();
-      if (d) void send(d);
-    };
-    window.addEventListener("online", retry);
-    return () => window.removeEventListener("online", retry);
-  }, [send]);
+    void check();
+    void resumeOutbox().then(check);
+    return watchOutbox(() => void check());
+  }, [check]);
 
   function next() {
     const e: Record<string, string> = {};
@@ -109,11 +82,11 @@ export default function RequestForm({ apiBase, initialCategory }: { apiBase: str
     if (!f.consent) return setErrors({ consent: "Please agree to the privacy notice to continue." });
     setErrors({});
     setBusy(true);
-    const r = await send(f);
-    if (r === "queued") {
-      const saved = await saveDraft(f);
-      setQueued(saved ? "saved" : "unsaved");
-    }
+    const entry = { kind: "care" as const, url: `${apiBase}/hadiya/submit`, body: { json: JSON.stringify({ ...f, note: f.note || undefined }) }, draft: f };
+    // Already queued: replace the queued copy rather than risk sending it twice.
+    const r = queued === "saved" ? null : await replay(entry);
+    if (r) show(r);
+    else setQueued((await enqueue(entry)) ? "saved" : "unsaved");
     setBusy(false);
   }
 

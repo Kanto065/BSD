@@ -86,6 +86,7 @@ export function RideCard({ apiBase, r, mine }: { apiBase: string; r: Ride; mine?
       <p className="mt-1 text-slate-800">Departure: {whenLabel(r.departureAt)} | Seats Available: {r.seatsAvailable} / {r.totalSeats}</p>
       <p className="mt-1 text-slate-800">
         Driver: {r.driver.name}
+        {r.driver.resident && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-900">✓ Resident Verified</span>}
         {r.driver.student && <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-900">🎓 Verified Student</span>}
         {r.driver.volunteer && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-950">🤝 Volunteer</span>}
       </p>

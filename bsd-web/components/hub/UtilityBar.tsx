@@ -67,7 +67,6 @@ export default function UtilityBar({ weather = null, dark = false, lite = false 
             ) : (
               <span className="whitespace-nowrap px-1 font-medium sm:px-2">{s.place}</span>
             )}
-            <a href={UTILITY.warningsHref} target="_blank" rel="noopener noreferrer" className={`${cell} hidden underline underline-offset-2 sm:inline-flex`}>{s.warnings}</a>
           </p>
           <div className="flex items-center">
             <SosModal triggerClass={cell} />

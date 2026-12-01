@@ -89,7 +89,7 @@ export const MEGA_MENU: MenuItem[] = [
 
 // Right action hub of the header. CLIENT-REVIEW: Saved Items and My BayConnect point at the BSD account until the hub has its own.
 export const HEADER_ACTIONS = [
-  { label: "Search", href: bsd("/search") },
+  { label: "Search", href: "/search" }, // hub search across every module (rev3)
   { label: "Saved Items", href: bsd("/account") },
   { label: "My BayConnect", href: bsd("/account") },
 ] as const;

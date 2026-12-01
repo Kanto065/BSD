@@ -395,6 +395,10 @@ model User {
   careJobs             CareJob[]
   careSponsorships     CareSponsorship[]
   persona              Persona? // MOD-004: Student, Newcomer or Family view, remembered across BayConnect
+  onboardRole          OnboardRole? // migration 38: the 3-question card on the hub homepage
+  onboardSector        String? // outward code picked on that card, SA1 to SA34
+  onboardNeed          OnboardNeed?
+  onboardedAt          DateTime? // set when the card is answered or skipped, so it shows only once
   checklistProgress    ChecklistProgress[]
   portalRefs           PortalRef[]
   mentorRequests       MentorRequest[]
@@ -911,6 +915,20 @@ model WarmHub {
 }
 
 // MOD-004 Student & Newcomer Portal.
+// Migration 38: answers to the first sign-in card on bayconnect.uk.
+enum OnboardRole {
+  STUDENT
+  NEWCOMER
+  RESIDENT
+}
+
+enum OnboardNeed {
+  HOUSING
+  JOBS
+  DEALS
+  SETTLEMENT
+}
+
 enum Persona {
   STUDENT
   NEWCOMER

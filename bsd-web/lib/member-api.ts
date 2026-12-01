@@ -10,6 +10,8 @@ export type Member = {
   phone: string | null;
   accountType: "GENERAL" | "STUDENT";
   persona?: "STUDENT" | "NEWCOMER" | "FAMILY" | null;
+  /** Hub homepage welcome card (migration 38). done is true once answered or skipped. */
+  onboarding?: { role: "STUDENT" | "NEWCOMER" | "RESIDENT" | null; sector: string | null; need: "HOUSING" | "JOBS" | "DEALS" | "SETTLEMENT" | null; done: boolean };
   /** True only after the BSD team has checked a student document. The account type alone is a claim. */
   studentVerified: boolean;
   listingCount: number;
@@ -42,6 +44,9 @@ export const joinModule = (apiBase: string, module: "DIRECTORY" | "CARD" | "MARK
 
 export const updateProfile = (apiBase: string, body: Partial<Pick<Member, "name" | "phone" | "postcode" | "accountType">>) =>
   apiCall<{ user: Member }>(apiBase, "auth/me", { method: "PATCH", body });
+
+export const saveOnboarding = (apiBase: string, body: { skip: true } | { role: string; sector: string | null; need: string }) =>
+  apiCall<{ user: Member }>(apiBase, "auth/me/onboarding", { method: "PATCH", body });
 
 /** Deletes the signed in account after the password is checked again. The API clears the session cookie. */
 export const deleteAccount = (apiBase: string, password: string) => apiCall<{ ok: true }>(apiBase, "auth/me", { method: "DELETE", body: { password } });

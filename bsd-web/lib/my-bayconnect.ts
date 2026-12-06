@@ -93,8 +93,8 @@ export function directoryRows(slugs: string[], titles: Record<string, string> = 
 // ---- words ----
 
 export const GROUP_LABEL: Dict<Record<Group, string>> = {
-  en: { CARE_SOS: "🎁 Care & SOS", JOBS_VISAS: "💼 Jobs & Visas", HOUSING_MARKET: "🏠 Housing & Market", PASS_DEALS: "💳 Pass & Deals" },
-  bn: { CARE_SOS: "🎁 কেয়ার ও SOS", JOBS_VISAS: "💼 চাকরি ও ভিসা", HOUSING_MARKET: "🏠 বাসা ও মার্কেট", PASS_DEALS: "💳 পাস ও অফার" },
+  en: { CARE_SOS: "Care & SOS", JOBS_VISAS: "Jobs & Visas", HOUSING_MARKET: "Housing & Market", PASS_DEALS: "Pass & Deals" },
+  bn: { CARE_SOS: "কেয়ার ও SOS", JOBS_VISAS: "চাকরি ও ভিসা", HOUSING_MARKET: "বাসা ও মার্কেট", PASS_DEALS: "পাস ও অফার" },
 };
 
 export const BELL: Dict<{ label: string; title: string; signIn: string; signInLink: string; empty: string; markAll: string; close: string; error: string; unread: (n: number) => string }> = {
@@ -110,11 +110,11 @@ export const BELL: Dict<{ label: string; title: string; signIn: string; signInLi
 
 export const TAB_LABEL: Dict<Record<Tab, string>> = {
   en: {
-    overview: "Overview & Digital Pass", saved: "Saved Items & Alerts (❤️)", posts: "My Postings & Listings", applications: "Applications & Messages",
+    overview: "Overview & Digital Pass", saved: "Saved Items & Alerts ()", posts: "My Postings & Listings", applications: "Applications & Messages",
     settings: "Account & Postcode Settings", impact: "Impact & Reference Vault",
   },
   bn: {
-    overview: "ওভারভিউ ও ডিজিটাল পাস", saved: "সেভ করা আইটেম ও অ্যালার্ট (❤️)", posts: "আমার পোস্ট ও লিস্টিং", applications: "আবেদন ও মেসেজ",
+    overview: "ওভারভিউ ও ডিজিটাল পাস", saved: "সেভ করা আইটেম ও অ্যালার্ট ()", posts: "আমার পোস্ট ও লিস্টিং", applications: "আবেদন ও মেসেজ",
     settings: "অ্যাকাউন্ট ও পোস্টকোড সেটিংস", impact: "ইমপ্যাক্ট ও রেফারেন্স ভল্ট",
   },
 };
@@ -125,7 +125,7 @@ export const DASH = {
     hello: (n: string) => `Hello, ${n}`, area: "Your area", passTitle: "Digital Pass Quick View", passOpen: "Open my Digital Pass", passNone: "You have not claimed your Privilege Pass yet.",
     passClaim: "Get my Privilege Pass", passMember: (s: string) => `Member number ${s}`, ticketsTitle: "My Tickets",
     student: "Student", member: "Member",
-    savedEmpty: "Nothing saved yet. Tap Save or ❤️ on a listing, job, business or question to keep it here.", alertsTitle: "Area alerts", alertsEmpty: "No alerts for your area right now.",
+    savedEmpty: "Nothing saved yet. Tap Save or on a listing, job, business or question to keep it here.", alertsTitle: "Area alerts", alertsEmpty: "No alerts for your area right now.",
     remove: "Remove", removed: "Removed.", postsEmpty: "You have not posted anything yet.", manage: "Edit or delete",
     postMarket: "Marketplace item", postHousing: "Housing listing", postRide: "Ride share",
     appsTitle: "Job applications", appsEmpty: "No job applications yet.", msgsTitle: "Messages", msgsEmpty: "No messages yet.", sent: "Sent", received: "Received", replied: "Replied", open: "Open",
@@ -140,7 +140,7 @@ export const DASH = {
     hello: (n: string) => `স্বাগতম, ${n}`, area: "আপনার এলাকা", passTitle: "ডিজিটাল পাস এক নজরে", passOpen: "আমার ডিজিটাল পাস খুলুন", passNone: "আপনি এখনো Privilege Pass নেননি।",
     passClaim: "Privilege Pass নিন", passMember: (s: string) => `মেম্বার নম্বর ${s}`, ticketsTitle: "আমার টিকিট",
     student: "স্টুডেন্ট", member: "মেম্বার",
-    savedEmpty: "এখনো কিছু সেভ করেননি। কোনো লিস্টিং, চাকরি, ব্যবসা বা প্রশ্নে Save বা ❤️ চাপলে এখানে থেকে যাবে।", alertsTitle: "এলাকার অ্যালার্ট", alertsEmpty: "এই মুহূর্তে আপনার এলাকায় কোনো অ্যালার্ট নেই।",
+    savedEmpty: "এখনো কিছু সেভ করেননি। কোনো লিস্টিং, চাকরি, ব্যবসা বা প্রশ্নে Save বা চাপলে এখানে থেকে যাবে।", alertsTitle: "এলাকার অ্যালার্ট", alertsEmpty: "এই মুহূর্তে আপনার এলাকায় কোনো অ্যালার্ট নেই।",
     remove: "সরিয়ে দিন", removed: "সরানো হয়েছে।", postsEmpty: "আপনি এখনো কিছু পোস্ট করেননি।", manage: "এডিট বা ডিলিট",
     postMarket: "মার্কেটপ্লেস আইটেম", postHousing: "বাসার লিস্টিং", postRide: "রাইড শেয়ার",
     appsTitle: "চাকরির আবেদন", appsEmpty: "এখনো কোনো চাকরির আবেদন নেই।", msgsTitle: "মেসেজ", msgsEmpty: "এখনো কোনো মেসেজ নেই।", sent: "পাঠানো", received: "পাওয়া", replied: "উত্তর এসেছে", open: "খুলুন",
@@ -166,13 +166,13 @@ export const statusLabel = (s: string, lang: Lang) => STATUS_LABEL[lang][s] ?? S
 
 export const PREVIEW = {
   en: {
-    title: "My BayConnect", saved: "Saved Listings & Bookmarks (❤️)", pass: "Digital Pass Quick View", alerts: "Active Housing & Job Alerts", notes: "Recent Notifications",
-    apps: (n: number) => `Applications (${n} Active)`, msgs: (n: number) => `Messages (${n} Unread)`, go: "👤 Go to My BayConnect Dashboard",
+    title: "My BayConnect", saved: "Saved Listings & Bookmarks ()", pass: "Digital Pass Quick View", alerts: "Active Housing & Job Alerts", notes: "Recent Notifications",
+    apps: (n: number) => `Applications (${n} Active)`, msgs: (n: number) => `Messages (${n} Unread)`, go: "Go to My BayConnect Dashboard",
     passOn: (s: string) => `Pass ${s}`, passOff: "Not claimed yet",
   },
   bn: {
-    title: "My BayConnect", saved: "সেভ করা লিস্টিং ও বুকমার্ক (❤️)", pass: "ডিজিটাল পাস এক নজরে", alerts: "চালু বাসা ও চাকরির অ্যালার্ট", notes: "সাম্প্রতিক নোটিফিকেশন",
-    apps: (n: number) => `আবেদন (${n}টি চলমান)`, msgs: (n: number) => `মেসেজ (${n}টি না-পড়া)`, go: "👤 My BayConnect ড্যাশবোর্ডে যান",
+    title: "My BayConnect", saved: "সেভ করা লিস্টিং ও বুকমার্ক ()", pass: "ডিজিটাল পাস এক নজরে", alerts: "চালু বাসা ও চাকরির অ্যালার্ট", notes: "সাম্প্রতিক নোটিফিকেশন",
+    apps: (n: number) => `আবেদন (${n}টি চলমান)`, msgs: (n: number) => `মেসেজ (${n}টি না-পড়া)`, go: "My BayConnect ড্যাশবোর্ডে যান",
     passOn: (s: string) => `পাস ${s}`, passOff: "এখনো নেওয়া হয়নি",
   },
 } satisfies Dict<Record<string, unknown>>;

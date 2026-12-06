@@ -28,7 +28,7 @@ export default function WhatsAppButton({ apiBase, topic, label, regarding }: { a
           }
         }}
       >
-        <span aria-hidden="true">💬</span>&nbsp;{label}
+        <span aria-hidden="true"></span>&nbsp;{label}
       </button>
       {error && <p role="alert" className="mt-1 text-sm text-red-700">{error}</p>}
     </div>

@@ -26,7 +26,7 @@ export default async function Page() {
 
   return (
     <main>
-      <Hero pill={COPY.pill} h1={COPY.h1} sub={COPY.sub}>
+      <Hero mod="travel" pill={COPY.pill} h1={COPY.h1} sub={COPY.sub}>
         <p className="mt-3 font-semibold text-teal-200">{COPY.tagline}</p>
         <p className="mt-2 max-w-[62ch] text-sm text-slate-200">{COPY.ecosystem}</p>
         <p aria-label="Your journey" className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold">
@@ -43,7 +43,7 @@ export default async function Page() {
         <Ribbon items={COPY.ribbon} />
         {summary.ok && (
           <p className="mt-3 text-sm text-slate-200" aria-label="Live counts">
-            🚗 {summary.data.activeRides} Active Shared Rides | 📥 {summary.data.guideDownloads} Guide Downloads | 📍 SA1–SA34 Regional Coverage
+            {summary.data.activeRides} Active Shared Rides | {summary.data.guideDownloads} Guide Downloads | SA1–SA34 Regional Coverage
           </p>
         )}
       </Hero>
@@ -62,24 +62,24 @@ export default async function Page() {
         </Swipe>
       </Block>
 
-      <Block id="sos" title={`🚨 ${COPY.sosTitle}`} sub="Instant access to emergency hotlines and community support when you need it most." tint>
+      <Block id="sos" title={`${COPY.sosTitle}`} sub="Instant access to emergency hotlines and community support when you need it most." tint>
         <ul role="list" className="grid gap-2 sm:grid-cols-2">
           {SOS_LINES.map((l) => <li key={l.label}><a href={l.tel} className="press flex min-h-12 items-center rounded-xl border border-slate-300 px-4 font-semibold text-top-bar">{l.label}</a></li>)}
-          <li><A href="/care/warm-hubs" className="press flex min-h-12 items-center rounded-xl border border-slate-300 px-4 font-semibold text-top-bar">🤝 Community Crisis Desk & Warm Hub Locator</A></li>
+          <li><A href="/care/warm-hubs" className="press flex min-h-12 items-center rounded-xl border border-slate-300 px-4 font-semibold text-top-bar">Community Crisis Desk & Warm Hub Locator</A></li>
         </ul>
       </Block>
 
-      <Block id="settle" title={`🛫 ${COPY.settleTitle}`} sub={COPY.settleTag}>
-        <A href="/travel/cheat-sheet" className={`${btnOutline} mb-4`}>📄 Download Offline PDF &quot;Welcome Swansea Cheat-Sheet&quot;</A>
+      <Block id="settle" title={`${COPY.settleTitle}`} sub={COPY.settleTag}>
+        <A href="/travel/cheat-sheet" className={`${btnOutline} mb-4`}>Download Offline PDF &quot;Welcome Swansea Cheat-Sheet&quot;</A>
         <SettleHub apiBase={apiBase} destinations={s.destinations} />
       </Block>
 
-      <Block id="transit" title="✈️ Airport Transit & Express Bus Timetables" sub="Coach and rail options from South Wales, kept by BayConnect admins. Times are guides: check the operator before you travel." tint>
+      <Block id="transit" title="Airport Transit & Express Bus Timetables" sub="Coach and rail options from South Wales, kept by BayConnect admins. Times are guides: check the operator before you travel." tint>
         {list.length === 0 ? <p className="text-slate-700">No timetables are listed right now.</p> : (
           <ul role="list" className="space-y-3">
             {list.map((r) => (
               <li key={r.id} className={card}>
-                <h3 className="font-heading text-lg font-bold text-navy-shell">{r.mode === "COACH" ? "🚌" : "🚆"} {r.operator} {r.service}</h3>
+                <h3 className="font-heading text-lg font-bold text-navy-shell">{r.mode === "COACH" ? "" : ""} {r.operator} {r.service}</h3>
                 <p className="mt-1 text-slate-800">{r.origin} ➔ {r.destination}</p>
                 <p className="mt-1 text-slate-800">Next Departures: {r.departures} | Duration: {duration(r.durationMin)}</p>
                 {r.farePence != null && <p className="mt-1 text-slate-800">Fare Indicator: full fare from {gbp(r.farePence)}{r.mode === "COACH" ? " (a Young Person Coachcard takes a third off)" : ""}</p>}
@@ -92,7 +92,7 @@ export default async function Page() {
         <p className="mt-3 text-sm text-slate-700">Luggage limit on coaches: 1 large suitcase + 1 handbag. {/* CLIENT-REVIEW: the document also says max 2 x 23kg for the helper. */}</p>
       </Block>
 
-      <Block id="rides" title={`🚗 ${COPY.rideTitle}`} sub={COPY.rideTag}>
+      <Block id="rides" title={`${COPY.rideTitle}`} sub={COPY.rideTag}>
         {next.length === 0 ? <p className="text-slate-700">No rides are listed yet. Be the first to share one.</p> : (
           <ul role="list" className="grid gap-3 sm:grid-cols-3">
             {next.map((r) => (
@@ -111,12 +111,12 @@ export default async function Page() {
         <p className="mt-3 text-sm text-slate-700">{COPY.noParcel} Ride sharing is cost sharing for fuel and tolls only.</p>
       </Block>
 
-      <Block id="bangladesh" title={`🇧🇩 ${COPY.bdTitle}`} sub={COPY.bdTag} tint>
+      <Block id="bangladesh" title={`${COPY.bdTitle}`} sub={COPY.bdTag} tint>
         <NvrTabs verified={s.nvrVerified} feeNote={s.nvrFeeNote} />
-        <p className="mt-3 text-sm text-slate-700">⚠️ {COPY.oisc}</p>
+        <p className="mt-3 text-sm text-slate-700">{COPY.oisc}</p>
       </Block>
 
-      <Block id="wales" title={`🏖 ${COPY.walesTitle}`} sub={COPY.walesTag}>
+      <Block id="wales" title={`${COPY.walesTitle}`} sub={COPY.walesTag}>
         <ul role="list" className="flex flex-wrap gap-2">
           {DIRECTORY_FILTERS.map((d) => <li key={d.label}><A href={d.href} className="press inline-flex min-h-12 items-center rounded-full bg-top-bar px-5 font-semibold text-white">{d.label}</A></li>)}
         </ul>
@@ -126,9 +126,9 @@ export default async function Page() {
         <p className="mt-3 text-slate-800">Privilege Pass Local Perks: instant discounts at listed partner merchants. <A href="https://card.bsd.wales" className="font-semibold text-top-bar underline">See the Pass</A></p>
       </Block>
 
-      <Block id="faq" title={`➕ ${COPY.faqTitle}`} tint><Faq items={FAQ} /></Block>
+      <Block id="faq" title={`${COPY.faqTitle}`} tint><Faq items={FAQ} /></Block>
 
-      <Block id="services" title={`🌐 ${COPY.servicesTitle}`} sub={COPY.servicesTag}>
+      <Block id="services" title={`${COPY.servicesTitle}`} sub={COPY.servicesTag}>
         <Swipe>
           {SERVICES.map((c) => (
             <li key={c.title} className="w-64 shrink-0 snap-start sm:w-auto">

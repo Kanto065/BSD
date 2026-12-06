@@ -36,7 +36,7 @@ export default function BusinessCard({ business: b }: { business: PublicListItem
         <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
         {locationLine(b)}
       </p>
-      <p className="mt-2 flex-1 text-sm text-slate-600">{b.summary}</p>
+      <div className="mt-2 flex-1"><p className="line-clamp-3 text-sm text-slate-600">{b.summary}</p></div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
         {b.phone ? (
           <a href={`tel:${b.phone.replace(/\s+/g, "")}`} className="-my-2 inline-flex items-center gap-1.5 py-2 text-sm font-semibold tabular-nums text-brand-navy hover:text-brand-blue">

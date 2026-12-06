@@ -76,14 +76,14 @@ export default function GuideSearch({ apiBase, zones }: { apiBase: string; zones
               aria-label={SEARCH.voice}
               className={`absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-full text-lg ${listening ? "bg-red-600 text-white" : "bg-slate-100 text-slate-800"}`}
             >
-              🎙️
+             
             </button>
           )}
         </div>
         <div>
           <label htmlFor="portal-zone" className="sr-only">{SEARCH.zoneLabel}</label>
           <select id="portal-zone" value={zone} onChange={(e) => setZone(e.target.value)} className="min-h-12 w-full rounded-full border border-slate-300 bg-white px-4 text-base text-slate-900">
-            <option value="">📍 {SEARCH.allZones}</option>
+            <option value="">{SEARCH.allZones}</option>
             {zones.map((z) => (
               <option key={z.slug} value={z.slug}>{z.name}</option>
             ))}

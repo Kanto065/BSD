@@ -19,15 +19,15 @@ export const HERO = {
 } as const;
 
 export const PERSONAS: { value: Persona; icon: string; label: string }[] = [
-  { value: "STUDENT", icon: "🎓", label: "Student" },
-  { value: "NEWCOMER", icon: "🔰", label: "Newcomer" },
-  { value: "FAMILY", icon: "👨‍👩‍👧", label: "Family" },
+  { value: "STUDENT", icon: "", label: "Student" },
+  { value: "NEWCOMER", icon: "", label: "Newcomer" },
+  { value: "FAMILY", icon: "", label: "Family" },
 ];
 
 export const JOURNEY = {
   title: "Your First Month in South Wales",
-  general: ["✈️ Arrive", "🆔 Verify", "🏠 Settle", "💼 Work", "🤝 Connect"],
-  student: ["🎓 Study", "🏠 Settle", "💼 Work Safely", "🎁 Save Money", "🤝 Build Community"],
+  general: ["Arrive", "Verify", "Settle", "Work", "Connect"],
+  student: ["Study", "Settle", "Work Safely", "Save Money", "Build Community"],
 } as const;
 
 /** The student strip is for the Student view, everyone else gets the general one. */
@@ -36,12 +36,12 @@ export const journeyFor = (v: Variant) => (v === "STUDENT" ? JOURNEY.student : J
 export const HELP_TITLE = "How Can We Help You Today?";
 // Each card says which persona it sets or where it goes. Housing, jobs and community go to the hub pages.
 export const HELP_CARDS = [
-  { icon: "🎓", label: "I Am an International Student", href: "/portal/students" },
-  { icon: "🔰", label: "I Am New to Wales / Immigrant", href: "/portal/newcomers" },
-  { icon: "👨‍👩‍👧", label: "Moving with Family & Kids", href: "/portal/newcomers#family" },
-  { icon: "🏠", label: "Find Safe Student & Family Housing", href: "/housing" },
-  { icon: "💼", label: "Find Jobs & Career Support", href: "/jobs" },
-  { icon: "🤝", label: "Get Community Support & Welcome Pack", href: "/portal/welcome-pack" },
+  { icon: "", label: "I Am an International Student", href: "/portal/students" },
+  { icon: "", label: "I Am New to Wales / Immigrant", href: "/portal/newcomers" },
+  { icon: "", label: "Moving with Family & Kids", href: "/portal/newcomers#family" },
+  { icon: "", label: "Find Safe Student & Family Housing", href: "/housing" },
+  { icon: "", label: "Find Jobs & Career Support", href: "/jobs" },
+  { icon: "", label: "Get Community Support & Welcome Pack", href: "/portal/welcome-pack" },
 ] as const;
 
 export const SEARCH = {
@@ -56,12 +56,12 @@ export const SEARCH = {
 // category values match GUIDE_CATEGORIES in bsd-api common/portal.ts
 export const PILLS = [
   { value: "", label: "All Services" },
-  { value: "GP_NHS", label: "🩺 GP & NHS" },
-  { value: "BRP_NINO", label: "🆔 BRP & NINO" },
-  { value: "HOUSING", label: "🏠 Housing" },
-  { value: "JOBS_UKVI", label: "💼 Jobs & UKVI" },
-  { value: "SCHOOL", label: "🏫 School Admissions" },
-  { value: "BIN_DAY", label: "🗑️ Smart Bin Day" },
+  { value: "GP_NHS", label: "GP & NHS" },
+  { value: "BRP_NINO", label: "BRP & NINO" },
+  { value: "HOUSING", label: "Housing" },
+  { value: "JOBS_UKVI", label: "Jobs & UKVI" },
+  { value: "SCHOOL", label: "School Admissions" },
+  { value: "BIN_DAY", label: "Smart Bin Day" },
 ] as const;
 
 export const CATEGORY_LABEL: Record<string, string> = {
@@ -102,12 +102,12 @@ export const PACK_OPTIONS = [
 export const UTILITIES = {
   title: "Essential Local Utilities",
   tagline: "Smart Bin Schedules, GP Lookup, Banking & Local Amenities in One Place.",
-  bin: { icon: "🗑️", title: "Smart Bin Day & Recycling Engine", line: "Enter Postcode → View Bin Schedule & Add to Google/Apple Calendar.", cta: "Find my council bin page" },
+  bin: { icon: "", title: "Smart Bin Day & Recycling Engine", line: "Enter Postcode → View Bin Schedule & Add to Google/Apple Calendar.", cta: "Find my council bin page" },
   // CLIENT-REVIEW: the destinations. Link-outs only, we do not compute bin days or recommend providers.
   cards: [
-    { icon: "🏥", title: "NHS GP & Dental Finder", line: "Local surgery accepting new patients.", href: "https://www.nhs.uk/service-search/find-a-gp" },
-    { icon: "🏦", title: "Zero-Paperwork UK Banking", line: "Monzo/Revolut/Lloyds digital setup.", href: "https://www.moneysavingexpert.com/banking/compare-best-bank-accounts/" },
-    { icon: "📱", title: "Free UK SIM Setup", line: "Giffgaff/Lycamobile claim link.", href: "https://www.giffgaff.com/" },
+    { icon: "", title: "NHS GP & Dental Finder", line: "Local surgery accepting new patients.", href: "https://www.nhs.uk/service-search/find-a-gp" },
+    { icon: "", title: "Zero-Paperwork UK Banking", line: "Monzo/Revolut/Lloyds digital setup.", href: "https://www.moneysavingexpert.com/banking/compare-best-bank-accounts/" },
+    { icon: "", title: "Free UK SIM Setup", line: "Giffgaff/Lycamobile claim link.", href: "https://www.giffgaff.com/" },
   ],
 } as const;
 
@@ -130,16 +130,16 @@ export const PASS_PREVIEW = { label: "Preview Privilege Pass Discounts", href: S
 export const ECOSYSTEM = {
   title: "Connected BayConnect Ecosystem Services",
   links: [
-    { icon: "🏠", label: "Housing Shield", href: "/housing" },
-    { icon: "💼", label: "Jobs Hub", href: "/jobs" },
-    { icon: "🚗", label: "Travel Hub", href: "/travel" },
-    { icon: "💳", label: "Privilege Pass", href: SITES.card.origin },
-    { icon: "🏢", label: "BSD Wales Directory", href: SITES.bsd.origin },
-    { icon: "🤝", label: "Community Care", href: "/care" },
-    { icon: "📚", label: "Resources & Heritage", href: "/resources" },
-    { icon: "🙋", label: "Volunteer Hub", href: "/volunteer" },
-    { icon: "🎉", label: "Events & Culture", href: "/events" },
-    { icon: "💬", label: "Community Voice & Q&A", href: "/community-voice" },
+    { icon: "", label: "Housing Shield", href: "/housing" },
+    { icon: "", label: "Jobs Hub", href: "/jobs" },
+    { icon: "", label: "Travel Hub", href: "/travel" },
+    { icon: "", label: "Privilege Pass", href: SITES.card.origin },
+    { icon: "", label: "BSD Wales Directory", href: SITES.bsd.origin },
+    { icon: "", label: "Community Care", href: "/care" },
+    { icon: "", label: "Resources & Heritage", href: "/resources" },
+    { icon: "", label: "Volunteer Hub", href: "/volunteer" },
+    { icon: "", label: "Events & Culture", href: "/events" },
+    { icon: "", label: "Community Voice & Q&A", href: "/community-voice" },
   ],
 } as const;
 
@@ -201,5 +201,5 @@ export function whatsappUrl(text: string, number = process.env.NEXT_PUBLIC_WHATS
 
 // Section 7 (Mentorship & Care) micro-cards. The Host Family sentence is the client's exact wording. The Arrival Buddy
 // text is ours: the master only gives the idea (pair newcomers by area who arrived in the same month). CLIENT-REVIEW.
-export const HOST_FAMILY_CARD = "🍲 Join a Local Family Meal: Connect with verified local hosts for a warm home-cooked dinner during your first week.";
-export const ARRIVAL_BUDDY_CARD = "🤝 Arrival Buddy: Share your first weeks with a newcomer from your area who arrived in the same month."; // CLIENT-REVIEW
+export const HOST_FAMILY_CARD = "Join a Local Family Meal: Connect with verified local hosts for a warm home-cooked dinner during your first week.";
+export const ARRIVAL_BUDDY_CARD = "Arrival Buddy: Share your first weeks with a newcomer from your area who arrived in the same month."; // CLIENT-REVIEW

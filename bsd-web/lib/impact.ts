@@ -16,19 +16,19 @@ export const COPY = {
 } as const;
 
 export const PATHWAYS = [
-  { icon: "🤝", title: "Community Volunteering", text: "Local field events, surveys & drop-in support.", pathway: "COMMUNITY" },
-  { icon: "💻", title: "Digital Volunteering", text: "Graphic design, translation, social media & research.", pathway: "DIGITAL" },
-  { icon: "🎁", title: "Care & Hadiya Logistics", text: "Discrete care pack delivery for families in need.", pathway: "CARE" },
-  { icon: "🎓", title: "Student Volunteering & Experience", text: "High-impact micro-tasks designed for university students.", pathway: "STUDENT" },
-  { icon: "📄", title: "Career & References", text: "Direct pathways to earn 10h/25h/50h verified references.", href: "#references" },
-  { icon: "🔄", title: "Skill Exchange", text: "Trade skills 1-on-1 using Time Bank credits.", href: "/volunteer/skills" },
+  { icon: "", title: "Community Volunteering", text: "Local field events, surveys & drop-in support.", pathway: "COMMUNITY" },
+  { icon: "", title: "Digital Volunteering", text: "Graphic design, translation, social media & research.", pathway: "DIGITAL" },
+  { icon: "", title: "Care & Hadiya Logistics", text: "Discrete care pack delivery for families in need.", pathway: "CARE" },
+  { icon: "", title: "Student Volunteering & Experience", text: "High-impact micro-tasks designed for university students.", pathway: "STUDENT" },
+  { icon: "", title: "Career & References", text: "Direct pathways to earn 10h/25h/50h verified references.", href: "#references" },
+  { icon: "", title: "Skill Exchange", text: "Trade skills 1-on-1 using Time Bank credits.", href: "/volunteer/skills" },
 ] as const;
 
 export const WAYS = [
-  { title: "📍 Community Action & Field Radar", text: "Local field initiatives, BAME business verification, and spot check-ins." },
-  { title: "🔄 Peer-to-Peer Skill Exchange", text: "1 Hour = 1 Time Bank Credit. Share skills and learn from others with zero monetary cost." },
-  { title: "📄 Official UK Career References", text: "Build verified, employment-ready credentials and reference letters." },
-  { title: "🛡️ Student Safe Volunteering", text: "100% Flexible, non-contractual, with built-in safeguards to protect UKVI student visa limits." },
+  { title: "Community Action & Field Radar", text: "Local field initiatives, BAME business verification, and spot check-ins." },
+  { title: "Peer-to-Peer Skill Exchange", text: "1 Hour = 1 Time Bank Credit. Share skills and learn from others with zero monetary cost." },
+  { title: "Official UK Career References", text: "Build verified, employment-ready credentials and reference letters." },
+  { title: "Student Safe Volunteering", text: "100% Flexible, non-contractual, with built-in safeguards to protect UKVI student visa limits." },
 ] as const;
 
 export const STEPS = [
@@ -39,14 +39,14 @@ export const STEPS = [
 ] as const;
 
 export const TIER_TEXT = [
-  { icon: "🥉", title: "Bronze Tier (10–24 Hours)", text: "Basic Volunteer Service Certificate." },
-  { icon: "🥈", title: "Silver Tier (25–49 Hours)", text: "Detailed Career Skill Transcript & Digital Badge (ATS CV Compatible)." },
-  { icon: "🥇", title: "Gold Tier (50+ Hours)", text: "Official UK Reference Letter on BayConnect CIC letterhead with QR verification code and signature." }, // CLIENT-REVIEW: digital signature not built, letter is printed with the verify code
+  { icon: "", title: "Bronze Tier (10–24 Hours)", text: "Basic Volunteer Service Certificate." },
+  { icon: "", title: "Silver Tier (25–49 Hours)", text: "Detailed Career Skill Transcript & Digital Badge (ATS CV Compatible)." },
+  { icon: "", title: "Gold Tier (50+ Hours)", text: "Official UK Reference Letter on BayConnect CIC letterhead with QR verification code and signature." }, // CLIENT-REVIEW: digital signature not built, letter is printed with the verify code
 ] as const;
 
 export const ROLE_CHIPS = [
-  { value: "logistics", label: "🚚 Logistics" }, { value: "dropin", label: "☕ Drop-In" }, { value: "digital", label: "💻 Digital" },
-  { value: "mentor", label: "🎓 Peer Mentor" }, { value: "survey", label: "📋 Surveys" }, { value: "care", label: "🎁 Care" },
+  { value: "logistics", label: "Logistics" }, { value: "dropin", label: "Drop-In" }, { value: "digital", label: "Digital" },
+  { value: "mentor", label: "Peer Mentor" }, { value: "survey", label: "Surveys" }, { value: "care", label: "Care" },
 ] as const;
 
 export const FAQ = [
@@ -59,18 +59,18 @@ export const FAQ = [
 ] as const;
 
 export const ECOSYSTEM = [
-  { icon: "🎁", title: "Community Care Hub", text: "Confidential Hadiya & Festivity Care Packs.", href: "/care" },
-  { icon: "💼", title: "Jobs, Skills & Career Hub", text: "Turn volunteer hours into ATS CV badges & jobs.", href: "/jobs" },
-  { icon: "🏠", title: "Housing Shield", text: "Verified student rooms & deposit scam protection.", href: "/housing" },
-  { icon: "💳", title: "Privilege Pass & Deals", text: "Local merchant discounts for active volunteers.", href: SITES.card.origin },
-  { icon: "🏪", title: "BSD Wales Directory", text: "Field survey & verification of local businesses.", href: SITES.bsd.origin },
-  { icon: "🚗", title: "Travel & Mobility Guide", text: "DVLA fuel-cap ride share & bus routes.", href: "/travel" },
-  { icon: "🎒", title: "Student Portal", text: "Arrival checklists, GP registration & university guides.", href: "/portal/students" },
-  { icon: "🗣️", title: "Community Voice", text: "Peer support, petitions, and community Q&A.", href: "/community-voice" },
-  { icon: "🛒", title: "Community Marketplace", text: "Peer-to-peer buy, sell, and pre-loved item exchange.", href: SITES.market.origin },
-  { icon: "🎉", title: "Events & Culture Hub", text: "Community gatherings, cultural celebrations & workshops.", href: "/events" },
-  { icon: "📚", title: "Resources & Heritage Hub", text: "Local advice signposting and history archives.", href: "/resources" },
-  { icon: "🙋", title: "Impact & Volunteer Hub [ACTIVE]", text: "Verified time-bank & volunteering platform.", href: "/volunteer" },
+  { icon: "", title: "Community Care Hub", text: "Confidential Hadiya & Festivity Care Packs.", href: "/care" },
+  { icon: "", title: "Jobs, Skills & Career Hub", text: "Turn volunteer hours into ATS CV badges & jobs.", href: "/jobs" },
+  { icon: "", title: "Housing Shield", text: "Verified student rooms & deposit scam protection.", href: "/housing" },
+  { icon: "", title: "Privilege Pass & Deals", text: "Local merchant discounts for active volunteers.", href: SITES.card.origin },
+  { icon: "", title: "BSD Wales Directory", text: "Field survey & verification of local businesses.", href: SITES.bsd.origin },
+  { icon: "", title: "Travel & Mobility Guide", text: "DVLA fuel-cap ride share & bus routes.", href: "/travel" },
+  { icon: "", title: "Student Portal", text: "Arrival checklists, GP registration & university guides.", href: "/portal/students" },
+  { icon: "", title: "Community Voice", text: "Peer support, petitions, and community Q&A.", href: "/community-voice" },
+  { icon: "", title: "Community Marketplace", text: "Peer-to-peer buy, sell, and pre-loved item exchange.", href: SITES.market.origin },
+  { icon: "", title: "Events & Culture Hub", text: "Community gatherings, cultural celebrations & workshops.", href: "/events" },
+  { icon: "", title: "Resources & Heritage Hub", text: "Local advice signposting and history archives.", href: "/resources" },
+  { icon: "", title: "Impact & Volunteer Hub [ACTIVE]", text: "Verified time-bank & volunteering platform.", href: "/volunteer" },
 ] as const;
 
 export type Metrics = { hours: number; carePacks: number; businesses: number; references: number; students: number; activeVolunteers: number };

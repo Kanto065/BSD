@@ -1,3 +1,4 @@
+import HeroScene from "@/components/hub/HeroScene";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { apiGet, publicApiBase } from "@/lib/api";
@@ -26,14 +27,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <main>
-      <section className="bg-navy-shell px-4 py-12 text-white sm:py-16">
+      <section className="relative isolate overflow-hidden bg-navy-shell px-4 py-12 text-white sm:py-16">
+        <HeroScene mod="events" />
         <div className="mx-auto max-w-5xl">
           <p className="inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-bold tracking-wide text-teal-200">{COPY.pill}</p>
           <h1 className="mt-4 max-w-[24ch] font-heading text-3xl font-bold tracking-tight sm:text-5xl">{COPY.h1}</h1>
           <p className="mt-3 max-w-[60ch] text-lg text-slate-200">{COPY.sub}</p>
           <p className="mt-3 max-w-[60ch] text-sm text-teal-200">{COPY.ecosystem}</p>
           <ul role="list" className="mt-4 flex flex-wrap gap-2 text-sm">
-            {COPY.ribbon.map((r) => <li key={r} className="rounded-full bg-white/10 px-3 py-1.5">✅ {r}</li>)}
+            {COPY.ribbon.map((r) => <li key={r} className="rounded-full bg-white/10 px-3 py-1.5">{r}</li>)}
           </ul>
           <div className="mt-6 flex flex-wrap gap-3">
             <a href="#feed" className={`${cta} bg-white text-navy-shell`}>Browse Events</a>

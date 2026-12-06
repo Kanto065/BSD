@@ -27,15 +27,15 @@ export const SOS_TEXT: Dict<SosText> = {
     tagline: SOS.tagline,
     dignity: SOS.dignity,
     close: "Close",
-    nhs: { label: "🏥 Urgent NHS / Medical Signpost", hotlines: [nhs111, police] },
+    nhs: { label: "Urgent NHS / Medical Signpost", hotlines: [nhs111, police] },
     food: {
-      label: "🍲 Emergency Food & Warm Hub Locator",
+      label: "Emergency Food & Warm Hub Locator",
       heading: SOS.hubsHeading,
       hubs: [...SOS.hubs],
       mapLabel: SOS.mapLabel,
       hubsLink: "See all warm hubs and opening times",
     },
-    help: { label: "🤝 Confidential Community Help", hotlines: [samaritans, consulate], requestLink: "Make a confidential request" },
+    help: { label: "Confidential Community Help", hotlines: [samaritans, consulate], requestLink: "Make a confidential request" },
     careLink: "Visit the Community Care & Support Hub",
   },
   bn: {
@@ -44,14 +44,14 @@ export const SOS_TEXT: Dict<SosText> = {
     dignity: "গোপনীয় ও নিরাপদ: BayConnect থেকে হেল্পলাইনে কল করলে আপনার পরিচয় কোথাও রাখা বা জমা হয় না।",
     close: "বন্ধ করুন",
     nhs: {
-      label: "🏥 জরুরি NHS / চিকিৎসা সহায়তা",
+      label: "জরুরি NHS / চিকিৎসা সহায়তা",
       hotlines: [
         bnHot(nhs111, "NHS জরুরি চিকিৎসা হেল্পলাইন (111)", "প্রাণঘাতী নয় এমন জরুরি চিকিৎসা পরামর্শ আর NHS Wales-এর সঠিক সেবার খোঁজ।", "NHS 111-এ কল করুন"),
         bnHot(police, "UK পুলিশ, ফায়ার ও জরুরি সেবা (999 / 101)", "সামনে বিপদ থাকলে 999, আর জরুরি নয় এমন বিষয় পুলিশকে জানাতে 101।", "999-এ কল করুন"),
       ],
     },
     food: {
-      label: "🍲 জরুরি খাবার ও ওয়ার্ম হাব খুঁজুন",
+      label: "জরুরি খাবার ও ওয়ার্ম হাব খুঁজুন",
       heading: "সোয়ানসির কাছাকাছি ওয়ার্ম হাব ও ফুডব্যাংক",
       hubs: [
         { name: SOS.hubs[0].name, where: SOS.hubs[0].where, services: "যে কেউ চলে আসতে পারেন, গরম চা-কফি, বন্ধুসুলভ পরামর্শ আর কমিউনিটির সাহায্য।" },
@@ -63,7 +63,7 @@ export const SOS_TEXT: Dict<SosText> = {
       hubsLink: "সব ওয়ার্ম হাব আর খোলার সময় দেখুন",
     },
     help: {
-      label: "🤝 গোপনীয় কমিউনিটি সহায়তা",
+      label: "গোপনীয় কমিউনিটি সহায়তা",
       hotlines: [
         bnHot(samaritans, "Samaritans মানসিক সহায়তা (116 123)", "দিনরাত ২৪ ঘণ্টা ফ্রি, গোপনে মন খুলে কথা বলার মানুষ।", "Samaritans-এ কল করুন (116 123)"),
         bnHot(consulate, "বাংলাদেশ হাই কমিশন, লন্ডন (+44 20 7584 0081)", "কনস্যুলার সহায়তা, পাসপোর্ট হারালে, আর প্রবাসীদের জরুরি পরামর্শ।", "কনস্যুলার ডেস্কে কল করুন"),

@@ -1,3 +1,4 @@
+import HeroScene from "@/components/hub/HeroScene";
 import Link from "next/link";
 import { Shield } from "lucide-react";
 import { apiGet } from "@/lib/api";
@@ -29,7 +30,8 @@ export default async function CareHome() {
 
   return (
     <main>
-      <section className="bg-navy-shell text-white">
+      <section className="relative isolate overflow-hidden bg-navy-shell text-white">
+        <HeroScene mod="care" />
         <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
           <p className="inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide">{HERO.badge}</p>
           <p className="mt-3 text-sm font-semibold text-teal-200">{HERO.tagline}</p>

@@ -88,3 +88,10 @@ body {
 /* Hub data saver (set from the utility bar): hide images that are not essential. Mark an image data-essential to keep it. */
 .data-saver img:not([data-essential]),
 .data-saver video { display: none; }
+
+/* Card surface for the reactbits SpotlightCard, so it follows the hub's light and dark themes. */
+:root { --card-surface: #ffffff; --card-border: rgb(15 23 42 / 0.08); }
+.dark { --card-surface: #0f172a; --card-border: rgb(255 255 255 / 0.08); }
+
+/* Module hero signal ring (components/hub/HeroScene.tsx): grows and fades, used under motion-safe only. */
+@keyframes signal { from { transform: scale(1); opacity: 0.8; } to { transform: scale(1.9); opacity: 0; } }

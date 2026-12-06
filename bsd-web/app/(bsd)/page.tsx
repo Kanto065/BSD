@@ -10,6 +10,11 @@ import BusinessCard from "@/components/BusinessCard";
 import { featured } from "@/lib/api";
 import { HOME_FAQ, SITE_DESCRIPTION, ZONES } from "@/lib/content";
 import ZoneSelect from "@/components/ZoneSelect";
+import BlurText from "@/components/rb/BlurText";
+
+// One soft colour per category tile (ink 700 on a 100 tile, AA) and one line per zone card.
+const TILE = ["bg-teal-100 text-teal-700", "bg-amber-100 text-amber-700", "bg-rose-100 text-rose-700", "bg-sky-100 text-sky-700", "bg-violet-100 text-violet-700", "bg-orange-100 text-orange-700", "bg-emerald-100 text-emerald-700"];
+const ZONE_LINE = ["bg-teal-400", "bg-sky-400", "bg-amber-400"];
 import { HOMEPAGE_TILES, getCategories } from "@/lib/taxonomy";
 
 // Rendered on every visit with fresh data from the API, so a listing approved, edited or removed in the admin panel
@@ -49,7 +54,7 @@ const OWNER_STEPS: Step[] = [
 function StepList({ title, steps }: { title: string; steps: Step[] }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(12,46,66,0.05)]">
-      <h3 className="text-sm font-bold uppercase tracking-wide text-brand-teal-dark">{title}</h3>
+      <h3 className="text-sm font-semibold text-brand-teal-dark">{title}</h3>
       <ol className="mt-4 space-y-3">
         {steps.map((s, i) => (
           <li key={s.label} className="flex items-center gap-3">
@@ -82,18 +87,20 @@ export default async function HomePage() {
       {/* 1. Popular categories */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-brand-navy sm:text-3xl">{text("home-categories", "title")}</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-brand-navy sm:text-3xl">{text("home-categories", "title")}</h2>
           <p className="mt-2 text-slate-600">{text("home-categories", "body")}</p>
         </div>
         <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
-          {popular.map((c) => (
+          {popular.map((c, i) => (
             <Link
               key={c.slug}
               href={`/categories/${c.slug}`}
-              className="card-lift press rounded-xl border border-slate-200 bg-white p-4 text-center text-sm font-semibold text-brand-navy"
+              className="card-lift press group flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-4 text-center text-sm font-medium text-brand-navy"
             >
-              <c.icon className="mx-auto h-7 w-7 text-brand-teal" aria-hidden="true" />
-              <span className="mt-2 block">{c.name}</span>
+              <span className={`flex size-12 items-center justify-center rounded-xl transition-transform duration-200 ease-out group-hover:-translate-y-0.5 ${TILE[i % TILE.length]}`}>
+                <c.icon className="size-6" strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <span className="mt-3 block">{c.name}</span>
             </Link>
           ))}
         </div>
@@ -116,13 +123,14 @@ export default async function HomePage() {
       <section className="bg-slate-50 px-4 py-16 sm:px-6">
         <div className="mx-auto max-w-6xl">
           <div className="text-center">
-            <h2 className="text-2xl font-bold text-brand-navy sm:text-3xl">{text("home-zones", "title")}</h2>
+            <h2 className="text-2xl font-semibold tracking-tight text-brand-navy sm:text-3xl">{text("home-zones", "title")}</h2>
             <p className="mt-2 text-slate-600">{text("home-zones", "body")}</p>
           </div>
           <div className="mt-8 grid gap-6 md:grid-cols-3">
             {ZONES.map((z) => (
-              <div key={z.slug} className="card-lift flex flex-col rounded-2xl border border-slate-200 bg-white p-6">
-                <h3 className="text-lg font-bold text-brand-navy">
+              <div key={z.slug} className="card-lift relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-6">
+                <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${ZONE_LINE[ZONES.indexOf(z) % ZONE_LINE.length]}`} />
+                <h3 className="text-lg font-semibold text-brand-navy">
                   Zone {z.number}: {z.name}
                 </h3>
                 <p className="mt-3 text-sm text-slate-600">
@@ -152,7 +160,7 @@ export default async function HomePage() {
       {/* 3. Featured and verified (Community Verified listings only, empty until there is data) */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-brand-navy sm:text-3xl">{text("home-featured", "title")}</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-brand-navy sm:text-3xl">{text("home-featured", "title")}</h2>
           {/* CLIENT-REVIEW: client copy, left as written. "{text("home-featured", "body")}"
               sits close to what the Legal Disclaimer disclaims. */}
           <p className="mt-2 text-slate-600">Hand-verified for operational quality & accuracy</p>
@@ -189,7 +197,7 @@ export default async function HomePage() {
       {/* 4. Business owner */}
       <section className="on-dark bg-brand-navy px-4 py-16 text-white sm:px-6">
         <div className="mx-auto max-w-5xl text-center">
-          <h2 className="text-2xl font-bold sm:text-3xl">{text("home-owner", "title")}</h2>
+          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{text("home-owner", "title")}</h2>
           <p className="mt-2 text-slate-200">
             {text("home-owner", "body")}
           </p>
@@ -197,7 +205,7 @@ export default async function HomePage() {
             {OWNER_BENEFITS.map((b) => (
               <div key={b.title} className="rounded-2xl bg-white/10 p-6 ring-1 ring-inset ring-white/10">
                 <b.icon className="h-7 w-7 text-brand-teal" aria-hidden="true" />
-                <h3 className="mt-3 text-lg font-bold">{b.title}</h3>
+                <h3 className="mt-3 text-lg font-semibold">{b.title}</h3>
                 <p className="mt-1 text-sm text-slate-200">{b.text}</p>
               </div>
             ))}
@@ -219,7 +227,7 @@ export default async function HomePage() {
       {/* 5. How it works */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="text-center">
-          <h2 className="text-2xl font-bold text-brand-navy sm:text-3xl">{text("home-how", "title")}</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-brand-navy sm:text-3xl">{text("home-how", "title")}</h2>
           <p className="mt-2 text-slate-600">{text("home-how", "body")}</p>
         </div>
         <div className="mt-8 grid gap-6 md:grid-cols-2">
@@ -235,7 +243,7 @@ export default async function HomePage() {
       {/* 6. FAQ accordion */}
       <section className="bg-slate-50 px-4 py-16 sm:px-6">
         <div className="mx-auto max-w-3xl">
-          <h2 className="text-center text-2xl font-bold text-brand-navy sm:text-3xl">{text("home-faq", "title")}</h2>
+          <h2 className="text-center text-2xl font-semibold tracking-tight text-brand-navy sm:text-3xl">{text("home-faq", "title")}</h2>
           <div className="mt-8 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(12,46,66,0.05)]">
             {HOME_FAQ.map((item) => (
               <details key={item.question} className="group px-5 py-4">
@@ -256,14 +264,12 @@ export default async function HomePage() {
   return (
     <>
       {/* Hero: exact copy per "Exact Copy & Field Specifications" in the Homepage Header doc */}
-      <section className="bg-gradient-to-b from-brand-navy/[0.07] via-brand-blue/[0.03] to-white px-4 py-14 text-center sm:px-6 sm:py-20">
+      <section className="border-b border-slate-100 bg-white px-4 py-14 text-center sm:px-6 sm:py-20">
         <div className="mx-auto max-w-4xl">
           <span className="inline-block rounded-full bg-sky-100 px-4 py-1 text-sm font-semibold text-brand-blue">
             Swansea Bay & South West Wales Edition
           </span>
-          <h1 className="mt-6 text-4xl font-bold tracking-tight text-brand-navy sm:text-5xl">
-            Bangladeshi Business & Service Directory
-          </h1>
+          <BlurText as="h1" text="Bangladeshi Business & Service Directory" trigger="load" delay={70} className="mt-6 justify-center text-4xl font-semibold tracking-tight text-brand-navy sm:text-5xl" />
           <p className="mx-auto mt-5 max-w-3xl text-lg text-slate-600">
             Connecting trusted local businesses, professionals, and community services across Swansea, Neath Port
             Talbot & Carmarthenshire (Postcodes SA1 to SA34).

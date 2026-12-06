@@ -38,7 +38,7 @@ export default function OrgCards({ drops }: { drops: DropIn[] }) {
               onClick={() => { setOpen(o); dlg.current?.showModal(); }}
               className="press mt-3 inline-flex min-h-12 items-center rounded-full border-2 border-top-bar px-5 text-sm font-semibold text-top-bar hover:bg-slate-100 dark:border-sky-300 dark:text-sky-300 dark:hover:bg-slate-800"
             >
-              ℹ️ {HOME.orgView[lang]}
+              {HOME.orgView[lang]}
             </button>
           </li>
         ))}

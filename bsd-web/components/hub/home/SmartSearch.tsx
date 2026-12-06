@@ -170,7 +170,7 @@ export default function SmartSearch({ apiBase, initial = {}, live = false }: { a
         <details className="mt-3 rounded-2xl bg-white/10 ring-1 ring-white/20 [&_label]:text-slate-100">
           <summary className="flex min-h-12 cursor-pointer list-none items-center px-4 text-sm font-semibold text-white">{t(SEARCH.filters, lang)} ▾</summary>
           <div className="grid gap-3 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="text-sm font-semibold">📍 {t(SEARCH.zone, lang)}
+            <label className="text-sm font-semibold">{t(SEARCH.zone, lang)}
               <select value={f.zone ?? ""} onChange={(e) => set({ zone: e.target.value || undefined, area: undefined })} className={`${field} mt-1`}>
                 <option value="">{t(SEARCH.zoneAll, lang)}</option>
                 {ZONES.map((z, i) => <option key={z.slug} value={z.slug}>{t(SEARCH.zones[i]!, lang)}</option>)}
@@ -188,21 +188,21 @@ export default function SmartSearch({ apiBase, initial = {}, live = false }: { a
                 {localities.map((a) => <option key={a} value={a}>{a}</option>)}
               </select>
             </label>
-            <label className="text-sm font-semibold">🏷️ {t(SEARCH.searchIn, lang)}
+            <label className="text-sm font-semibold">{t(SEARCH.searchIn, lang)}
               <select value={f.tab} onChange={(e) => set({ tab: e.target.value })} className={`${field} mt-1`}>
                 {TABS.map((x) => <option key={x.key} value={x.key}>{x.key === "all" ? t(SEARCH.allHubs, lang) : tabLabel(x.key)}</option>)}
               </select>
             </label>
-            <label className="text-sm font-semibold">🎯 {t(SEARCH.radius, lang)}
+            <label className="text-sm font-semibold">{t(SEARCH.radius, lang)}
               <select value={f.miles} onChange={(e) => set({ miles: e.target.value })} className={`${field} mt-1`}>
                 {["1", "5", "10"].map((m) => <option key={m} value={m}>{fill(t(SEARCH.miles, lang), { n: m })}</option>)}
               </select>
             </label>
             <label className="flex min-h-12 items-center gap-3 text-sm font-semibold sm:mt-6">
-              <input type="checkbox" checked={!!f.verified} onChange={(e) => set({ verified: e.target.checked })} className="h-5 w-5" />🛡️ {t(SEARCH.verified, lang)}
+              <input type="checkbox" checked={!!f.verified} onChange={(e) => set({ verified: e.target.checked })} className="h-5 w-5" />{t(SEARCH.verified, lang)}
             </label>
             <label className="flex min-h-12 items-center gap-3 text-sm font-semibold sm:mt-6">
-              <input type="checkbox" checked={!!f.free} onChange={(e) => set({ free: e.target.checked })} className="h-5 w-5" />🆓 {t(SEARCH.free, lang)}
+              <input type="checkbox" checked={!!f.free} onChange={(e) => set({ free: e.target.checked })} className="h-5 w-5" />{t(SEARCH.free, lang)}
             </label>
           </div>
         </details>

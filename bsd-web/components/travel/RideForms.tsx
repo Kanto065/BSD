@@ -97,7 +97,7 @@ function Form({ apiBase }: { apiBase: string }) {
       <div className="rounded-xl border-2 border-amber-600 bg-amber-50 p-3">
         <label className="flex cursor-pointer items-start gap-3 text-slate-900">
           <input type="checkbox" checked={f.consent} onChange={(e) => set("consent", e.target.checked)} className="mt-1 h-6 w-6 shrink-0 accent-top-bar" aria-describedby="e-consent" />
-          <span><strong>⚠️ Statutory Carpooling Consent.</strong> {s.consent}</span>
+          <span><strong>Statutory Carpooling Consent.</strong> {s.consent}</span>
         </label>
         {err("consent")}
       </div>

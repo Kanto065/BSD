@@ -50,7 +50,7 @@ describe("outbox", () => {
 describe("SOS and offline text", () => {
   it("has the three options in the client's words, with every hotline inside, in both languages", () => {
     const en = SOS_TEXT.en;
-    expect([en.nhs.label, en.food.label, en.help.label]).toEqual(["🏥 Urgent NHS / Medical Signpost", "🍲 Emergency Food & Warm Hub Locator", "🤝 Confidential Community Help"]);
+    expect([en.nhs.label, en.food.label, en.help.label]).toEqual(["Urgent NHS / Medical Signpost", "Emergency Food & Warm Hub Locator", "Confidential Community Help"]);
     for (const lang of ["en", "bn"] as const) {
       const s = SOS_TEXT[lang];
       expect([...s.nhs.hotlines, ...s.help.hotlines].map((h) => h.tel).sort()).toEqual(SOS.hotlines.map((h) => h.tel).sort());

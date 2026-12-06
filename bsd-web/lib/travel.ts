@@ -20,7 +20,7 @@ export const COPY = {
   settleTag: "Your complete 7-day onboarding checklist, student travel discounts, and local council utilities in one place.",
   rideTitle: "Non-Commercial Airport & Regional Fuel-Cap Carpooling",
   rideTag: "Safe, cost-sharing carpooling adhering strictly to UK DVLA rules.",
-  bdTitle: "UK ↔ Bangladesh Heritage Travel & NVR Helper",
+  bdTitle: "UK Bangladesh Heritage Travel & NVR Helper",
   bdTag: "Comprehensive guidance for diaspora travel, consular NVR forms, and local transit.",
   walesTitle: "Explore South Wales & Local BSD Directory",
   walesTag: "Discover local attractions, Halal dining, and partner discounts with BSD Wales.",
@@ -33,10 +33,10 @@ export const COPY = {
 } as const;
 
 export const JOURNEYS = [
-  { href: "#settle", icon: "🔰", title: "New To Wales", lines: ["7-Day Settlement Checklist", "BRP, Bank, GP & NHS Setup Guide", "Postcode Bin Collection Reminder"], cta: "Start Newcomer Journey" },
-  { href: "#bangladesh", icon: "🇧🇩", title: "Going To Bangladesh", lines: ["NVR Application & Document Guide", "High Commission Consular Helper", "Dhaka/Sylhet Airport to Region Transit"], cta: "View Bangladesh Travel Guide" },
-  { href: "/travel/rides", icon: "🚗", title: "DVLA Ride Sharing", lines: ["DVLA Fuel-Cap Protected Carpooling", "Swansea ↔ LHR / CWL Airport Shuttles", "Verified Student & Resident Drivers"], cta: "Find or Post a Ride" },
-  { href: "#wales", icon: "🏖", title: "Explore South Wales", lines: ["Gower, Mumbles & Brecon Attractions", "BSD Wales Halal Dining Locator", "Local Transit & Bus Pass Hacks"], cta: "Discover South Wales" },
+  { href: "#settle", icon: "", title: "New To Wales", lines: ["7-Day Settlement Checklist", "BRP, Bank, GP & NHS Setup Guide", "Postcode Bin Collection Reminder"], cta: "Start Newcomer Journey" },
+  { href: "#bangladesh", icon: "", title: "Going To Bangladesh", lines: ["NVR Application & Document Guide", "High Commission Consular Helper", "Dhaka/Sylhet Airport to Region Transit"], cta: "View Bangladesh Travel Guide" },
+  { href: "/travel/rides", icon: "", title: "DVLA Ride Sharing", lines: ["DVLA Fuel-Cap Protected Carpooling", "Swansea LHR / CWL Airport Shuttles", "Verified Student & Resident Drivers"], cta: "Find or Post a Ride" },
+  { href: "#wales", icon: "", title: "Explore South Wales", lines: ["Gower, Mumbles & Brecon Attractions", "BSD Wales Halal Dining Locator", "Local Transit & Bus Pass Hacks"], cta: "Discover South Wales" },
 ] as const;
 
 export const SOS_LINES = [
@@ -50,7 +50,7 @@ export type ChecklistDay = { day: number; title: string; summary: string; ctas: 
 // Day titles and button labels are the client's. CLIENT-REVIEW: the summaries are our English wording of the client's Bangla
 // text, and the links are official pages where we know one, otherwise the Newcomer Portal.
 export const CHECKLIST: ChecklistDay[] = [
-  { day: 1, title: "Transit to Swansea (LHR/CWL/LGW ↔ Swansea)", summary: "National Express coaches (508 / 201), GWR train services, travel time of 3.5 to 4 hours and a comparison of luggage limits.",
+  { day: 1, title: "Transit to Swansea (LHR/CWL/LGW Swansea)", summary: "National Express coaches (508 / 201), GWR train services, travel time of 3.5 to 4 hours and a comparison of luggage limits.",
     ctas: [{ label: "Open Day 1 Full Guide", href: "/portal/newcomers" }, { label: "View Terminal Maps", href: "#transit" }] },
   { day: 2, title: "BRP Collection & Online eVisa Setup", summary: "How to collect a BRP from a Swansea Post Office, update the UK immigration dashboard and generate an online eVisa Share Code.",
     ctas: [{ label: "BRP Post Office Locator", href: "/portal/newcomers" }, { label: "eVisa Setup Guide", href: "https://www.gov.uk/get-access-evisa" }] },
@@ -67,10 +67,10 @@ export const CHECKLIST: ChecklistDay[] = [
 ];
 
 export const STUDENT_CARDS = [
-  { icon: "🎓", title: "16-25 & Student Railcard", lines: ["Save 1/3 on all UK train fares", "How to apply using .ac.uk email", "Link with Oyster/Contactless"], cta: "Apply Railcard Guide", href: "https://www.16-25railcard.co.uk/" },
-  { icon: "🚌", title: "First Bus & Unicycle Student Pass", lines: ["Unlimited travel across Swansea", "Bay & Singleton Campus Shuttle", "MKey App setup & M-Ticket passes"], cta: "View Student Bus Passes", href: "https://www.firstbus.co.uk/swansea-and-south-west-wales" },
-  { icon: "🚆", title: "Trainline & GWR Smart Tickets", lines: ["Split-ticketing for cheap travel", "Swansea to London Paddington route", "Advance ticket booking hacks"], cta: "Route & Fare Helper", href: "https://www.gwr.com/" },
-  { icon: "✈️", title: "National Express Airport Coach", lines: ["1/3 off with Young Person Coachcard", "Direct routes LHR/CWL ↔ Swansea", "Luggage allowance & terminal map"], cta: "Airport Coach Guide", href: "https://www.nationalexpress.com/" },
+  { icon: "", title: "16-25 & Student Railcard", lines: ["Save 1/3 on all UK train fares", "How to apply using .ac.uk email", "Link with Oyster/Contactless"], cta: "Apply Railcard Guide", href: "https://www.16-25railcard.co.uk/" },
+  { icon: "", title: "First Bus & Unicycle Student Pass", lines: ["Unlimited travel across Swansea", "Bay & Singleton Campus Shuttle", "MKey App setup & M-Ticket passes"], cta: "View Student Bus Passes", href: "https://www.firstbus.co.uk/swansea-and-south-west-wales" },
+  { icon: "", title: "Trainline & GWR Smart Tickets", lines: ["Split-ticketing for cheap travel", "Swansea to London Paddington route", "Advance ticket booking hacks"], cta: "Route & Fare Helper", href: "https://www.gwr.com/" },
+  { icon: "", title: "National Express Airport Coach", lines: ["1/3 off with Young Person Coachcard", "Direct routes LHR/CWL Swansea", "Luggage allowance & terminal map"], cta: "Airport Coach Guide", href: "https://www.nationalexpress.com/" },
 ] as const;
 
 export const NVR_TABS = [
@@ -113,14 +113,14 @@ export const FAQ = [
 ] as const;
 
 export const SERVICES = [
-  { icon: "🏠", title: "Housing & Sublet Shield", text: "Verified rooms, anti-scam viewing tips, and rent PW to PCM calculator.", cta: "Explore Housing", href: "/housing" },
-  { icon: "💼", title: "Jobs, Skills & Career Hub", text: "Student 20h UKVI safe jobs, ATS CV builder, and National Minimum Wage roles.", cta: "Find Jobs", href: "/jobs" },
-  { icon: "💳", title: "Privilege Pass & Deals", text: "Exclusive local discounts and dynamic QR pass across 50+ merchants in SA1–SA34.", cta: "View Local Deals", href: SITES.card.origin },
-  { icon: "🏢", title: "BSD Wales Directory", text: "Verified local Bangladeshi businesses, halal dining, Asian groceries, and trades.", cta: "Search Directory", href: SITES.bsd.origin },
-  { icon: "🛒", title: "Community Marketplace", text: "Zero-commission P2P trading, B2B equipment, and free give-away items.", cta: "Browse Marketplace", href: SITES.market.origin },
-  { icon: "🤝", title: "Community Care & Support Hub", text: "Confidential support, emergency foodbank signposts, and festivity care packs.", cta: "Request Support", href: "/care" },
-  { icon: "🎓", title: "Student Portal", text: "University academic guides, campus support, and student-specific resources.", cta: "Access Student Hub", href: "/portal/students" },
-  { icon: "🔰", title: "Newcomer Portal", text: "First 30-day arrival checklist, GP registration, UK bank account, and council tax setup.", cta: "Access Newcomer Hub", href: "/portal/newcomers" },
+  { icon: "", title: "Housing & Sublet Shield", text: "Verified rooms, anti-scam viewing tips, and rent PW to PCM calculator.", cta: "Explore Housing", href: "/housing" },
+  { icon: "", title: "Jobs, Skills & Career Hub", text: "Student 20h UKVI safe jobs, ATS CV builder, and National Minimum Wage roles.", cta: "Find Jobs", href: "/jobs" },
+  { icon: "", title: "Privilege Pass & Deals", text: "Exclusive local discounts and dynamic QR pass across 50+ merchants in SA1–SA34.", cta: "View Local Deals", href: SITES.card.origin },
+  { icon: "", title: "BSD Wales Directory", text: "Verified local Bangladeshi businesses, halal dining, Asian groceries, and trades.", cta: "Search Directory", href: SITES.bsd.origin },
+  { icon: "", title: "Community Marketplace", text: "Zero-commission P2P trading, B2B equipment, and free give-away items.", cta: "Browse Marketplace", href: SITES.market.origin },
+  { icon: "", title: "Community Care & Support Hub", text: "Confidential support, emergency foodbank signposts, and festivity care packs.", cta: "Request Support", href: "/care" },
+  { icon: "", title: "Student Portal", text: "University academic guides, campus support, and student-specific resources.", cta: "Access Student Hub", href: "/portal/students" },
+  { icon: "", title: "Newcomer Portal", text: "First 30-day arrival checklist, GP registration, UK bank account, and council tax setup.", cta: "Access Newcomer Hub", href: "/portal/newcomers" },
 ] as const;
 
 // Action chips and the search box. No AI: a plain keyword match over this small index, with a few Banglish words.

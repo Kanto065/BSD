@@ -41,7 +41,7 @@ function Inner({ apiBase }: { apiBase: string }) {
       <div className={card}>
         <h2 className="font-heading text-xl font-bold text-navy-shell">Join as a Volunteer</h2>
         <p className="mt-2 text-slate-800">It is free and flexible. Your postcode sector is the only place ever shown on the public board.</p>
-        <button type="button" onClick={() => void run(() => impact.join(apiBase))} className="press mt-4 min-h-12 rounded-full bg-top-bar px-6 font-semibold text-white">🤝 Join as a Volunteer</button>
+        <button type="button" onClick={() => void run(() => impact.join(apiBase))} className="press mt-4 min-h-12 rounded-full bg-top-bar px-6 font-semibold text-white">Join as a Volunteer</button>
         {error && <p role="alert" className="mt-2 text-red-700">{error}</p>}
       </div>
     );
@@ -53,19 +53,19 @@ function Inner({ apiBase }: { apiBase: string }) {
     <div className="space-y-5">
       {error && <p role="alert" className="font-semibold text-red-800">{error}</p>}
       <section className={card} aria-label="Summary">
-        <p className="text-lg font-semibold text-navy-shell">⏱️ Logged Hours: {hoursLabel(me.hours)} {me.tier ? `(${tierLabel} ${me.tier.charAt(0)}${me.tier.slice(1).toLowerCase()} Tier)` : ""}</p>
-        <p className="mt-1 text-slate-800">📜 Earned References: {me.references.length} UK Reference{me.references.length === 1 ? "" : "s"} Unlocked{me.next ? ` | ${me.next.remainingHours} more hours to ${me.next.tier.toLowerCase()}` : ""}</p>
-        <p className="mt-1 text-slate-800">🔄 Time Bank: {me.timeBank.available} credit{me.timeBank.available === 1 ? "" : "s"} available</p>
+        <p className="text-lg font-semibold text-navy-shell">Logged Hours: {hoursLabel(me.hours)} {me.tier ? `(${tierLabel} ${me.tier.charAt(0)}${me.tier.slice(1).toLowerCase()} Tier)` : ""}</p>
+        <p className="mt-1 text-slate-800">Earned References: {me.references.length} UK Reference{me.references.length === 1 ? "" : "s"} Unlocked{me.next ? ` | ${me.next.remainingHours} more hours to ${me.next.tier.toLowerCase()}` : ""}</p>
+        <p className="mt-1 text-slate-800">Time Bank: {me.timeBank.available} credit{me.timeBank.available === 1 ? "" : "s"} available</p>
         <div className="mt-3">
-          <p className="font-semibold text-slate-900">🛡️ Visa Safety Bar: {g.hours} / {g.limit} Hours Used This Week</p>
+          <p className="font-semibold text-slate-900">Visa Safety Bar: {g.hours} / {g.limit} Hours Used This Week</p>
           <div role="progressbar" aria-label="Weekly hours" aria-valuemin={0} aria-valuemax={g.limit} aria-valuenow={g.hours} className="mt-1 h-3 overflow-hidden rounded-full bg-slate-300">
             <div className={`h-full ${g.status === "LOCKED" ? "bg-red-700" : g.status === "AMBER" ? "bg-amber-600" : "bg-top-bar"}`} style={{ width: `${pct}%` }} />
           </div>
           <p className="mt-1 text-sm text-slate-800">{g.tracked ? GUARD_TEXT[g.status] : "The weekly limit check is for verified students in term time."} (Jobs {g.jobHours}h + volunteering {g.volunteerHours}h)</p>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link href="/volunteer/checkin" className="press inline-flex min-h-12 items-center rounded-full bg-top-bar px-5 font-semibold text-white">📍 Start Field Task (QR Check-in)</Link>
-          <Link href="/volunteer/skills" className="press inline-flex min-h-12 items-center rounded-full px-5 font-semibold text-top-bar ring-2 ring-top-bar">🔄 Skill Barter</Link>
+          <Link href="/volunteer/checkin" className="press inline-flex min-h-12 items-center rounded-full bg-top-bar px-5 font-semibold text-white">Start Field Task (QR Check-in)</Link>
+          <Link href="/volunteer/skills" className="press inline-flex min-h-12 items-center rounded-full px-5 font-semibold text-top-bar ring-2 ring-top-bar">Skill Barter</Link>
         </div>
         <label className="mt-4 flex min-h-12 items-center gap-3 font-semibold text-slate-900">
           <input type="checkbox" className="h-6 w-6 accent-top-bar" checked={me.leaderboard} onChange={(e) => void run(() => impact.patch(apiBase, { leaderboard: e.target.checked }))} />
@@ -80,7 +80,7 @@ function Inner({ apiBase }: { apiBase: string }) {
             {me.references.map((r) => (
               <li key={r.code} className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-slate-900">{r.tier.charAt(0)}{r.tier.slice(1).toLowerCase()} | {r.hours}h | {r.code}</span>
-                <Link href={`/volunteer/letter/${r.code}`} className="press inline-flex min-h-12 items-center rounded-full px-4 font-semibold text-top-bar ring-2 ring-top-bar">📄 Download Reference (PDF)</Link>
+                <Link href={`/volunteer/letter/${r.code}`} className="press inline-flex min-h-12 items-center rounded-full px-4 font-semibold text-top-bar ring-2 ring-top-bar">Download Reference (PDF)</Link>
               </li>
             ))}
           </ul>

@@ -1,6 +1,7 @@
 import type { Dict } from "@/lib/i18n";
 import type { Tab } from "@/lib/hub-query";
 import { SITES } from "@/lib/site";
+import type { ModuleKey } from "@/components/hub/modules";
 
 // bayconnect.uk homepage and hub search (rev3). English is the client's homepage specification word for word
 // (BAYCONNECT ECOSYSTEM: HOMEPAGE STRUCTURE & FUNCTIONAL SPECIFICATION). Lines marked CLIENT-REVIEW are ours.
@@ -93,7 +94,7 @@ export const HOME = {
     businesses: l("Businesses", "ব্যবসা"), members: l("Members", "সদস্য"), passHolders: l("Pass Holders", "পাস হোল্ডার"), housing: l("Housing Listings", "হাউজিং লিস্টিং"),
     jobs: l("Jobs", "চাকরি"), volunteerHours: l("Logged Volunteer Hours", "লগ করা ভলান্টিয়ার ঘণ্টা"), carePacks: l("Care & Festivity Packs Shared", "কেয়ার ও উৎসবের প্যাক বিতরণ"),
   },
-  trending: { jobs: l("🔥 Latest Jobs", "🔥 নতুন চাকরি"), housing: l("🏠 New Housing", "🏠 নতুন বাসা"), events: l("📅 Upcoming Events", "📅 আসন্ন ইভেন্ট"), voice: l("🗣 Trending Discussions", "🗣 আলোচিত প্রশ্ন") },
+  trending: { jobs: l("Latest Jobs", "নতুন চাকরি"), housing: l("New Housing", "নতুন বাসা"), events: l("Upcoming Events", "আসন্ন ইভেন্ট"), voice: l("Trending Discussions", "আলোচিত প্রশ্ন") },
   seeMore: l("See more", "আরও দেখুন"),
   trust: [l("Resident Verified", "রেসিডেন্ট ভেরিফায়েড"), l("Business Verified", "বিজনেস ভেরিফায়েড"), l("OISC Signposting Compliant", "OISC সাইনপোস্টিং মেনে চলে"), l("DBS Checked Volunteers", "DBS চেক করা ভলান্টিয়ার")],
   trustLabel: l("Trust Ribbon", "বিশ্বাসের মানদণ্ড"),
@@ -114,7 +115,7 @@ export const DROP_STATE: Record<"OPEN_NOW" | "TODAY" | "LATER" | "TBC", L> = {
 };
 
 // Section 6 tabs and roles (lib/resources.ts keeps the English). Organisation names stay as they are.
-export const ORG_TAB_BN: Record<string, string> = { all: "সব হাব", youth: "ইয়ুথ ও BAME", welfare: "ড্রপ-ইন ও ওয়েলফেয়ার", faith: "ধর্মীয় ও সাংস্কৃতিক", books: "📖 ভলান্টিয়ার ও বই" };
+export const ORG_TAB_BN: Record<string, string> = { all: "সব হাব", youth: "ইয়ুথ ও BAME", welfare: "ড্রপ-ইন ও ওয়েলফেয়ার", faith: "ধর্মীয় ও সাংস্কৃতিক", books: "ভলান্টিয়ার ও বই" };
 export const ORG_ROLE_BN: Record<string, string> = {
   "BAME & Youth Support": "BAME ও তরুণদের সহায়তা", "Refugee & Asylum Care": "শরণার্থী ও অ্যাসাইলাম সহায়তা", "Local Support & Warm Hub": "স্থানীয় সহায়তা ও ওয়ার্ম হাব",
   "Volunteering Partner": "ভলান্টিয়ারিং পার্টনার", "Cultural & Spiritual Care": "সাংস্কৃতিক ও আধ্যাত্মিক সহায়তা",
@@ -150,19 +151,19 @@ export const FAQ: { q: L; a: L; href: string; cta: L }[] = [
   },
 ];
 
-export const CHIPS: { icon: string; label: L; href: string }[] = [
-  { icon: "🔰", label: l("Newcomer", "নতুন এসেছি"), href: "/portal/newcomers" },
-  { icon: "🔰", label: l("Student", "স্টুডেন্ট"), href: "/portal/students" },
-  { icon: "🏠", label: l("Housing", "বাসা"), href: "/housing" },
-  { icon: "💼", label: l("Jobs", "চাকরি"), href: "/jobs" },
-  { icon: "🛒", label: l("Marketplace", "মার্কেটপ্লেস"), href: market() },
-  { icon: "💳", label: l("Pass", "পাস"), href: card() },
-  { icon: "🚗", label: l("Ride Share", "রাইড শেয়ার"), href: "/travel#rides" },
-  { icon: "🤝", label: l("Volunteer", "ভলান্টিয়ার"), href: "/volunteer" },
+export const CHIPS: { icon: string; label: L; href: string; mod?: ModuleKey }[] = [
+  { icon: "", label: l("Newcomer", "নতুন এসেছি"), href: "/portal/newcomers", mod: "portal" },
+  { icon: "", label: l("Student", "স্টুডেন্ট"), href: "/portal/students", mod: "portal" },
+  { icon: "", label: l("Housing", "বাসা"), href: "/housing", mod: "housing" },
+  { icon: "", label: l("Jobs", "চাকরি"), href: "/jobs", mod: "jobs" },
+  { icon: "", label: l("Marketplace", "মার্কেটপ্লেস"), href: market(), mod: "market" },
+  { icon: "", label: l("Pass", "পাস"), href: card(), mod: "pass" },
+  { icon: "", label: l("Ride Share", "রাইড শেয়ার"), href: "/travel#rides", mod: "travel" },
+  { icon: "", label: l("Volunteer", "ভলান্টিয়ার"), href: "/volunteer", mod: "impact" },
 ];
-export const MORE_CHIPS: { icon: string; label: L; href: string }[] = [
-  { icon: "🗑️", label: l("Bin Day", "বিন ডে"), href: "#my-area" },
-  { icon: "🎁", label: l("Community Care", "কমিউনিটি কেয়ার"), href: "/care" },
+export const MORE_CHIPS: { icon: string; label: L; href: string; mod?: ModuleKey }[] = [
+  { icon: "", label: l("Bin Day", "বিন ডে"), href: "#my-area" },
+  { icon: "", label: l("Community Care", "কমিউনিটি কেয়ার"), href: "/care", mod: "care" },
 ];
 
 export type Role = "STUDENT" | "NEWCOMER" | "RESIDENT";
@@ -174,90 +175,90 @@ const p = (en: string, bn: string, href: string, note?: L): Pill => ({ label: l(
 // Section 3, cards 1 to 6.
 export const ESSENTIALS: HubCard[] = [
   {
-    key: "directory", icon: "🏪", name: l("BSD Wales Directory", "BSD Wales Directory"), href: bsd("/"),
+    key: "directory", icon: "", name: l("BSD Wales Directory", "BSD Wales Directory"), href: bsd("/"),
     line: l("Verified local halal dining, grocery stores, Asian supermarkets, local trades.", "ভেরিফায়েড হালাল রেস্টুরেন্ট, গ্রোসারি, এশিয়ান সুপারমার্কেট আর স্থানীয় কারিগর।"),
-    pills: [p("🌙 Halal Food & Groceries", "🌙 হালাল খাবার ও গ্রোসারি", bsd("/search?q=halal")), p("🛠️ Local Trades", "🛠️ স্থানীয় কারিগর", bsd("/search?q=trades")), p("📖 Print Book Order", "📖 প্রিন্ট বই অর্ডার", bsd("/download-pdf"))],
+    pills: [p("Halal Food & Groceries", "হালাল খাবার ও গ্রোসারি", bsd("/search?q=halal")), p("Local Trades", "স্থানীয় কারিগর", bsd("/search?q=trades")), p("Print Book Order", "প্রিন্ট বই অর্ডার", bsd("/download-pdf"))],
   },
   {
-    key: "pass", icon: "💳", name: l("Privilege Pass & Deals", "Privilege Pass & Deals"), href: card(),
+    key: "pass", icon: "", name: l("Privilege Pass & Deals", "Privilege Pass & Deals"), href: card(),
     line: l("Digital membership card with exclusive local merchant discounts, student/volunteer perks.", "ডিজিটাল মেম্বারশিপ কার্ড, স্থানীয় দোকানে বিশেষ ছাড় আর স্টুডেন্ট ও ভলান্টিয়ারদের জন্য বাড়তি সুবিধা।"),
-    pills: [p("🎟️ Get Digital Pass", "🎟️ ডিজিটাল পাস নিন", card("/pass")), p("🔥 Local Perks", "🔥 স্থানীয় সুবিধা", card("/partners")), p("🤝 Merchant Join", "🤝 দোকান হিসেবে যোগ দিন", card("/merchants")), p("💰 Exclusive Discounts", "💰 বিশেষ ছাড়", card("/savings"))],
+    pills: [p("Get Digital Pass", "ডিজিটাল পাস নিন", card("/pass")), p("Local Perks", "স্থানীয় সুবিধা", card("/partners")), p("Merchant Join", "দোকান হিসেবে যোগ দিন", card("/merchants")), p("Exclusive Discounts", "বিশেষ ছাড়", card("/savings"))],
   },
   {
-    key: "market", icon: "🛒", name: l("Community Marketplace", "Community Marketplace"), href: market(),
+    key: "market", icon: "", name: l("Community Marketplace", "Community Marketplace"), href: market(),
     line: l("Safe local buy & sell, free items/furniture exchange, and mutual aid listings.", "নিরাপদে কেনাবেচা, ফ্রি জিনিস ও ফার্নিচার আদান-প্রদান আর একে অপরকে সাহায্যের লিস্টিং।"),
-    pills: [p("📦 Buy & Sell", "📦 কেনাবেচা", market("/search")), p("🎁 Free Items Hub", "🎁 ফ্রি জিনিস", market("/search?free=true")), p("📍 Safe Exchange Spot", "📍 নিরাপদ লেনদেনের জায়গা", market("/safe-trading")), p("🔍 Lost & Found", "🔍 হারানো ও প্রাপ্তি", "/community-voice#lost-found")],
+    pills: [p("Buy & Sell", "কেনাবেচা", market("/search")), p("Free Items Hub", "ফ্রি জিনিস", market("/search?free=true")), p("Safe Exchange Spot", "নিরাপদ লেনদেনের জায়গা", market("/safe-trading")), p("Lost & Found", "হারানো ও প্রাপ্তি", "/community-voice#lost-found")],
   },
   {
-    key: "housing", icon: "🏠", name: l("Housing & Sublet Shield", "Housing & Sublet Shield"), href: "/housing",
+    key: "housing", icon: "", name: l("Housing & Sublet Shield", "Housing & Sublet Shield"), href: "/housing",
     line: l("Anti-scam tenancy guidance, verified student rooms, deposit protection, and rent calculators.", "প্রতারণা থেকে বাঁচার ভাড়াটিয়া গাইড, ভেরিফায়েড স্টুডেন্ট রুম, ডিপোজিট সুরক্ষা আর ভাড়ার ক্যালকুলেটর।"),
     pills: [
-      p("🏠 Smart Housing Match", "🏠 স্মার্ট হাউজিং ম্যাচ", "/housing/search", l("Get notified when a suitable room/property becomes available", "পছন্দমতো রুম বা বাসা খালি হলে জানিয়ে দেওয়া হবে")),
-      p("🛡️ Anti-Scam Shield", "🛡️ অ্যান্টি-স্ক্যাম শিল্ড", "/housing/safety"), p("🛏️ Verified Rooms", "🛏️ ভেরিফায়েড রুম", "/housing/search?verified=true"),
-      p("Student Housing", "স্টুডেন্ট হাউজিং", "/housing/search?q=student"), p("🧮 Deposit Calculator", "🧮 ডিপোজিট ক্যালকুলেটর", "/housing/tools"),
+      p("Smart Housing Match", "স্মার্ট হাউজিং ম্যাচ", "/housing/search", l("Get notified when a suitable room/property becomes available", "পছন্দমতো রুম বা বাসা খালি হলে জানিয়ে দেওয়া হবে")),
+      p("Anti-Scam Shield", "অ্যান্টি-স্ক্যাম শিল্ড", "/housing/safety"), p("Verified Rooms", "ভেরিফায়েড রুম", "/housing/search?verified=true"),
+      p("Student Housing", "স্টুডেন্ট হাউজিং", "/housing/search?q=student"), p("Deposit Calculator", "ডিপোজিট ক্যালকুলেটর", "/housing/tools"),
     ],
   },
   {
-    key: "jobs", icon: "💼", name: l("Jobs, Skills & Career", "Jobs, Skills & Career"), href: "/jobs",
+    key: "jobs", icon: "", name: l("Jobs, Skills & Career", "Jobs, Skills & Career"), href: "/jobs",
     line: l("Student 20-hour visa-safe job boards, local part-time opportunities, ESOL classes, and ATS CV builders.", "স্টুডেন্ট ভিসার ২০ ঘণ্টার নিয়ম মেনে চাকরি, স্থানীয় পার্ট-টাইম কাজ, ESOL ক্লাস আর ATS সিভি বানানোর টুল।"),
     pills: [
-      p("🎯 Smart Job Match", "🎯 স্মার্ট জব ম্যাচ", "/jobs#feed", l("Receive personalised job alerts based on skills and preferences", "আপনার দক্ষতা আর পছন্দ অনুযায়ী চাকরির খবর পান")),
-      p("⚡ Student 20h Safe Jobs", "⚡ স্টুডেন্ট ২০ ঘণ্টার নিরাপদ চাকরি", "/jobs?visaSafe=true#feed"), p("📝 ATS CV Helper", "📝 ATS সিভি হেল্পার", "/jobs/cv"), p("🎓 ESOL & Training", "🎓 ESOL ও ট্রেনিং", "/jobs/training"),
+      p("Smart Job Match", "স্মার্ট জব ম্যাচ", "/jobs#feed", l("Receive personalised job alerts based on skills and preferences", "আপনার দক্ষতা আর পছন্দ অনুযায়ী চাকরির খবর পান")),
+      p("Student 20h Safe Jobs", "স্টুডেন্ট ২০ ঘণ্টার নিরাপদ চাকরি", "/jobs?visaSafe=true#feed"), p("ATS CV Helper", "ATS সিভি হেল্পার", "/jobs/cv"), p("ESOL & Training", "ESOL ও ট্রেনিং", "/jobs/training"),
     ],
   },
   {
-    key: "travel", icon: "🚌", name: l("Travel & Mobility Guide", "Travel & Mobility Guide"), href: "/travel",
+    key: "travel", icon: "", name: l("Travel & Mobility Guide", "Travel & Mobility Guide"), href: "/travel",
     line: l("First Bus student passes, railcards, cycling route maps, and DVLA fuel-capped community ride-sharing.", "First Bus স্টুডেন্ট পাস, রেলকার্ড, সাইকেলের রুট আর DVLA নিয়ম মেনে খরচ ভাগাভাগির রাইড শেয়ার।"),
-    pills: [p("🎫 First Bus & Rail", "🎫 First Bus ও ট্রেন", "/travel#transit"), p("🚗 DVLA Ride-Share", "🚗 DVLA রাইড শেয়ার", "/travel#rides"), p("✈️ Airport Helper", "✈️ এয়ারপোর্ট হেল্পার", "/travel#bangladesh"), p("🚲 Cycling Routes", "🚲 সাইকেল রুট", "/travel#wales")],
+    pills: [p("First Bus & Rail", "First Bus ও ট্রেন", "/travel#transit"), p("DVLA Ride-Share", "DVLA রাইড শেয়ার", "/travel#rides"), p("Airport Helper", "এয়ারপোর্ট হেল্পার", "/travel#bangladesh"), p("Cycling Routes", "সাইকেল রুট", "/travel#wales")],
   },
 ];
 
 // Section 4, cards 7 to 12.
 export const COMMUNITY: HubCard[] = [
   {
-    key: "portal", icon: "🎒", name: l("Newcomer & Student Portal", "Newcomer & Student Portal"), href: "/portal", dual: true,
+    key: "portal", icon: "", name: l("Newcomer & Student Portal", "Newcomer & Student Portal"), href: "/portal", dual: true,
     line: l("Essential survival checklists, BRP verification, NHS registration, and student guides.", "জরুরি চেকলিস্ট, BRP ভেরিফিকেশন, NHS রেজিস্ট্রেশন আর স্টুডেন্টদের গাইড।"),
     pills: [
-      p("🔰 I'm New Here", "🔰 আমি নতুন এসেছি", "/portal/newcomers", l("Arrival Guide, GP, Banking, eVisa, Housing, Council", "আসার গাইড, জিপি, ব্যাংক, eVisa, বাসা, কাউন্সিল")),
-      p("🎓 I'm a Student", "🎓 আমি স্টুডেন্ট", "/portal/students", l("University Support, Housing, Student Jobs, Career", "ইউনিভার্সিটি সাপোর্ট, বাসা, স্টুডেন্ট জব, ক্যারিয়ার")),
+      p("I'm New Here", "আমি নতুন এসেছি", "/portal/newcomers", l("Arrival Guide, GP, Banking, eVisa, Housing, Council", "আসার গাইড, জিপি, ব্যাংক, eVisa, বাসা, কাউন্সিল")),
+      p("I'm a Student", "আমি স্টুডেন্ট", "/portal/students", l("University Support, Housing, Student Jobs, Career", "ইউনিভার্সিটি সাপোর্ট, বাসা, স্টুডেন্ট জব, ক্যারিয়ার")),
     ],
   },
   {
-    key: "events", icon: "📅", name: l("Events & Culture", "Events & Culture"), href: "/events",
+    key: "events", icon: "", name: l("Events & Culture", "Events & Culture"), href: "/events",
     line: l("Master community event calendar, cultural festival ticketing, and local drop-in finders.", "কমিউনিটির ইভেন্ট ক্যালেন্ডার, সাংস্কৃতিক উৎসবের টিকিট আর কাছের ড্রপ-ইন খোঁজার সুবিধা।"),
     pills: [
-      p("🗓️ Calendar & RSVP", "🗓️ ক্যালেন্ডার ও RSVP", "/events#cal"), p("🎊 Cultural Festivals", "🎊 সাংস্কৃতিক উৎসব", "/events?category=CULTURAL#feed"), p("☕ Drop-In Finder", "☕ ড্রপ-ইন খুঁজুন", "/resources#dropins"),
-      p("🕌 Mosques & Clubs", "🕌 মসজিদ ও ক্লাব", "/search?q=mosque&tab=directory"), p("🎟️ Event Tickets", "🎟️ ইভেন্ট টিকিট", "/events#tix"),
+      p("Calendar & RSVP", "ক্যালেন্ডার ও RSVP", "/events#cal"), p("Cultural Festivals", "সাংস্কৃতিক উৎসব", "/events?category=CULTURAL#feed"), p("Drop-In Finder", "ড্রপ-ইন খুঁজুন", "/resources#dropins"),
+      p("Mosques & Clubs", "মসজিদ ও ক্লাব", "/search?q=mosque&tab=directory"), p("Event Tickets", "ইভেন্ট টিকিট", "/events#tix"),
     ],
   },
   {
-    key: "voice", icon: "🗣️", name: l("Community Voice & Q&A", "Community Voice & Q&A"), href: "/community-voice",
+    key: "voice", icon: "", name: l("Community Voice & Q&A", "Community Voice & Q&A"), href: "/community-voice",
     line: l("Anonymous community Q&A, local petitions, voice of South Wales issues, and community opinion polls.", "নাম না দিয়েই প্রশ্নোত্তর, স্থানীয় পিটিশন, সাউথ ওয়েলসের নানা ইস্যু আর কমিউনিটির মতামত জরিপ।"),
     pills: [
-      p("❓ Ask Community", "❓ কমিউনিটিকে জিজ্ঞেস করুন", "/community-voice/ask"), p("📢 Petitions & Issues", "📢 পিটিশন ও ইস্যু", "/community-voice/petitions"), p("📊 Surveys & Polls", "📊 জরিপ ও পোল", "/community-voice#pulse"),
-      p("💡 Community Ideas", "💡 কমিউনিটির আইডিয়া", "/community-voice/ideas"), p("✍️ Consultations", "✍️ পরামর্শ সভা", "/community-voice#pet"),
+      p("Ask Community", "কমিউনিটিকে জিজ্ঞেস করুন", "/community-voice/ask"), p("Petitions & Issues", "পিটিশন ও ইস্যু", "/community-voice/petitions"), p("Surveys & Polls", "জরিপ ও পোল", "/community-voice#pulse"),
+      p("Community Ideas", "কমিউনিটির আইডিয়া", "/community-voice/ideas"), p("Consultations", "পরামর্শ সভা", "/community-voice#pet"),
     ],
   },
   {
-    key: "care", icon: "🎁", name: l("Community Care & Support Hub", "Community Care & Support Hub"), href: "/care",
+    key: "care", icon: "", name: l("Community Care & Support Hub", "Community Care & Support Hub"), href: "/care",
     line: l("Confidential community support, Ramadan/Eid festivity packs, winter warmth, and student exam care sharing.", "গোপনে কমিউনিটির সহায়তা, রমজান ও ঈদের উপহার প্যাক, শীতের উষ্ণতা আর স্টুডেন্টদের পরীক্ষার সময়ের কেয়ার।"),
     pills: [
-      p("🔒 Confidential Request", "🔒 গোপনে সাহায্য চান", "/care/request"), p("🎉 Festivity Packs", "🎉 উৎসবের প্যাক", "/care/sponsor"), p("❤️ Sponsor a Pack", "❤️ একটি প্যাক স্পনসর করুন", "/care/sponsor"),
-      p("🍲 Foodbanks", "🍲 ফুডব্যাংক", "/care/warm-hubs"), p("🚨 Emergency SOS", "🚨 জরুরি SOS", "/travel#sos"),
+      p("Confidential Request", "গোপনে সাহায্য চান", "/care/request"), p("Festivity Packs", "উৎসবের প্যাক", "/care/sponsor"), p("Sponsor a Pack", "একটি প্যাক স্পনসর করুন", "/care/sponsor"),
+      p("Foodbanks", "ফুডব্যাংক", "/care/warm-hubs"), p("Emergency SOS", "জরুরি SOS", "/travel#sos"),
     ],
   },
   {
-    key: "resources", icon: "🏛️", name: l("Resources & Heritage", "Resources & Heritage"), href: "/resources",
+    key: "resources", icon: "", name: l("Resources & Heritage", "Resources & Heritage"), href: "/resources",
     line: l("Welsh-Bangla diaspora history, 50-year struggle stories, Health & Wellbeing Guides resource directories, and community heritage vaults.", "ওয়েলস-বাংলা প্রবাসী ইতিহাস, ৫০ বছরের সংগ্রামের গল্প, স্বাস্থ্য ও ভালো থাকার গাইড আর কমিউনিটির ঐতিহ্যের সংগ্রহ।"),
     pills: [
-      p("📜 Heritage Stories", "📜 ঐতিহ্যের গল্প", "/resources#heritage"), p("📚 Diaspora Tales", "📚 প্রবাসের গল্প", "/resources#heritage"), p("📂 Support Directory", "📂 সাপোর্ট ডিরেক্টরি", "/resources#orgs"),
-      p("📘 Guides & Media", "📘 গাইড ও মিডিয়া", "/resources#vault"), p("📥 Downloads", "📥 ডাউনলোড", "/resources#vault"), p("📖 Read Blog", "📖 ব্লগ পড়ুন", "/resources#heritage"),
+      p("Heritage Stories", "ঐতিহ্যের গল্প", "/resources#heritage"), p("Diaspora Tales", "প্রবাসের গল্প", "/resources#heritage"), p("Support Directory", "সাপোর্ট ডিরেক্টরি", "/resources#orgs"),
+      p("Guides & Media", "গাইড ও মিডিয়া", "/resources#vault"), p("Downloads", "ডাউনলোড", "/resources#vault"), p("Read Blog", "ব্লগ পড়ুন", "/resources#heritage"),
     ],
   },
   {
-    key: "impact", icon: "🌟", name: l("Impact & Volunteer Hub", "Impact & Volunteer Hub"), href: "/volunteer",
+    key: "impact", icon: "", name: l("Impact & Volunteer Hub", "Impact & Volunteer Hub"), href: "/volunteer",
     line: l("Task boards, skill bartering, UKVI 20-hour visa safety tracker, volunteer leaderboards, and official reference vaults.", "কাজের বোর্ড, দক্ষতা বিনিময়, UKVI ২০ ঘণ্টার ভিসা-সেফ ট্র্যাকার, ভলান্টিয়ার লিডারবোর্ড আর অফিসিয়াল রেফারেন্স।"),
-    pills: [p("✅ Task Board", "✅ কাজের বোর্ড", "/volunteer#tasks"), p("🛡️ Visa-Safe Tracker", "🛡️ ভিসা-সেফ ট্র্যাকার", "/volunteer#ukvi"), p("🏆 Reference Vault", "🏆 রেফারেন্স ভল্ট", "/volunteer#references"), p("⭐ Community Impact", "⭐ কমিউনিটি ইমপ্যাক্ট", "/volunteer#metrics")],
+    pills: [p("Task Board", "কাজের বোর্ড", "/volunteer#tasks"), p("Visa-Safe Tracker", "ভিসা-সেফ ট্র্যাকার", "/volunteer#ukvi"), p("Reference Vault", "রেফারেন্স ভল্ট", "/volunteer#references"), p("Community Impact", "কমিউনিটি ইমপ্যাক্ট", "/volunteer#metrics")],
   },
 ];
 
@@ -269,7 +270,7 @@ export const ONBOARD = {
   who: l("Who are you?", "আপনি কে?"),
   sector: l("Your Postcode Sector", "আপনার পোস্টকোড সেক্টর"),
   need: l("Primary Need Today", "আজ আপনার মূল প্রয়োজন"),
-  roles: { STUDENT: l("🎓 Student", "🎓 স্টুডেন্ট"), NEWCOMER: l("🔰 Newcomer", "🔰 নতুন এসেছি"), RESIDENT: l("🟢 Resident", "🟢 স্থানীয় বাসিন্দা") } as Record<Role, L>,
+  roles: { STUDENT: l("Student", "স্টুডেন্ট"), NEWCOMER: l("Newcomer", "নতুন এসেছি"), RESIDENT: l("Resident", "স্থানীয় বাসিন্দা") } as Record<Role, L>,
   needs: { HOUSING: l("Housing", "বাসা"), JOBS: l("Jobs", "চাকরি"), DEALS: l("Deals", "ছাড় ও অফার"), SETTLEMENT: l("Settlement", "গুছিয়ে বসা") } as Record<Need, L>,
   choose: l("Choose", "বেছে নিন"),
   save: l("Show my hubs", "আমার হাবগুলো দেখান"),
@@ -354,17 +355,17 @@ export const TABS: { key: Tab; label: L; modules: SearchModule[] | null }[] = [
 export const MAIN_TABS = 8; // the rest sit under More
 
 export const BADGE: Record<SearchModule, { icon: string; label: L }> = {
-  directory: { icon: "🏪", label: l("Directory", "ডিরেক্টরি") },
-  pass: { icon: "💳", label: l("Privilege Pass", "Privilege Pass") },
-  market: { icon: "🛒", label: l("Marketplace", "মার্কেটপ্লেস") },
-  housing: { icon: "🏠", label: l("Housing", "হাউজিং") },
-  jobs: { icon: "💼", label: l("Jobs", "চাকরি") },
-  events: { icon: "📅", label: l("Events", "ইভেন্ট") },
-  guides: { icon: "🔰", label: l("Newcomer Portal", "Newcomer Portal") },
-  voice: { icon: "💬", label: l("Community Voice", "Community Voice") },
-  resources: { icon: "🏛️", label: l("Resources", "রিসোর্স") },
-  volunteer: { icon: "🤝", label: l("Volunteer", "ভলান্টিয়ার") },
-  travel: { icon: "🚌", label: l("Travel", "ট্রাভেল") },
+  directory: { icon: "", label: l("Directory", "ডিরেক্টরি") },
+  pass: { icon: "", label: l("Privilege Pass", "Privilege Pass") },
+  market: { icon: "", label: l("Marketplace", "মার্কেটপ্লেস") },
+  housing: { icon: "", label: l("Housing", "হাউজিং") },
+  jobs: { icon: "", label: l("Jobs", "চাকরি") },
+  events: { icon: "", label: l("Events", "ইভেন্ট") },
+  guides: { icon: "", label: l("Newcomer Portal", "Newcomer Portal") },
+  voice: { icon: "", label: l("Community Voice", "Community Voice") },
+  resources: { icon: "", label: l("Resources", "রিসোর্স") },
+  volunteer: { icon: "", label: l("Volunteer", "ভলান্টিয়ার") },
+  travel: { icon: "", label: l("Travel", "ট্রাভেল") },
 };
 
 /** Where one result opens. */

@@ -1,3 +1,4 @@
+import HeroScene from "@/components/hub/HeroScene";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
@@ -19,20 +20,21 @@ export default async function Page() {
   const items = featured.ok ? featured.data.items.slice(0, 6) : [];
   return (
     <main>
-      <section className="bg-amber-600 px-4 py-10 text-white sm:py-14">
+      <section className="relative isolate overflow-hidden bg-navy-shell px-4 py-10 text-white sm:py-14">
+        <HeroScene mod="housing" />
         <div className="mx-auto max-w-5xl">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-xs font-bold tracking-wide"><ShieldCheck className="h-4 w-4" aria-hidden="true" />{HERO.pill}</p>
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-medium text-sky-200"><ShieldCheck className="h-4 w-4" aria-hidden="true" />{HERO.pill}</p>
           <p className="mt-3 text-lg font-semibold">{HERO.slogan}</p>
-          <h1 className="mt-2 max-w-[28ch] font-heading text-3xl font-bold tracking-tight sm:text-4xl">{HERO.h1}</h1>
-          <p className="mt-3 max-w-[60ch] text-white">{HERO.sub}</p>
-          <p role="note" className="mt-4 rounded-lg bg-navy-shell px-4 py-3 text-sm font-semibold text-white">{HERO.trust}</p>
+          <h1 className="mt-2 max-w-[28ch] font-heading text-3xl font-semibold tracking-tight sm:text-5xl">{HERO.h1}</h1>
+          <p className="mt-3 max-w-[60ch] text-slate-300">{HERO.sub}</p>
+          <p role="note" className="mt-4 max-w-[60ch] rounded-xl bg-white/10 px-4 py-3 text-sm font-medium text-white ring-1 ring-white/15">{HERO.trust}</p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link href="/housing/search" className="press inline-flex min-h-12 items-center rounded-full bg-white px-6 font-semibold text-navy-shell">Search Housing</Link>
-            <Link href="/housing/post" className="press inline-flex min-h-12 items-center rounded-full bg-navy-shell px-6 font-semibold text-white">Post Room/Sublet</Link>
+            <Link href="/housing/post" className="press inline-flex min-h-12 items-center rounded-full bg-sky-400 px-6 font-semibold text-navy-shell hover:bg-sky-300">Post Room/Sublet</Link>
             <Link href="/housing/safety" className="press inline-flex min-h-12 items-center rounded-full border border-white px-6 font-semibold text-white">How Shield Protects You</Link>
             <Link href="/housing/safety#report-fraud" className="press inline-flex min-h-12 items-center rounded-full border border-white px-6 font-semibold text-white">Report Fraud</Link>
           </div>
-          <p className="mt-5 max-w-[60ch] text-sm text-white">{HERO.oneAccount}</p>
+          <p className="mt-5 max-w-[60ch] text-sm text-slate-300">{HERO.oneAccount}</p>
         </div>
       </section>
 

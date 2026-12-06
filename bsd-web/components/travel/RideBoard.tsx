@@ -82,13 +82,13 @@ export function RideCard({ apiBase, r, mine }: { apiBase: string; r: Ride; mine?
   }
   return (
     <article className={card}>
-      <h3 className="font-heading text-lg font-bold text-navy-shell">🚗 {r.originZone} ➔ {r.destinationName} <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-900 align-middle">{r.status === "ACTIVE" ? "Active Ride" : r.status}</span></h3>
+      <h3 className="font-heading text-lg font-bold text-navy-shell">{r.originZone} ➔ {r.destinationName} <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-900 align-middle">{r.status === "ACTIVE" ? "Active Ride" : r.status}</span></h3>
       <p className="mt-1 text-slate-800">Departure: {whenLabel(r.departureAt)} | Seats Available: {r.seatsAvailable} / {r.totalSeats}</p>
       <p className="mt-1 text-slate-800">
         Driver: {r.driver.name}
         {r.driver.resident && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-900">✓ Resident Verified</span>}
-        {r.driver.student && <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-900">🎓 Verified Student</span>}
-        {r.driver.volunteer && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-950">🤝 Volunteer</span>}
+        {r.driver.student && <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-900">Verified Student</span>}
+        {r.driver.volunteer && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-950">Volunteer</span>}
       </p>
       <p className="mt-1 text-slate-800">Vehicle: {r.vehicle} | Max Luggage: {r.luggageLabel}</p>
       <p className="mt-1 font-semibold text-slate-900">Cost Share Contribution: {gbp(r.askedPence)} / seat <span className="font-normal text-slate-700">(DVLA Upper Cap Protected: Max {gbp(r.capPence)}/seat)</span></p>
@@ -96,7 +96,7 @@ export function RideCard({ apiBase, r, mine }: { apiBase: string; r: Ride; mine?
       {r.hideReason && <p className="mt-1 text-sm font-semibold text-red-800">Taken down: {r.hideReason}</p>}
       {!mine && (
         <>
-          <button type="button" onClick={() => void contact()} className="press mt-3 inline-flex min-h-12 items-center rounded-full bg-top-bar px-6 font-semibold text-white hover:bg-navy-shell">💬 Contact Driver on WhatsApp</button>
+          <button type="button" onClick={() => void contact()} className="press mt-3 inline-flex min-h-12 items-center rounded-full bg-top-bar px-6 font-semibold text-white hover:bg-navy-shell">Contact Driver on WhatsApp</button>
           <p className="mt-1 text-xs text-slate-700">Requires a signed in BayConnect account.</p>
           {msg && <p role="alert" className="mt-2 text-sm font-semibold text-red-800">{msg} <Link href="/travel/rides/mine" className="underline">Sign in</Link></p>}
         </>

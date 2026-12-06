@@ -1,3 +1,4 @@
+import HeroScene from "@/components/hub/HeroScene";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Award, HelpCircle, Megaphone, Search } from "lucide-react";
@@ -43,7 +44,8 @@ export default async function Page({ searchParams }: Props) {
 
   return (
     <main>
-      <section className="bg-navy-shell px-4 py-12 text-white sm:py-16">
+      <section className="relative isolate overflow-hidden bg-navy-shell px-4 py-12 text-white sm:py-16">
+        <HeroScene mod="voice" />
         <div className="mx-auto max-w-5xl">
           <p className="inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide ring-1 ring-white/20">{VOICE.pill}</p>
           <h1 className="mt-4 max-w-[22ch] font-heading text-3xl font-bold tracking-tight sm:text-5xl">{VOICE.h1}</h1>

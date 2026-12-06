@@ -1,3 +1,4 @@
+import HeroScene from "@/components/hub/HeroScene";
 import Link from "next/link";
 import { publicApiBase } from "@/lib/api";
 import { getChecklist, getCounters, getZones } from "@/lib/portal-api";
@@ -34,14 +35,15 @@ export default async function PortalPage({ variant }: { variant: Variant }) {
 
   return (
     <main>
-      <section className="bg-navy-shell px-4 py-10 text-white sm:py-14">
+      <section className="relative isolate overflow-hidden bg-navy-shell px-4 py-10 text-white sm:py-14">
+        <HeroScene mod="portal" />
         <div className="mx-auto max-w-5xl">
           <p className="inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-teal-200 ring-1 ring-white/20">{HERO.pill}</p>
           <p className="mt-3 text-base font-medium text-teal-300">{HERO.tagline}</p>
           <h1 className="mt-2 max-w-[22ch] font-heading text-3xl font-bold tracking-tight sm:text-5xl">{HERO.h1}</h1>
           <p className="mt-3 max-w-[60ch] text-lg text-slate-200">{HERO.sub}</p>
           {variant !== "gateway" && <p className="mt-2 max-w-[60ch] text-slate-300">{VARIANT_LINE[variant]}</p>}
-          <p className="mt-4 max-w-[60ch] rounded-xl bg-white/[0.06] px-4 py-3 text-sm text-slate-100 ring-1 ring-white/15">🛡️ {HERO.trust}</p>
+          <p className="mt-4 max-w-[60ch] rounded-xl bg-white/[0.06] px-4 py-3 text-sm text-slate-100 ring-1 ring-white/15">{HERO.trust}</p>
           <div className="mt-6">
             <PersonaSwitch apiBase={apiBase} variant={variant} />
           </div>
@@ -105,10 +107,10 @@ export default async function PortalPage({ variant }: { variant: Variant }) {
             <li>{SUPPORT.mentor}</li>
           </ul>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-            <Link href="/portal/mentor" className={btnPrimary}>🤝 {SUPPORT.mentorCta}</Link>
-            <Link href="/portal/welcome-pack" className={btnGhost}>📦 {SUPPORT.packCta}</Link>
+            <Link href="/portal/mentor" className={btnPrimary}>{SUPPORT.mentorCta}</Link>
+            <Link href="/portal/welcome-pack" className={btnGhost}>{SUPPORT.packCta}</Link>
           </div>
-          <p className="mt-3 text-sm text-slate-700">🛡️ {SUPPORT.note}</p>
+          <p className="mt-3 text-sm text-slate-700">{SUPPORT.note}</p>
         </section>
 
         <section aria-labelledby="utilities">
@@ -135,7 +137,7 @@ export default async function PortalPage({ variant }: { variant: Variant }) {
               <p className="text-sm text-slate-600">{g.sub}</p>
               <div className="mt-3 flex flex-col gap-3 sm:flex-row">
                 <Link href={g.href} className={btnPrimary}>{g.cta}</Link>
-                {g.key === "travel" && <a href={PASS_PREVIEW.href} className={btnGhost}>💳 {PASS_PREVIEW.label}</a>}
+                {g.key === "travel" && <a href={PASS_PREVIEW.href} className={btnGhost}>{PASS_PREVIEW.label}</a>}
               </div>
             </div>
           ))}
@@ -171,7 +173,7 @@ export default async function PortalPage({ variant }: { variant: Variant }) {
         </section>
 
         <section className="space-y-4">
-          <p className="rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-950 ring-1 ring-teal-200">🛡️ {GDPR_NOTICE}</p>
+          <p className="rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-950 ring-1 ring-teal-200">{GDPR_NOTICE}</p>
           <WhatsAppButton apiBase={apiBase} topic="GENERAL" label="Message us on WhatsApp" regarding="the Student & Newcomer Portal" />
         </section>
       </div>

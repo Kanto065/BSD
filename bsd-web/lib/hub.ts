@@ -68,34 +68,34 @@ export const MEGA_MENU: MenuItem[] = [
     label: "Services",
     href: "",
     sub: [
-      hub("🏪", "BSD Wales Directory", SITES.bsd.origin, [
+      hub("", "BSD Wales Directory", SITES.bsd.origin, [
         ["Halal Dining", bsd("/categories/restaurants-and-takeaways")],
         ["Groceries", bsd("/categories/groceries-and-halal")],
         ["Local Trades", bsd("/categories/trades-and-contractors")],
         ["Print Book", bsd("/download-pdf")],
       ]),
-      hub("💳", "Privilege Pass & Deals", SITES.card.origin, [
+      hub("", "Privilege Pass & Deals", SITES.card.origin, [
         ["Digital Pass", card("/pass")],
         ["Local Perks", card("/merchants")],
         ["Wallet Setup", card("/how-it-works")],
       ]),
-      hub("🛒", "Community Marketplace", SITES.market.origin, [
+      hub("", "Community Marketplace", SITES.market.origin, [
         ["Buy & Sell", market("/search")],
         ["Free Items", market("/search?free=true")],
         ["Lost & Found", "/community-voice#lost-found"],
       ]),
-      hub("🏠", "Housing & Sublet Shield", "/housing", [
+      hub("", "Housing & Sublet Shield", "/housing", [
         ["Anti-Scam Shield", "/housing/safety"],
         ["Verified Rooms", "/housing/search"],
         ["Deposit Calculator", "/housing/tools#rc-h"],
       ]),
-      hub("💼", "Jobs, Skills & Career", "/jobs", [
+      hub("", "Jobs, Skills & Career", "/jobs", [
         ["Student 20h Safe Jobs", "/jobs?visaSafe=true#feed"],
         ["Local Jobs", "/jobs#feed"],
         ["ATS CV Helper", "/jobs/cv"],
         ["ESOL", "/jobs/training"],
       ]),
-      hub("🚌", "Travel & Mobility Guide", "/travel", [
+      hub("", "Travel & Mobility Guide", "/travel", [
         ["First Bus & Rail", "/travel#transit"],
         ["Ride-Share", "/travel/rides"],
         ["Airport Helper", "/travel#journeys"],
@@ -107,14 +107,14 @@ export const MEGA_MENU: MenuItem[] = [
     label: "Community",
     href: "",
     sub: [
-      hub("🎓", "Student Portal", "/portal/students", [
+      hub("", "Student Portal", "/portal/students", [
         ["University Support", "/portal/students#support"],
         ["Student Housing", "/housing/search?tenure=SUBLET"],
         ["Student Jobs", "/jobs?visaSafe=true#feed"],
         ["Career Support", "/jobs/cv"],
         ["Travel & Discounts", "/travel"],
       ]),
-      hub("🔰", "Newcomer Portal", "/portal/newcomers", [
+      hub("", "Newcomer Portal", "/portal/newcomers", [
         ["Arrival Guide", "/portal/checklist"],
         ["GP Registrations", "/portal/newcomers#search"],
         ["Banking", "/portal/newcomers#search"],
@@ -125,26 +125,26 @@ export const MEGA_MENU: MenuItem[] = [
         ["Council Services", "/portal/newcomers#utilities"],
         ["Community Integration", "/portal/newcomers#support"],
       ]),
-      hub("📅", "Events & Culture", "/events", [
+      hub("", "Events & Culture", "/events", [
         ["Master Calendar & RSVP", "/events#cal"],
         ["Festivals", "/events#cats"],
         ["Drop-In Finder", "/resources#dropins"],
         ["Mosques", bsd("/categories/community-and-faith")],
       ]),
-      hub("🗣️", "Community Voice & Q&A", "/community-voice", [
+      hub("", "Community Voice & Q&A", "/community-voice", [
         ["Ask Community", "/community-voice/ask"],
         ["Petitions & Issues", "/community-voice/petitions"],
         ["Surveys & Polls", "/community-voice#pulse"],
       ]),
-      hub("🎁", "Community Care & Support Hub", "/care", [
+      hub("", "Community Care & Support Hub", "/care", [
         ["Confidential Request", "/care/request"],
         ["Festivity Packs", "/care/sponsor"],
       ]),
-      hub("🏛️", "Resources & Heritage", "/resources", [
+      hub("", "Resources & Heritage", "/resources", [
         ["Welsh-Bangla History", "/resources#heritage"],
         ["Support Directory", "/resources#orgs"],
       ]),
-      hub("🌟", "Impact & Volunteer Hub", "/volunteer", [
+      hub("", "Impact & Volunteer Hub", "/volunteer", [
         ["Task Board", "/volunteer#tasks"],
         ["Visa Tracker", "/volunteer#ukvi"],
         ["Skill Barter", "/volunteer/skills"],

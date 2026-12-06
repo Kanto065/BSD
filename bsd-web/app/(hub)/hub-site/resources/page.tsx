@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <main>
-      <Hero pill={COPY.pill} h1={COPY.h1} sub={COPY.sub}>
+      <Hero mod="resources" pill={COPY.pill} h1={COPY.h1} sub={COPY.sub}>
         <ul role="list" aria-label="Sections" className="mt-5 flex flex-wrap gap-2">
           {SECTION_PILLS.map(([l, h]) => (
             <li key={l}><A href={h} className="press inline-flex min-h-12 items-center rounded-full bg-white/10 px-4 text-sm font-semibold text-white ring-1 ring-white/30">{l}</A></li>
@@ -49,7 +49,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </ul>
       </Block>
 
-      <Block id="heritage" title={`📜 ${COPY.heritageTitle}`} sub={COPY.heritageTag} tint>
+      <Block id="heritage" title={`${COPY.heritageTitle}`} sub={COPY.heritageTag} tint>
         {heritage.length === 0 ? (
           // CLIENT-REVIEW: no heritage content was supplied yet. Admins add items in the admin screen.
           <p className="text-slate-700">Stories, photographs and timelines are being gathered with the community.</p>
@@ -66,7 +66,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         )}
       </Block>
 
-      <Block id="vault" title={`📥 ${COPY.vaultTitle}`} sub={COPY.vaultTag}>
+      <Block id="vault" title={`${COPY.vaultTitle}`} sub={COPY.vaultTag}>
         {vault.length === 0 ? <p className="text-slate-700">No guides are listed yet.</p> : (
           <ul role="list" className="grid gap-3 sm:grid-cols-2">
             {vault.map((i) => (

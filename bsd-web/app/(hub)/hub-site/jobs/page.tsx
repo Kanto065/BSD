@@ -1,3 +1,4 @@
+import HeroScene from "@/components/hub/HeroScene";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Dashboard from "@/components/jobs/Dashboard";
@@ -33,7 +34,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <main>
-      <section className="bg-navy-shell px-4 py-10 text-white sm:py-14">
+      <section className="relative isolate overflow-hidden bg-navy-shell px-4 py-10 text-white sm:py-14">
+        <HeroScene mod="jobs" />
         <div className="mx-auto max-w-5xl">
           <p className="inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-white/20">{HERO.pill}</p>
           <p className="mt-3 text-lg font-medium text-teal-300">{HERO.slogan}</p>

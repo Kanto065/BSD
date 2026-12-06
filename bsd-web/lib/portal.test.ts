@@ -13,8 +13,8 @@ describe("portal content and helpers", () => {
     expect(FAQ.items.filter((i) => !i.a.startsWith("Answer to be added"))).toHaveLength(1);
   });
   it("picks the student journey for students only", () => {
-    expect(journeyFor("STUDENT")[0]).toBe("🎓 Study");
-    expect(journeyFor("gateway")[0]).toBe("✈️ Arrive");
+    expect(journeyFor("STUDENT")[0]).toBe("Study");
+    expect(journeyFor("gateway")[0]).toBe("Arrive");
   });
   it("hides counters below the floor but keeps the coverage tile", () => {
     expect(visibleCounters(null)).toEqual([{ label: "Full Area Coverage", value: "SA1 – SA34" }]);

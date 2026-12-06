@@ -76,7 +76,7 @@ export default function MyArea({ apiBase }: { apiBase: string }) {
       {area && (
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-live="polite">
           <section className={box}>
-            <h3 className={h3}>🗑️ {t(HOME.bin, lang)}</h3>
+            <h3 className={h3}>{t(HOME.bin, lang)}</h3>
             {area.bin ? (
               <p className="mt-1 text-sm text-slate-800 dark:text-slate-200">
                 {fill(t(HOME.binLine, lang), { council: area.bin.council })}{" "}
@@ -87,7 +87,7 @@ export default function MyArea({ apiBase }: { apiBase: string }) {
             )}
           </section>
           <section className={box}>
-            <h3 className={h3}>📍 {t(HOME.dropIn, lang)}</h3>
+            <h3 className={h3}>{t(HOME.dropIn, lang)}</h3>
             {area.drops.length ? (
               <ul role="list" className="mt-1 space-y-2">
                 {area.drops.map((d) => (
@@ -100,11 +100,11 @@ export default function MyArea({ apiBase }: { apiBase: string }) {
             ) : none}
           </section>
           <section className={box}>
-            <h3 className={h3}>🛍️ {t(HOME.listings, lang)} ({area.district})</h3>
+            <h3 className={h3}>{t(HOME.listings, lang)} ({area.district})</h3>
             {list(of("jobs", "market", "housing"))}
           </section>
           <section className={box}>
-            <h3 className={h3}>📅 {t(HOME.event, lang)}</h3>
+            <h3 className={h3}>{t(HOME.event, lang)}</h3>
             {nextEvent ? (
               <p className="mt-1 text-sm">
                 <A href={hitHref(nextEvent)}>{nextEvent.title}</A>
@@ -113,7 +113,7 @@ export default function MyArea({ apiBase }: { apiBase: string }) {
             ) : none}
           </section>
           <section className={box}>
-            <h3 className={h3}>🤝 {t(HOME.volunteer, lang)}</h3>
+            <h3 className={h3}>{t(HOME.volunteer, lang)}</h3>
             {list(of("volunteer"))}
           </section>
         </div>

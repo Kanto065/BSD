@@ -40,8 +40,8 @@ export default function SettleHub({ apiBase, destinations }: { apiBase: string; 
   return (
     <div>
       <div role="tablist" aria-label="Settlement hub" className="flex gap-2">
-        <button role="tab" id="t-list" aria-selected={tab === "list"} aria-controls="p-list" type="button" className={tabBtn(tab === "list")} onClick={() => setTab("list")}>📋 7-Day Settlement Checklist</button>
-        <button role="tab" id="t-save" aria-selected={tab === "save"} aria-controls="p-save" type="button" className={tabBtn(tab === "save")} onClick={() => setTab("save")}>🎓 Student Travel & Savings</button>
+        <button role="tab" id="t-list" aria-selected={tab === "list"} aria-controls="p-list" type="button" className={tabBtn(tab === "list")} onClick={() => setTab("list")}>7-Day Settlement Checklist</button>
+        <button role="tab" id="t-save" aria-selected={tab === "save"} aria-controls="p-save" type="button" className={tabBtn(tab === "save")} onClick={() => setTab("save")}>Student Travel & Savings</button>
       </div>
 
       {tab === "list" ? (
@@ -116,8 +116,8 @@ function Calculator({ apiBase, destinations }: { apiBase: string; destinations: 
   }
   return (
     <div className={`${card} mt-4`}>
-      <h3 className="font-heading text-lg font-bold text-navy-shell">💡 Student Travel Savings Calculator</h3>
-      <label className={`${label} mt-2`} htmlFor="calc-to">Select Route: Swansea ↔</label>
+      <h3 className="font-heading text-lg font-bold text-navy-shell">Student Travel Savings Calculator</h3>
+      <label className={`${label} mt-2`} htmlFor="calc-to">Select Route: Swansea</label>
       <select id="calc-to" value={to} onChange={(e) => void pick(e.target.value)} className={field}>
         <option value="">Choose a destination</option>
         {options.map((d) => <option key={d.key} value={d.key}>{d.name}</option>)}
@@ -140,7 +140,7 @@ function Calculator({ apiBase, destinations }: { apiBase: string; destinations: 
             </table>
           )}
           {res.splitTicketTip && <p className="mt-2 text-sm text-slate-800">Split-ticketing tip: buying two shorter tickets can cost less when a train fare is over £40.</p>}
-          <p className="mt-2 text-sm text-slate-700">Show your verified 🎓 Student Pass on the bus for student fare validation.</p>
+          <p className="mt-2 text-sm text-slate-700">Show your verified Student Pass on the bus for student fare validation.</p>
         </div>
       )}
     </div>

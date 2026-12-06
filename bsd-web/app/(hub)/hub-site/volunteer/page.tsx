@@ -16,21 +16,21 @@ export default async function Page() {
   const n = (x: number) => x.toLocaleString("en-GB");
   const cards = m.ok
     ? [
-        [`⏱️ ${n(m.data.hours)}`, "Hours Logged across SA1–SA34"], [`🎁 ${n(m.data.carePacks)}`, "Care Packs Delivered"], [`🏢 ${n(m.data.businesses)}`, "Local Businesses Mapped & Verified"],
-        [`📜 ${n(m.data.references)}`, "Official UK References Issued"], [`🎓 ${n(m.data.students)}`, "Student Members"], [`🤝 ${n(m.data.activeVolunteers)}`, "Active Field Volunteers"],
+        [`${n(m.data.hours)}`, "Hours Logged across SA1–SA34"], [`${n(m.data.carePacks)}`, "Care Packs Delivered"], [`${n(m.data.businesses)}`, "Local Businesses Mapped & Verified"],
+        [`${n(m.data.references)}`, "Official UK References Issued"], [`${n(m.data.students)}`, "Student Members"], [`${n(m.data.activeVolunteers)}`, "Active Field Volunteers"],
       ]
     : [];
 
   return (
     <main>
-      <Hero pill={COPY.pill} h1={COPY.h1} sub={COPY.sub}>
+      <Hero mod="impact" pill={COPY.pill} h1={COPY.h1} sub={COPY.sub}>
         <p className="mt-3 font-semibold text-teal-200">{COPY.tagline}</p>
         <p className="mt-2 max-w-[62ch] text-sm text-slate-200">{COPY.ecosystem}</p>
         <Ribbon items={COPY.trust} />
         <div className="mt-6 flex flex-wrap gap-3">
-          <A href="/volunteer/dashboard" className={btnLight}>🤝 Join as a Volunteer</A>
-          <A href="/care" className={btnGhostDark}>🎁 Support a Care Request</A>
-          <A href="/verify" className={btnGhostDark}>🔍 Verify Certificate ID</A>
+          <A href="/volunteer/dashboard" className={btnLight}>Join as a Volunteer</A>
+          <A href="/care" className={btnGhostDark}>Support a Care Request</A>
+          <A href="/verify" className={btnGhostDark}>Verify Certificate ID</A>
         </div>
         <p className="mt-4 text-sm text-slate-200">Already a Volunteer? <A href="/volunteer/dashboard" className="font-semibold text-white underline">Open Dashboard</A></p>
       </Hero>
@@ -62,7 +62,7 @@ export default async function Page() {
       </Block>
 
       <Block id="how" title="How It Works" sub="A simple, hassle-free path from community contribution to verified UK experience." tint>
-        <p className="mb-4 font-semibold text-navy-shell">🤝 Register ➔ ✅ Choose Task ➔ ⏱️ Log Hours ➔ 🎓 Gain Skills ➔ 📜 Earn Reference ➔ 🚀 Grow Career</p>
+        <p className="mb-4 font-semibold text-navy-shell">Register ➔ Choose Task ➔ Log Hours ➔ Gain Skills ➔ Earn Reference ➔ Grow Career</p>
         <ol className="grid gap-3 sm:grid-cols-2">{STEPS.map((s, i) => <li key={s.title} className={card}><h3 className="font-heading font-bold text-navy-shell">Step {i + 1}: {s.title}</h3><p className="mt-1 text-slate-700">{s.text}</p></li>)}</ol>
       </Block>
 
@@ -99,12 +99,12 @@ export default async function Page() {
           <>
             <ul role="list" className="grid gap-3 sm:grid-cols-3">
               {([["SA1", "Swansea Central"], ["SA8", "Neath Port Talbot"], ["SA14", "Carmarthenshire"]] as const).map(([k, name]) => (
-                <li key={k} className={card}><p className="font-bold text-navy-shell">📍 {k} {name} Team</p><p className="text-slate-700">{b.data.teams[k]} volunteer{b.data.teams[k] === 1 ? "" : "s"}</p></li>
+                <li key={k} className={card}><p className="font-bold text-navy-shell">{k} {name} Team</p><p className="text-slate-700">{b.data.teams[k]} volunteer{b.data.teams[k] === 1 ? "" : "s"}</p></li>
               ))}
             </ul>
             <h3 className="mt-5 font-heading text-lg font-bold text-navy-shell">Monthly Leaderboard (Identity Protected)</h3>
             {b.data.top.length === 0 ? <p className="text-slate-700">No one has opted in with hours this month yet.</p> : (
-              <ol className="mt-2 space-y-1 text-slate-900">{b.data.top.map((t) => <li key={t.rank}>{["🥇", "🥈", "🥉"][t.rank - 1]} {t.label} — {t.hours} Hours Logged</li>)}</ol>
+              <ol className="mt-2 space-y-1 text-slate-900">{b.data.top.map((t) => <li key={t.rank}>{["", "", ""][t.rank - 1]} {t.label} — {t.hours} Hours Logged</li>)}</ol>
             )}
           </>
         )}

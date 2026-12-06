@@ -8,7 +8,7 @@ describe("tabs", () => {
   it("has the six doc tabs in order with the doc's labels", () => {
     expect(TABS).toEqual(["overview", "saved", "posts", "applications", "settings", "impact"]);
     expect(Object.values(TAB_LABEL.en)).toEqual([
-      "Overview & Digital Pass", "Saved Items & Alerts (❤️)", "My Postings & Listings", "Applications & Messages", "Account & Postcode Settings", "Impact & Reference Vault",
+      "Overview & Digital Pass", "Saved Items & Alerts ()", "My Postings & Listings", "Applications & Messages", "Account & Postcode Settings", "Impact & Reference Vault",
     ]);
   });
   it("reads ?tab= safely and builds links", () => {
@@ -74,7 +74,7 @@ describe("words", () => {
     for (const g of GROUPS) expect(GROUP_LABEL.bn[g]).toBeTruthy();
   });
   it("uses the doc's preview wording", () => {
-    expect(PREVIEW.en.go).toBe("👤 Go to My BayConnect Dashboard");
+    expect(PREVIEW.en.go).toBe("Go to My BayConnect Dashboard");
     expect(PREVIEW.en.apps(1)).toBe("Applications (1 Active)");
     expect(PREVIEW.en.msgs(2)).toBe("Messages (2 Unread)");
   });

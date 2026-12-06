@@ -51,7 +51,7 @@ export default function PersonaSwitch({ apiBase, variant }: { apiBase: string; v
     <div>
       <div className="flex flex-col gap-3 sm:flex-row">
         <a href="#checklist" className={`${btnPrimary} !bg-teal-500 !text-navy-shell hover:!bg-teal-400`}>
-          🚀 {HERO.primaryCta}
+          {HERO.primaryCta}
         </a>
         <button
           type="button"
@@ -60,12 +60,12 @@ export default function PersonaSwitch({ apiBase, variant }: { apiBase: string; v
           onClick={() => setOpen(true)}
           className="inline-flex min-h-12 items-center justify-center rounded-full border border-slate-700 bg-slate-800/80 px-6 text-base font-semibold text-white touch-manipulation hover:bg-slate-800"
         >
-          {label ? `${label.icon} ${label.label} view` : `🎓 ${HERO.switchCta}`} ▾
+          {label ? `${label.icon} ${label.label} view` : `${HERO.switchCta}`} ▾
         </button>
       </div>
       <p className="mt-2 flex min-h-6 items-center gap-2 text-[11px] text-slate-300" aria-live="polite">
-        <span aria-hidden="true">🔄</span> {HERO.remembered}
-        {saved && <span className="rounded-full bg-green-500/20 px-2 py-0.5 font-semibold text-green-300 motion-safe:animate-swap-in">🔒 {HERO.saved} ✓</span>}
+        <span aria-hidden="true"></span> {HERO.remembered}
+        {saved && <span className="rounded-full bg-green-500/20 px-2 py-0.5 font-semibold text-green-300 motion-safe:animate-swap-in">{HERO.saved} ✓</span>}
       </p>
       {view === "out" && chosen && <p className="text-xs text-slate-300">Sign in to save this choice to your account.</p>}
       {error && <p role="alert" className="text-sm text-red-300">Could not save your choice. Please try again.</p>}

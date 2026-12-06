@@ -94,7 +94,7 @@ export default function Checklist({ apiBase, items, mode }: { apiBase: string; i
       </div>
       {mode === "preview" && (
         <Link href="/portal/checklist" className={`${btnPrimary} mt-4`}>
-          📜 {CHECKLIST.fullCta}
+          {CHECKLIST.fullCta}
         </Link>
       )}
     </div>

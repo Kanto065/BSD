@@ -70,7 +70,7 @@ function Row({ l, apiBase, onChanged }: { l: MineListing; apiBase: string; onCha
         </form>
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
-          {canRelist(l) && <button type="button" disabled={busy} onClick={() => run(() => listingAction(apiBase, l.id, "relist"))} className={btn}>{l.status === "ARCHIVED" ? "Relist" : "Bump Up"}</button>}
+          {canRelist(l) && <button type="button" disabled={busy} onClick={() => run(() => listingAction(apiBase, l.id, "relist"))} className={btn}>Bump Up / Relist</button>}
           {l.status !== "REMOVED" && <button type="button" disabled={busy} onClick={() => setEditing(true)} className={btn}>Edit</button>}
           {live && <button type="button" disabled={busy} onClick={() => run(() => listingAction(apiBase, l.id, "sold"))} className={btn}>Mark as Sold</button>}
           <button

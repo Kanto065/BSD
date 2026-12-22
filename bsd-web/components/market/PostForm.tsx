@@ -3,15 +3,18 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { enqueue, formToBody, isRetryable, pending, resumeOutbox, takeDone, watchOutbox, type OutboxResult } from "@/lib/outbox";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, Loader2, LocateFixed } from "lucide-react";
 import MarketGate from "@/components/market/MarketGate";
 import Stepper from "@/components/Stepper";
 import { ApiError } from "@/lib/admin-session";
+import { nearestDistrict } from "@/lib/near-api";
+import { shrinkImage } from "@/lib/shrink-image";
+import { SITES } from "@/lib/site";
 import { getBusinessProfile, type Member } from "@/lib/member-api";
 import { PRIVACY_MODE_A, PRIVACY_MODE_B, PRIVACY_MODE_LABEL_FIELD, PRIVACY_RULE_NOTE } from "@/lib/shield-api";
 import {
-  CONDITIONS, CONDITION_LABEL, KIND_OPTIONS, LEGAL_TEXT, MAX_IMAGES, POST_STEPS, SPOT_FALLBACK, buildPostForm, createMarketListing, emptyPost, hasErrors,
-  priceLabel, earliestStep, validatePostStep, type Errors, type MarketCategory, type MarketCondition, type MarketKind, type PostValues, type SafeSpot,
+  CONDITIONS, CONDITION_LABEL, KIND_OPTIONS, PICKUP_LABEL, LEGAL_TEXT, MAX_IMAGES, POST_STEPS, SPOT_FALLBACK, buildPostForm, createMarketListing, emptyPost, hasErrors,
+  priceLabel, earliestStep, validatePostStep, type Errors, type MarketCategory, type MarketCondition, type MarketKind, type PickupMode, type PostValues, type SafeSpot,
 } from "@/lib/market-api";
 
 // The 4 step post flow. Signed out visitors see the sign in gate. Account phone and the saved business profile give the
@@ -41,6 +44,7 @@ function Flow({ apiBase, member, categories, spots }: { apiBase: string; member:
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ slug: string; held: boolean } | null>(null);
   const [formError, setFormError] = useState("");
+  const [zoneNote, setZoneNote] = useState("");
 
   // A saved business profile gives a better phone and postcode than the account.
   useEffect(() => {
@@ -65,7 +69,7 @@ function Flow({ apiBase, member, categories, spots }: { apiBase: string; member:
     setFormError(s !== null ? "Please check the highlighted fields." : message);
   }, []);
 
-  // Offline queue (lib/outbox.ts). The marketplace has no other worker, so this one only does Background Sync.
+  // Offline queue (lib/outbox.ts). The Marketplace worker sends it with Background Sync.
   const [queued, setQueued] = useState(false);
   const check = useCallback(async () => {
     const r: OutboxResult | null = await takeDone("market");
@@ -81,7 +85,7 @@ function Flow({ apiBase, member, categories, spots }: { apiBase: string; member:
     else showRejected(data.fieldErrors ?? {}, data.error ?? "Could not post the listing. Please try again.");
   }, [showRejected]);
   useEffect(() => {
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/outbox-sw.js").catch(() => undefined);
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/market-sw.js").catch(() => undefined);
     void check();
     void resumeOutbox().then(check);
     return watchOutbox(() => void check());
@@ -152,12 +156,13 @@ function Flow({ apiBase, member, categories, spots }: { apiBase: string; member:
                 </label>
               ))}
             </div>
+            <a href={`${SITES.hub.origin}/housing/post`} className="mt-2 flex min-h-12 items-center justify-between gap-3 rounded-xl border border-slate-300 px-4 hover:border-bc-bar">Housing <span className="inline-flex items-center gap-1 text-sm font-semibold text-bc-bar">Post in the Housing Hub<ArrowRight className="h-4 w-4" aria-hidden="true" /></span></a>
             <Err id="kind-err" msg={errors.kind} />
             <fieldset className="mt-5">
               <legend className="text-sm font-medium text-slate-800">Who is posting?</legend>
               <div className="mt-2 flex flex-wrap gap-x-6">
-                <label className="inline-flex min-h-11 items-center gap-2"><input type="radio" name="b2b" checked={!v.isB2B} onChange={() => set("isB2B", false)} className="h-5 w-5" />Individual (P2P)</label>
-                <label className="inline-flex min-h-11 items-center gap-2"><input type="radio" name="b2b" checked={v.isB2B} onChange={() => set("isB2B", true)} className="h-5 w-5" />Business (B2B)</label>
+                <label className="inline-flex min-h-11 items-center gap-2"><input type="radio" name="b2b" checked={!v.isB2B} onChange={() => set("isB2B", false)} className="h-5 w-5" />Personal (P2P)</label>
+                <label className="inline-flex min-h-11 items-center gap-2"><input type="radio" name="b2b" checked={v.isB2B} onChange={() => set("isB2B", true)} className="h-5 w-5" />Commercial / Business (B2B)</label>
               </div>
             </fieldset>
           </fieldset>
@@ -216,6 +221,15 @@ function Flow({ apiBase, member, categories, spots }: { apiBase: string; member:
                 </select>
               </div>
             )}
+            {(v.kind === "SELL" || v.kind === "GIVEAWAY") && (
+              <div>
+                <label htmlFor="pickup" className="text-sm font-medium text-slate-800">Pickup Mode</label>
+                <select id="pickup" value={v.pickupMode} onChange={(e) => set("pickupMode", e.target.value as PickupMode | "")} className={input}>
+                  <option value="">Not stated</option>
+                  {Object.entries(PICKUP_LABEL).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+                </select>
+              </div>
+            )}
             {v.isB2B && (
               <>
                 <label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={v.vatInvoice} onChange={(e) => set("vatInvoice", e.target.checked)} className="h-5 w-5" />VAT invoice available</label>
@@ -228,7 +242,7 @@ function Flow({ apiBase, member, categories, spots }: { apiBase: string; member:
             )}
             <div>
               <label htmlFor="photos" className="text-sm font-medium text-slate-800">Photos (up to {MAX_IMAGES}, JPG, PNG or WebP)</label>
-              <input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => { const all = Array.from(e.target.files ?? []); setFiles(all); setErrors((p) => ({ ...p, images: all.length > MAX_IMAGES ? `Upload up to ${MAX_IMAGES} images.` : undefined })); }} className="mt-1 block min-h-11 w-full text-sm" />
+              <input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={async (e) => { const all = Array.from(e.target.files ?? []); setFiles(all.length > MAX_IMAGES ? all : await Promise.all(all.map(shrinkImage))); setErrors((p) => ({ ...p, images: all.length > MAX_IMAGES ? `Upload up to ${MAX_IMAGES} images.` : undefined })); }} className="mt-1 block min-h-11 w-full text-sm" />
               <Err id="photos-err" msg={errors.images} />
               {previews.length > 0 && (
                 <ul role="list" className="mt-2 flex flex-wrap gap-2">
@@ -245,6 +259,24 @@ function Flow({ apiBase, member, categories, spots }: { apiBase: string; member:
               <label htmlFor="pc" className="text-sm font-medium text-slate-800">Postcode</label>
               <input id="pc" value={v.postcode} autoCapitalize="characters" onChange={(e) => set("postcode", e.target.value)} aria-invalid={Boolean(errors.postcode)} className={input} />
               <Err id="pc-err" msg={errors.postcode} />
+              <button
+                type="button"
+                className="press mt-2 inline-flex min-h-12 items-center gap-2 rounded-full border border-slate-300 px-5 text-sm font-semibold text-bc-shell hover:border-bc-bar"
+                onClick={() => {
+                  // Only the browser sees the position. It gives the first half, the person types the rest.
+                  const failed = () => setZoneNote("Location access disabled. Type your postcode instead.");
+                  if (!navigator.geolocation) return failed();
+                  navigator.geolocation.getCurrentPosition((p) => {
+                    const d = nearestDistrict({ lat: p.coords.latitude, lng: p.coords.longitude });
+                    set("postcode", `${d} `);
+                    setZoneNote(`You are near ${d}. Add the last part of your postcode.`);
+                    document.getElementById("pc")?.focus();
+                  }, failed, { timeout: 10000 });
+                }}
+              >
+                <LocateFixed className="h-4 w-4" aria-hidden="true" />Detect My Zone
+              </button>
+              <p role="status" className="mt-1 text-sm text-slate-700 empty:hidden">{zoneNote}</p>
             </div>
             {v.isB2B ? (
               <fieldset className="space-y-2">
@@ -315,7 +347,7 @@ function Flow({ apiBase, member, categories, spots }: { apiBase: string; member:
           ) : (
             <button type="submit" disabled={busy} className={`${btn} gap-2 bg-bc-bar text-white hover:bg-bc-shell disabled:opacity-60`}>
               {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
-              {busy ? "Posting..." : "Post Listing"}
+              {busy ? "Posting..." : "Publish Listing Instantly"}
             </button>
           )}
         </div>

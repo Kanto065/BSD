@@ -34,7 +34,7 @@ type Shell = {
   installIos: string;
   installOther: string;
   legalNotices: string;
-  nav: { home: string; search: string; pass: string; market: string; profile: string; sections: string };
+  nav: { home: string; search: string; pass: string; market: string; profile: string; checklist: string; community: string; sections: string };
 };
 
 export const SHELL: Dict<Shell> = {
@@ -68,7 +68,7 @@ export const SHELL: Dict<Shell> = {
     installIos: "On iPhone or iPad: tap Share, then Add to Home Screen.",
     installOther: "Open your browser menu and choose Install app or Add to Home Screen.",
     legalNotices: "Legal notices",
-    nav: { home: "Home", search: "Search", pass: "Pass", market: "Market", profile: "Profile", sections: "App sections" },
+    nav: { home: "Home", search: "Search", pass: "Pass", market: "Market", profile: "Profile", checklist: "Checklist", community: "Community", sections: "App sections" },
   },
   bn: {
     place: "সোয়ানসি SA1",
@@ -100,12 +100,17 @@ export const SHELL: Dict<Shell> = {
     installIos: "iPhone বা iPad-এ: Share চাপুন, তারপর Add to Home Screen বেছে নিন।",
     installOther: "ব্রাউজারের মেনু খুলে Install app বা Add to Home Screen বেছে নিন।",
     legalNotices: "আইনি নোটিশ",
-    nav: { home: "হোম", search: "খুঁজুন", pass: "পাস", market: "মার্কেট", profile: "প্রোফাইল", sections: "অ্যাপের অংশ" },
+    nav: { home: "হোম", search: "খুঁজুন", pass: "পাস", market: "মার্কেট", profile: "প্রোফাইল", checklist: "চেকলিস্ট", community: "কমিউনিটি", sections: "অ্যাপের অংশ" },
   },
 };
 
 // Bangla for the English labels in lib/hub.ts. Brand names (BayConnect, Privilege Pass, BSD Wales, CIC, NHS) stay in English.
 export const BN: Record<string, string> = {
+  // The + sheet in the Portal
+  "List a Room / Sublet": "রুম বা সাবলেট পোস্ট করুন",
+  "Post a Job / Request Guidance": "চাকরি পোস্ট করুন বা পরামর্শ চান",
+  "Check Bin Collection Schedule": "বিন সংগ্রহের সময়সূচি দেখুন",
+  "Contact WhatsApp Support / Helpdesk": "WhatsApp সহায়তা বা হেল্পডেস্ক",
   // Menu, level 1
   Home: "হোম",
   Services: "সেবাসমূহ",

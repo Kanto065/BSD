@@ -4,7 +4,7 @@ import AccountContact from "@/components/market/AccountContact";
 import { publicApiBase } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Contact Support | BSD Marketplace" };
+export const metadata: Metadata = { title: "Contact Support | BayConnect Marketplace" };
 
 export default function Page() {
   const apiBase = publicApiBase();

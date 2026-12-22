@@ -26,14 +26,14 @@ export class HousingError extends Error {
 
 const imageSelect = { select: { key: true, thumbKey: true, width: true, height: true }, orderBy: { sortOrder: "asc" } } as const;
 const listSelect = {
-  slug: true, title: true, kind: true, term: true, rentPence: true, rentPeriod: true, rentPcmPence: true, depositPence: true,
-  billsIncluded: true, billsNote: true, councilTaxExempt: true, epcRating: true, femaleOnly: true, accessible: true, bedrooms: true,
+  id: true, slug: true, title: true, kind: true, term: true, rentPence: true, rentPeriod: true, rentPcmPence: true, depositPence: true,
+  billsIncluded: true, billsNote: true, councilTaxExempt: true, epcRating: true, femaleOnly: true, accessible: true, bedrooms: true, videoUrl: true,
   availableFrom: true, availableTo: true, postcode: true, postcodeDistrict: true, hideFullAddress: true, contactMode: true,
   bumpedAt: true, createdAt: true,
   badges: { select: { badge: true } },
   images: { ...imageSelect, take: 1 },
 } satisfies Prisma.HousingListingSelect;
-const detailSelect = { ...listSelect, id: true, description: true, status: true, images: imageSelect } satisfies Prisma.HousingListingSelect;
+const detailSelect = { ...listSelect, description: true, status: true, images: imageSelect } satisfies Prisma.HousingListingSelect;
 const mineSelect = { ...detailSelect, phone: true, whatsapp: true, removalReason: true, reportCount: true, expiresAt: true } satisfies Prisma.HousingListingSelect;
 
 type Row = Prisma.HousingListingGetPayload<{ select: typeof listSelect }>;
@@ -52,10 +52,10 @@ function place(r: { postcode: string; postcodeDistrict: string; hideFullAddress:
 
 export function toListItem(r: Row) {
   return {
-    slug: r.slug, title: r.title, kind: r.kind, term: r.term,
+    id: r.id, slug: r.slug, title: r.title, kind: r.kind, term: r.term,
     rentPence: r.rentPence, rentPeriod: r.rentPeriod, rentPcmPence: r.rentPcmPence, rentPwPence: rentPw(r.rentPence, r.rentPeriod),
     depositPence: r.depositPence, billsIncluded: r.billsIncluded, billsNote: r.billsNote, councilTaxExempt: r.councilTaxExempt,
-    epcRating: r.epcRating, femaleOnly: r.femaleOnly, accessible: r.accessible, bedrooms: r.bedrooms,
+    epcRating: r.epcRating, femaleOnly: r.femaleOnly, accessible: r.accessible, bedrooms: r.bedrooms, videoUrl: r.videoUrl,
     availableFrom: r.availableFrom, availableTo: r.availableTo,
     ...place(r), hideFullAddress: r.hideFullAddress, contactMode: r.contactMode,
     badges: visibleBadges(r.badges.map((b) => b.badge)),
@@ -66,7 +66,7 @@ export function toListItem(r: Row) {
 
 export function toDetail(r: DetailRow) {
   const { image: _i, ...base } = toListItem(r);
-  return { ...base, id: r.id, status: r.status, description: r.description, images: r.images.map(img) };
+  return { ...base, status: r.status, description: r.description, images: r.images.map(img) };
 }
 
 /** The owner sees their own full postcode and numbers, plus status and the removal reason. */
@@ -93,6 +93,9 @@ const date = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Use the date format
 export const KINDS = ["STUDENT_SUBLET", "ROOM_SHARE", "FAMILY_HOME", "WHOLE_PROPERTY"] as const;
 export const EPC = ["A", "B", "C", "D", "E", "F", "G"] as const;
 
+// A walkthrough stays on YouTube or Vimeo. Any other host is refused, so a listing cannot send people to a scam page.
+export const videoUrl = z.string().trim().max(200).regex(/^https:\/\/((www\.|m\.)?youtube\.com\/(watch\?v=|shorts\/)|youtu\.be\/|(www\.)?vimeo\.com\/)[\w-]{5,}[\w?=&/.%-]*$/, "Use a YouTube or Vimeo link that starts with https.");
+
 const createSchema = z.object({
   kind: z.enum(KINDS, { errorMap: () => ({ message: "Choose what you are offering." }) }),
   term: z.enum(["SHORT", "LONG"], { errorMap: () => ({ message: "Choose the length of the let." }) }),
@@ -108,6 +111,7 @@ const createSchema = z.object({
   femaleOnly: bool,
   accessible: bool,
   bedrooms: optional(z.string().trim().regex(/^\d{1,2}$/, "Enter a number of bedrooms.").transform(Number)),
+  videoUrl: optional(videoUrl),
   availableFrom: optional(date),
   availableTo: optional(date),
   postcode: text(12).min(1, "Enter the postcode."),
@@ -217,6 +221,7 @@ export async function createListing(
         femaleOnly: s.femaleOnly,
         accessible: s.accessible,
         bedrooms: s.bedrooms ?? null,
+        videoUrl: s.videoUrl ?? null,
         availableFrom: s.availableFrom ?? null,
         availableTo: s.availableTo ?? null,
         postcode: coverage.postcode,
@@ -253,6 +258,7 @@ export const editSchema = z
     councilTaxExempt: z.boolean(),
     epcRating: z.enum(EPC).nullable(),
     accessible: z.boolean(),
+    videoUrl: videoUrl.nullable(),
     hideFullAddress: z.boolean(),
     whatsapp: fieldRules.phone,
     phone: z.union([fieldRules.phone, z.literal(""), z.null()]),
@@ -286,6 +292,7 @@ export async function editListing(prisma: PrismaClient, current: { id: string; r
   if (body.billsNote !== undefined && body.billsIncluded !== false) data.billsNote = body.billsNote ? sanitizeText(body.billsNote) : null;
   if (body.councilTaxExempt !== undefined) data.councilTaxExempt = body.councilTaxExempt;
   if (body.epcRating !== undefined) data.epcRating = body.epcRating;
+  if (body.videoUrl !== undefined) data.videoUrl = body.videoUrl;
   if (body.accessible !== undefined) data.accessible = body.accessible;
   if (body.hideFullAddress !== undefined) data.hideFullAddress = body.hideFullAddress;
   if (body.whatsapp !== undefined) data.whatsapp = body.whatsapp;

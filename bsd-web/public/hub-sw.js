@@ -9,7 +9,7 @@ importScripts("/outbox-sw.js");
 
 const CACHE = "bc-hub-v1";
 const PRECACHE = ["/offline", "/", "/portal/newcomers", "/portal/checklist", "/travel/cheat-sheet", "/travel", "/care/warm-hubs", "/care/request"];
-const PRIVATE = ["/me", "/verify", "/search", "/care/status", "/events/manage"];
+const PRIVATE = ["/me", "/verify", "/search", "/care/status", "/events/manage", "/housing/sublet-consent"];
 const isPrivate = (p) => PRIVATE.some((x) => p === x || p.startsWith(x + "/"));
 
 // Caches a page and the build files it loads, so it renders (and the SOS dialog opens) without signal.

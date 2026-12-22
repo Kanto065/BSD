@@ -27,7 +27,9 @@ function Anchor({ href, className, children }: { href: string; className: string
   );
 }
 
-export default function MegaMenu({ hidden = [] }: { hidden?: string[] }) {
+/** `origin` is set on the Marketplace, where the hub's own pages need their full address. */
+export default function MegaMenu({ hidden = [], origin = "" }: { hidden?: string[]; origin?: string }) {
+  const to = (href: string) => (origin && href.startsWith("/") ? origin + href : href);
   const lang = useLang();
   const s = t(SHELL, lang);
   const [open, setOpen] = useState<number | null>(null);
@@ -61,13 +63,13 @@ export default function MegaMenu({ hidden = [] }: { hidden?: string[] }) {
       <nav ref={root} aria-label="BayConnect" className="mx-auto max-w-7xl px-2 sm:px-4 lg:flex lg:items-center lg:gap-1">
         <div className="flex items-center justify-between">
           {/* No BayConnect logo file exists in the repo yet, so the brand tile stays. CLIENT-REVIEW: swap in the client's logo. */}
-          <Link href="/" className={`inline-flex min-h-12 items-center gap-2 px-2 ${ring}`}>
+          <Anchor href={to("/")} className={`inline-flex min-h-12 items-center gap-2 px-2 ${ring}`}>
             <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-top-bar font-heading text-sm font-bold">B</span>
             <span className="flex flex-col leading-tight">
               <span className="font-heading text-base font-bold">{SITES.hub.name}</span>
               <span className="hidden text-[11px] text-slate-300 min-[360px]:block">{s.slogan}</span>
             </span>
-          </Link>
+          </Anchor>
           <button
             type="button"
             className={`inline-flex h-12 w-12 items-center justify-center rounded-md hover:bg-white/10 lg:hidden ${ring}`}
@@ -83,7 +85,7 @@ export default function MegaMenu({ hidden = [] }: { hidden?: string[] }) {
           {MEGA_MENU.map((m, i) =>
             m.sub.length === 0 ? (
               <li key={m.label}>
-                <Anchor href={m.href} className={item}>{tl(m.label, lang)}</Anchor>
+                <Anchor href={to(m.href)} className={item}>{tl(m.label, lang)}</Anchor>
               </li>
             ) : (
               <li key={m.label} className="relative">
@@ -112,7 +114,7 @@ export default function MegaMenu({ hidden = [] }: { hidden?: string[] }) {
                     return (
                       <li key={sub.label}>
                         <div className="flex items-center">
-                          <Anchor href={sub.href} className={subLink}>
+                          <Anchor href={to(sub.href)} className={subLink}>
                             {sub.icon && <span aria-hidden="true">{sub.icon}</span>}
                             {tl(sub.label, lang)}
                           </Anchor>
@@ -133,7 +135,7 @@ export default function MegaMenu({ hidden = [] }: { hidden?: string[] }) {
                           <ul id={id} role="list" hidden={openHub !== id} className="mb-1 ml-4 border-l border-white/20 pl-1 lg:border-slate-200 dark:lg:border-slate-600">
                             {deep.map((d) => (
                               <li key={d.label}>
-                                <Anchor href={d.href} className={subLink}>{tl(d.label, lang)}</Anchor>
+                                <Anchor href={to(d.href)} className={subLink}>{tl(d.label, lang)}</Anchor>
                               </li>
                             ))}
                           </ul>
@@ -149,7 +151,7 @@ export default function MegaMenu({ hidden = [] }: { hidden?: string[] }) {
             <ul role="list" aria-label={s.yourBayConnect} className="lg:flex">
               {HEADER_ACTIONS.map((a) => (
                 <li key={a.label}>
-                  <Anchor href={a.href} className={item}>{tl(a.label, lang)}</Anchor>
+                  <Anchor href={to(a.href)} className={item}>{tl(a.label, lang)}</Anchor>
                 </li>
               ))}
             </ul>

@@ -1,10 +1,15 @@
 
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import HeroScene from "@/components/hub/HeroScene";
-import { btnGhostDark, btnLight, btnPrimary, Faq } from "@/components/hub/ui";
+import { btnGhostDark, btnLight, btnPrimary, Faq, field, label } from "@/components/hub/ui";
 import { Section, tile } from "@/components/care/ui";
 import BinDay from "@/components/portal/BinDay";
+import ExtraCards from "@/components/portal/ExtraCards";
+import PortalGateways from "@/components/portal/PortalGateways";
+import AreaFilters from "@/components/search/AreaFilters";
+import { cleanDistrict, districtOfArea } from "@/lib/areas";
+import { zoneOfDistrict } from "@/lib/search-filters";
 import GatewayPathways from "@/components/portal/GatewayPathways";
 import GatewayVoiceSearch from "@/components/portal/GatewayVoiceSearch";
 import WhatsAppButton from "@/components/portal/WhatsAppButton";
@@ -39,6 +44,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     const value = params[key];
     if (typeof value === "string" && value.trim()) filters.set(key, value.trim());
   }
+  // The guides are kept by zone, so a postcode or an area from the drawer picks its zone.
+  const text = (k: string) => (typeof params[k] === "string" ? params[k] : undefined);
+  const area = text("area");
+  const district = cleanDistrict(text("district"));
+  const place = district || districtOfArea(area);
+  if (place) filters.set("zone", zoneOfDistrict(place)?.slug ?? "");
   const query = filters.toString();
   const [guides, zones, counters] = await Promise.all([
     apiGet<GuidePage>(`/portal/guides${query ? `?${query}` : ""}`),
@@ -49,6 +60,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     ? visibleCounters(counters.data)
     : [];
   const apiBase = publicApiBase();
+  const zoneName = (slug: string | null) => (zones.ok && zones.data.zones.find((z) => z.slug === slug)?.name) || "";
 
   return (
     <main>
@@ -99,12 +111,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 </label>
               )}
             </div>
+            <details open={Boolean(place)} className="group">
+              <summary className="inline-flex min-h-12 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-top-bar">Advanced Filters<ChevronDown className="size-4 group-open:rotate-180 motion-safe:transition-transform" aria-hidden="true" /></summary>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <AreaFilters noZone id="pg" district={district} area={area} field={field} label={label} />
+              </div>
+            </details>
           </form>
           {!guides.ok ? (
             <p role="status" className="mt-4 text-sm text-red-700">Guides could not be loaded. Please try again.</p>
           ) : guides.data.items.length > 0 ? (
             <ul role="list" className="mt-4 grid gap-2 sm:grid-cols-2">
-              {guides.data.items.map((g) => <li key={g.slug}><PortalRow href={`/portal/guides/${g.slug}`} title={g.title} line={g.summary} /></li>)}
+              {guides.data.items.map((g) => <li key={g.slug}><PortalRow href={`/portal/guides/${g.slug}`} title={g.title} line={[zoneName(g.zoneSlug), g.summary].filter(Boolean).join(". ")} /></li>)}
             </ul>
           ) : query && <p role="status" className="mt-4 text-slate-700">{SEARCH.empty}</p>}
         </div>
@@ -115,6 +133,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <li><PortalRow href="/portal/mentor" title={SUPPORT.mentorCta} /></li>
           <li><PortalRow href="/portal/welcome-pack" title={SUPPORT.packCta} /></li>
         </ul>
+        <div className="mt-4">
+          <ExtraCards apiBase={apiBase} />
+        </div>
         <div className="mt-4">
           <WhatsAppButton apiBase={apiBase} topic="GENERAL" label="Message us on WhatsApp" regarding="the Student & Newcomer Portal" />
         </div>
@@ -128,6 +149,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </ul>
         </div>
       </Section>
+
+      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6"><PortalGateways /></div>
 
       {stats.length > 0 && (
         <Section title={JOURNEY.title}>

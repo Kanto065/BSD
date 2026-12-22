@@ -4,7 +4,7 @@ import type { ObjectStorage } from "./storage.js";
 type Log = { warn: (o: object, msg: string) => void };
 
 /**
- * Account deletion: removes the member's private files (Housing vault photos, Care delivery proof photos) from object
+ * Account deletion: removes the member's private files (Housing vault photos, Care delivery proof photos, ticket screenshots) from object
  * storage and clears their rows. Best effort: a file that cannot be deleted is logged and its row is kept so nothing
  * is silently orphaned. Returns the number of files removed.
  */
@@ -29,6 +29,16 @@ export async function purgeUserFiles(prisma: PrismaClient, storage: ObjectStorag
       removed++;
     } catch (err) {
       log.warn({ err, jobId: j.id }, "account delete: care proof photo not deleted");
+    }
+  }
+  const tickets = await prisma.supportTicket.findMany({ where: { userId, screenshotKey: { not: null } }, select: { id: true, screenshotKey: true } });
+  for (const t of tickets) {
+    try {
+      await storage.delete(t.screenshotKey!, { private: true });
+      await prisma.supportTicket.update({ where: { id: t.id }, data: { screenshotKey: null } });
+      removed++;
+    } catch (err) {
+      log.warn({ err, ticketId: t.id }, "account delete: ticket screenshot not deleted");
     }
   }
   return removed;

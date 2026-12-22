@@ -9,21 +9,24 @@ import { PIN_COLOURS, pinsToBounds, type Pin, type Point } from "@/lib/near-api"
 // (next/dynamic with ssr off), so no other page carries any map code.
 const SA1: [number, number] = [51.6267, -3.9404];
 
-function popup(p: Pin["properties"]): HTMLElement {
+function popup(p: Pin["properties"], linkBase: string | null): HTMLElement {
   const box = document.createElement("div");
   const name = document.createElement("strong");
   name.textContent = p.name;
   const cat = document.createElement("div");
   cat.textContent = p.categoryName;
+  box.append(name, cat);
+  if (linkBase === null) return box;
   const a = document.createElement("a");
-  a.href = `/businesses/${encodeURIComponent(p.slug)}`;
+  a.href = `${linkBase}${encodeURIComponent(p.slug)}`;
   a.textContent = "View";
   a.style.cssText = "display:inline-block;padding:10px 0;font-weight:600";
-  box.append(name, cat, a);
+  box.append(a);
   return box;
 }
 
-export default function MapView({ pins, point }: { pins: Pin[]; point: Point | null }) {
+/** `linkBase` is where a pin's View link goes. null means the pins are places without a page of their own. */
+export default function MapView({ pins, point, label = "Map of businesses", linkBase = "/businesses/" }: { pins: Pin[]; point: Point | null; label?: string; linkBase?: string | null }) {
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -37,7 +40,7 @@ export default function MapView({ pins, point }: { pins: Pin[]; point: Point | n
       const [lng, lat] = f.geometry.coordinates;
       const colour = PIN_COLOURS[f.properties.verificationStatus] ?? "#2563eb";
       L.circleMarker([lat, lng], { radius: 9, color: "#ffffff", weight: 2, fillColor: colour, fillOpacity: 1 })
-        .bindPopup(popup(f.properties))
+        .bindPopup(popup(f.properties, linkBase))
         .bindTooltip(f.properties.name)
         .addTo(map);
     }
@@ -48,7 +51,7 @@ export default function MapView({ pins, point }: { pins: Pin[]; point: Point | n
     return () => {
       map.remove();
     };
-  }, [pins, point]);
+  }, [pins, point, linkBase]);
 
-  return <div ref={host} role="region" aria-label="Map of businesses" className="h-[60vh] min-h-72 w-full rounded-xl border border-slate-200" />;
+  return <div ref={host} role="region" aria-label={label} className="h-[60vh] min-h-72 w-full rounded-xl border border-slate-200" />;
 }

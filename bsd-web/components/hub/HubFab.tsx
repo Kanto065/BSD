@@ -2,8 +2,10 @@
 
 import { useRef } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { MessageCircle, Plus, X } from "lucide-react";
-import { FAB_ACTIONS, FAB_WHATSAPP } from "@/lib/hub";
+import { showFloatingAdd } from "@/lib/bottom-nav";
+import { FAB_ACTIONS, FAB_WHATSAPP, PORTAL_FAB_ACTIONS, PORTAL_FAB_WHATSAPP } from "@/lib/hub";
 import { SHELL, tl } from "@/lib/hub-shell-i18n";
 import { t } from "@/lib/i18n";
 import { useLang } from "@/components/hub/LangProvider";
@@ -17,18 +19,24 @@ const row = "flex min-h-12 items-center rounded-lg px-3 text-base font-semibold 
 export default function HubFab({ origin = "" }: { origin?: string }) {
   const sheet = useRef<HTMLDialogElement>(null);
   const lang = useLang();
+  const pathname = usePathname() ?? "/";
+  // On the hub the + sits in the bottom bar. The Portal has its own bar, so there it floats above the middle.
+  const floating = showFloatingAdd(origin ? "bsd" : "hub", pathname);
+  const portal = !origin && floating;
+  const actions = portal ? PORTAL_FAB_ACTIONS : FAB_ACTIONS;
+  const whatsapp = portal ? PORTAL_FAB_WHATSAPP : FAB_WHATSAPP;
   const s = t(SHELL, lang);
   return (
     <>
-      <button
+      {floating && <button
         type="button"
         aria-label={s.addSomething}
         aria-haspopup="dialog"
         onClick={() => sheet.current?.showModal()}
-        className="fixed bottom-[calc(80px+env(safe-area-inset-bottom))] right-5 z-40 flex h-14 w-14 touch-manipulation items-center justify-center rounded-full bg-top-bar text-white shadow-lg motion-safe:transition-transform active:scale-95 print:hidden lg:hidden"
+        className={`fixed z-40 ${portal ? "bottom-[calc(72px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2" : "bottom-[calc(80px+env(safe-area-inset-bottom))] right-5"} flex h-14 w-14 touch-manipulation items-center justify-center rounded-full bg-top-bar text-white shadow-lg motion-safe:transition-transform active:scale-95 print:hidden lg:hidden`}
       >
         <Plus className="h-7 w-7" aria-hidden="true" />
-      </button>
+      </button>}
       <dialog
         id="fab-sheet"
         ref={sheet}
@@ -44,7 +52,7 @@ export default function HubFab({ origin = "" }: { origin?: string }) {
             </button>
           </div>
           <ul role="list" className="mt-1">
-            {FAB_ACTIONS.map((a) => (
+            {actions.map((a) => (
               <li key={a.label}>
                 {!origin && a.href.startsWith("/") ? (
                   <Link href={a.href} onClick={() => sheet.current?.close()} className={row}>{tl(a.label, lang)}</Link>
@@ -54,9 +62,9 @@ export default function HubFab({ origin = "" }: { origin?: string }) {
               </li>
             ))}
             <li className="mt-1 border-t border-slate-200 pt-1 dark:border-slate-700">
-              <a href={FAB_WHATSAPP.href} target="_blank" rel="noopener noreferrer" className={`${row} gap-2`}>
+              <a href={whatsapp.href} target="_blank" rel="noopener noreferrer" className={`${row} gap-2`}>
                 <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                {tl(FAB_WHATSAPP.label, lang)}
+                {tl(whatsapp.label, lang)}
               </a>
             </li>
           </ul>

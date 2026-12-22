@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bookmark, Flag, MessageCircle, Send, ShieldAlert, UserCheck } from "lucide-react";
+import { Bookmark, CalendarCheck, Flag, MessageCircle, Send, ShieldAlert, UserCheck } from "lucide-react";
 import HubGate from "@/components/housing/HubGate";
 import { ApiError } from "@/lib/admin-session";
 import { memberCall } from "@/lib/member-api";
@@ -27,10 +27,11 @@ export function AntiScamBanner() {
   );
 }
 
-type Panel = "message" | "request" | "report" | "save" | null;
+/** `viewing` is a normal secure message that starts with a request to see the place. */
+type Panel = "message" | "viewing" | "request" | "report" | "save" | null;
 
-export default function ListingActions({ apiBase, id, slug, mode, status }: { apiBase: string; id: string; slug: string; mode: "SECURE" | "COMMERCIAL"; status: string }) {
-  const [panel, setPanel] = useState<Panel>(null);
+export default function ListingActions({ apiBase, id, slug, mode, status, start = null }: { start?: "message" | "viewing" | null; apiBase: string; id: string; slug: string; mode: "SECURE" | "COMMERCIAL"; status: string }) {
+  const [panel, setPanel] = useState<Panel>(status === "ACTIVE" ? start : null);
   const [signedIn, setSignedIn] = useState(false);
   const [saved, setSaved] = useState(false);
   const [note, setNote] = useState("");
@@ -63,7 +64,8 @@ export default function ListingActions({ apiBase, id, slug, mode, status }: { ap
       <div className="flex flex-wrap gap-3">
         {live && (
           <>
-            <button type="button" onClick={() => open("message")} aria-expanded={panel === "message"} className={solid}><Send className="h-5 w-5" aria-hidden="true" />Send Secure Message</button>
+            <button type="button" onClick={() => open("message")} aria-expanded={panel === "message"} className={solid}><Send className="h-5 w-5" aria-hidden="true" />Send Secure In-App Message</button>
+            <button type="button" onClick={() => open("viewing")} aria-expanded={panel === "viewing"} className={outline}><CalendarCheck className="h-5 w-5" aria-hidden="true" />Schedule Viewing</button>
             {mode === "SECURE" && (
               <button type="button" onClick={() => open("request")} aria-expanded={panel === "request"} className={outline}><UserCheck className="h-5 w-5" aria-hidden="true" />Request Contact Details</button>
             )}
@@ -81,7 +83,7 @@ export default function ListingActions({ apiBase, id, slug, mode, status }: { ap
           {() =>
             panel === "save" ? <Once run={() => { setSignedIn(true); setPanel(null); void toggleSave(false); }} />
             : panel === "report" ? <ReportPanel apiBase={apiBase} id={id} onDone={() => setPanel(null)} />
-            : <MessagePanel apiBase={apiBase} id={id} kind={panel === "request" ? "CONTACT_REQUEST" : "MESSAGE"} onDone={() => setPanel(null)} />
+            : <MessagePanel key={panel} viewing={panel === "viewing"} apiBase={apiBase} id={id} kind={panel === "request" ? "CONTACT_REQUEST" : "MESSAGE"} onDone={() => setPanel(null)} />
           }
         </HubGate>
       )}
@@ -94,8 +96,8 @@ function Once({ run }: { run: () => void }) {
   return <p role="status" className="text-sm text-slate-700">Saving...</p>;
 }
 
-function MessagePanel({ apiBase, id, kind, onDone }: { apiBase: string; id: string; kind: "MESSAGE" | "CONTACT_REQUEST"; onDone: () => void }) {
-  const [text, setText] = useState(kind === "CONTACT_REQUEST" ? "Hello, may I have your contact details so we can arrange a viewing?" : "");
+function MessagePanel({ apiBase, id, kind, onDone, viewing = false }: { viewing?: boolean; apiBase: string; id: string; kind: "MESSAGE" | "CONTACT_REQUEST"; onDone: () => void }) {
+  const [text, setText] = useState(kind === "CONTACT_REQUEST" ? "Hello, may I have your contact details so we can arrange a viewing?" : viewing ? "Hello, I would like to view this place, in person or by live video call. Which days and times suit you?" : "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   async function submit(e: React.FormEvent) {

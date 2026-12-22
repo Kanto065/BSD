@@ -12,7 +12,8 @@ export default function BinDay({ apiBase }: { apiBase: string }) {
   const [error, setError] = useState<string | null>(null);
   return (
     <form
-      className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4"
+      id="bin-day"
+      className="scroll-mt-24 flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4"
       onSubmit={async (e) => {
         e.preventDefault();
         setError(null);
@@ -24,7 +25,7 @@ export default function BinDay({ apiBase }: { apiBase: string }) {
         }
       }}
     >
-      <p className="font-semibold text-navy-shell"><span aria-hidden="true">{UTILITIES.bin.icon}</span> {UTILITIES.bin.title}</p>
+      <p className="font-semibold text-navy-shell">{UTILITIES.bin.title}</p>
       <p className="mt-1 text-sm text-slate-700">{UTILITIES.bin.line}</p>
       <label htmlFor="bin-pc" className="sr-only">Postcode</label>
       <input id="bin-pc" value={pc} onChange={(e) => setPc(e.target.value)} placeholder="SA1 4PE" maxLength={10} className="mt-3 min-h-12 rounded-xl border border-slate-300 px-4 text-base text-slate-900" />

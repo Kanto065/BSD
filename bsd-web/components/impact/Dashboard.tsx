@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import HubGate from "@/components/hub/HubGate";
 import { ApiError } from "@/lib/admin-session";
+import ContributionPoints from "@/components/impact/ContributionPoints";
 import { card, field, label } from "@/components/hub/ui";
 import { GUARD_TEXT, TIER_TEXT, hoursLabel, impact, type Me } from "@/lib/impact";
 
@@ -56,6 +57,7 @@ function Inner({ apiBase }: { apiBase: string }) {
         <p className="text-lg font-semibold text-navy-shell">Logged Hours: {hoursLabel(me.hours)} {me.tier ? `(${tierLabel} ${me.tier.charAt(0)}${me.tier.slice(1).toLowerCase()} Tier)` : ""}</p>
         <p className="mt-1 text-slate-800">Earned References: {me.references.length} UK Reference{me.references.length === 1 ? "" : "s"} Unlocked{me.next ? ` | ${me.next.remainingHours} more hours to ${me.next.tier.toLowerCase()}` : ""}</p>
         <p className="mt-1 text-slate-800">Time Bank: {me.timeBank.available} credit{me.timeBank.available === 1 ? "" : "s"} available</p>
+        <ContributionPoints apiBase={apiBase} className="mt-1 text-slate-800" />
         <div className="mt-3">
           <p className="font-semibold text-slate-900">Visa Safety Bar: {g.hours} / {g.limit} Hours Used This Week</p>
           <div role="progressbar" aria-label="Weekly hours" aria-valuemin={0} aria-valuemax={g.limit} aria-valuenow={g.hours} className="mt-1 h-3 overflow-hidden rounded-full bg-slate-300">

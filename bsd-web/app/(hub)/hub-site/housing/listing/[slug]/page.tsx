@@ -5,30 +5,36 @@ import { MapPin } from "lucide-react";
 import Gallery from "@/components/market/Gallery";
 import ListingActions from "@/components/housing/ListingActions";
 import { Badges, UtilityChips } from "@/components/housing/ListingCard";
-import { publicApiBase } from "@/lib/api";
-import { KIND_LABEL, depositLabel, housingDetail, placeLabel, rentLabel, termLabel } from "@/lib/housing-api";
-import { penceToPounds } from "@/lib/housing-tools";
+import { EnergyEstimator } from "@/components/housing/HousingExtras";
+import VideoWalkthrough from "@/components/housing/VideoWalkthrough";
+import { apiGet, publicApiBase } from "@/lib/api";
+import { KIND_LABEL, depositLabel, housingDetail, placeLabel, rentLabel, termLabel, videoEmbed } from "@/lib/housing-api";
+import { penceToPounds, type EpcSettingsView } from "@/lib/housing-tools";
 
 export const dynamic = "force-dynamic";
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const res = await housingDetail((await params).slug);
   return { title: res.ok ? `${res.data.title} | Housing | BayConnect` : "Housing | BayConnect" };
 }
 
-export default async function Page({ params }: Props) {
-  const { slug } = await params;
-  const res = await housingDetail(slug);
+export default async function Page({ params, searchParams }: Props) {
+  const [{ slug }, { act }] = await Promise.all([params, searchParams]);
+  const [res, epc] = await Promise.all([housingDetail(slug), apiGet<EpcSettingsView>("/housing/epc-settings")]);
   if (!res.ok) {
     if (res.reason === "not_found") notFound();
     return <main className="mx-auto max-w-3xl px-4 py-10"><p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-slate-700">This listing could not be loaded. Please try again shortly.</p></main>;
   }
   const l = res.data;
+  const video = videoEmbed(l.videoUrl);
   const dates = [l.availableFrom, l.availableTo].filter(Boolean).map((d) => new Date(d!).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }));
   return (
     <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[3fr_2fr]">
-      <Gallery images={l.images} title={l.title} />
+      <div className="min-w-0 space-y-4">
+        <Gallery images={l.images} title={l.title} />
+        {video && <VideoWalkthrough src={video} title={l.title} />}
+      </div>
       <div className="space-y-5">
         <div>
           <p className="text-sm font-semibold text-amber-800">{KIND_LABEL[l.kind]} · {termLabel(l.term)}</p>
@@ -50,7 +56,13 @@ export default async function Page({ params }: Props) {
           )}
         </dl>
         <section aria-labelledby="d-h"><h2 id="d-h" className="font-heading text-lg font-bold text-navy-shell">About this place</h2><p className="mt-2 whitespace-pre-line text-slate-800">{l.description}</p></section>
-        <ListingActions apiBase={publicApiBase()} id={l.id} slug={l.slug} mode={l.contactMode} status={l.status} />
+        <div id="contact" className="scroll-mt-24"><ListingActions apiBase={publicApiBase()} id={l.id} slug={l.slug} mode={l.contactMode} status={l.status} start={act === "message" || act === "viewing" ? act : null} /></div>
+        {epc.ok && (
+          <details className="rounded-xl border border-slate-200 bg-white px-4">
+            <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-navy-shell">Estimate the heating cost</summary>
+            <div className="pb-4"><EnergyEstimator settings={epc.data} epc={l.epcRating} /></div>
+          </details>
+        )}
         <p className="text-sm text-slate-700">Check the <Link href="/housing/tools" className="font-semibold underline">rent and deposit tools</Link> and the <Link href="/housing/safety" className="font-semibold underline">Safety Guide</Link> before you pay anything.</p>
       </div>
     </main>

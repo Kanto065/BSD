@@ -52,7 +52,7 @@ describe("portal redirects", () => {
   it.each([
     ["/students", "/portal/students"],
     ["/newcomer", "/portal/newcomers"],
-    ["/welcome", "/portal/newcomers"],
+    ["/welcome", "/portal"],
   ])("%s goes to %s on the hub and bsd.wales", (from, to) => {
     expect(resolveRoute("hub", from)).toEqual({ action: "redirect", to });
     expect(resolveRoute("bsd", from)).toEqual({ action: "redirect", to: "https://bayconnect.uk" + to });

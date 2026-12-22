@@ -87,7 +87,7 @@ export default function ListingActions({ apiBase, id, slug, title, whatsappHref,
   async function share() {
     const url = window.location.href;
     try {
-      if (navigator.share) await navigator.share({ title, url });
+      if (typeof navigator.share === "function") await navigator.share({ title, url });
       else {
         await navigator.clipboard.writeText(url);
         setShareNote("Link copied.");
@@ -124,7 +124,7 @@ export default function ListingActions({ apiBase, id, slug, title, whatsappHref,
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={share} className={outline}>
           <Share2 className="h-5 w-5" aria-hidden="true" />
-          Share
+          Share Listing
         </button>
         <button type="button" onClick={() => (signedIn ? void toggleSave() : setPanel(panel === "save" ? null : "save"))} aria-pressed={signedIn ? saved : undefined} aria-expanded={signedIn ? undefined : panel === "save"} disabled={saveBusy} className={outline}>
           <Bookmark className="h-5 w-5" fill={saved ? "currentColor" : "none"} aria-hidden="true" />
@@ -132,7 +132,7 @@ export default function ListingActions({ apiBase, id, slug, title, whatsappHref,
         </button>
         <button type="button" onClick={() => setPanel(panel === "report" ? null : "report")} aria-expanded={panel === "report"} className={outline}>
           <Flag className="h-5 w-5" aria-hidden="true" />
-          Report
+          Report Fraud / Listing
         </button>
       </div>
       <p role="status" aria-live="polite" className="min-h-5 text-sm text-slate-600">

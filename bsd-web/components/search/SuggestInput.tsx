@@ -5,12 +5,20 @@ import { Search, Store, Tag } from "lucide-react";
 import GatewayVoiceSearch from "@/components/portal/GatewayVoiceSearch";
 
 type Row = { key: string; label: string; note?: string; href: string; category?: boolean };
-type Answer = { businesses: { slug: string; name: string; area: string }[]; categories: { name: string; slug: string }[] };
+type Hit = { slug: string; name: string; area: string };
+type Answer = { businesses?: Hit[]; items?: Hit[]; categories: { name: string; slug: string }[] };
+
+// Where the suggestions come from and where they lead. Marketplace and Housing answer with `items`.
+const SOURCES = {
+  directory: { path: "businesses/suggest", item: "/businesses/", category: "/categories/" },
+  market: { path: "market/suggest", item: "/listing/", category: "/search?category=" },
+  housing: { path: "housing/suggest", item: "/housing/listing/", category: "" },
+} as const;
 
 // The search box with suggestions while typing (listings with their area, then categories) and a microphone where the
 // browser has one. It stays a plain form field named q, so search works before the script loads. `origin` is set on the
 // Pass site, where the suggested pages are on bsd.wales.
-export default function SuggestInput({ apiBase, id, label, placeholder, defaultValue = "", origin = "" }: { apiBase: string; id: string; label: string; placeholder: string; defaultValue?: string; origin?: string }) {
+export default function SuggestInput({ apiBase, id, label, placeholder, defaultValue = "", origin = "", source = "directory" }: { source?: keyof typeof SOURCES; apiBase: string; id: string; label: string; placeholder: string; defaultValue?: string; origin?: string }) {
   const list = useId();
   const [text, setText] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
@@ -23,12 +31,12 @@ export default function SuggestInput({ apiBase, id, label, placeholder, defaultV
     if (q.length < 2) return setRows([]);
     const ctl = new AbortController();
     const t = setTimeout(() => {
-      fetch(`${apiBase}/businesses/suggest?q=${encodeURIComponent(q.slice(0, 60))}`, { signal: ctl.signal })
+      fetch(`${apiBase}/${SOURCES[source].path}?q=${encodeURIComponent(q.slice(0, 60))}`, { signal: ctl.signal })
         .then((r) => (r.ok ? (r.json() as Promise<Answer>) : Promise.reject(new Error("suggest"))))
         .then((d) => {
           setRows([
-            ...d.businesses.map((b) => ({ key: b.slug, label: b.name, note: b.area, href: `${origin}/businesses/${b.slug}` })),
-            ...d.categories.map((c) => ({ key: `c-${c.slug}`, label: c.name, href: `${origin}/categories/${c.slug}`, category: true })),
+            ...(d.businesses ?? d.items ?? []).map((b) => ({ key: b.slug, label: b.name, note: b.area, href: origin + SOURCES[source].item + b.slug })),
+            ...d.categories.map((c) => ({ key: `c-${c.slug}`, label: c.name, href: origin + SOURCES[source].category + c.slug, category: true })),
           ]);
           setActive(-1);
         })

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Mic } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { searchGuides, type GuideSummary } from "@/lib/portal-api";
 import { CATEGORY_LABEL, PILLS, SEARCH } from "@/lib/portal";
@@ -74,8 +75,9 @@ export default function GuideSearch({ apiBase, zones }: { apiBase: string; zones
               onClick={speak}
               aria-pressed={listening}
               aria-label={SEARCH.voice}
-              className={`absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-full text-lg ${listening ? "bg-red-600 text-white" : "bg-slate-100 text-slate-800"}`}
+              className={`absolute right-0 top-0 flex h-12 w-12 items-center justify-center rounded-full ${listening ? "bg-red-600 text-white" : "text-slate-800"}`}
             >
+              <Mic className="size-5" aria-hidden="true" />
              
             </button>
           )}
@@ -113,7 +115,7 @@ export default function GuideSearch({ apiBase, zones }: { apiBase: string; zones
             {items.map((g) => (
               <li key={g.slug}>
                 <Link href={`/portal/guides/${g.slug}`} className="card-lift flex min-h-12 flex-col rounded-xl border border-slate-200 bg-white p-4 hover:border-top-bar">
-                  <span className="text-xs font-semibold text-top-bar">{CATEGORY_LABEL[g.category] ?? g.category}</span>
+                  <span className="text-xs font-semibold text-top-bar">{[CATEGORY_LABEL[g.category] ?? g.category, zones.find((z) => z.slug === g.zoneSlug)?.name].filter(Boolean).join(", ")}</span>
                   <span className="mt-1 font-semibold text-navy-shell">{g.title}</span>
                   <span className="mt-1 text-sm text-slate-700">{g.summary}</span>
                 </Link>

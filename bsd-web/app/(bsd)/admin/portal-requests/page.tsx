@@ -11,6 +11,7 @@ type Req = {
   id: string; area: string; status: string; assignedTo?: string | null; adminNote: string | null; note: string | null; createdAt: string;
   kind?: string; arrivalMonth?: string | null; cohort?: number;
   help?: string[]; items?: string[]; householdSize?: number; arrivalDate?: string | null; language?: string | null;
+  matches?: { id: string; language: string | null; user: { name: string; email: string } }[];
   user: { name: string; email: string; phone: string | null; postcode: string };
 };
 const STATUSES = ["NEW", "ASSIGNED", "COMPLETED", "DECLINED"] as const;
@@ -76,6 +77,12 @@ export default function PortalRequestsPage() {
                 {kind === "mentor" && r.language ? ` · ${r.language}` : ""}
               </p>
               {r.note && <p className="mt-1 whitespace-pre-line break-words text-sm text-slate-700">Note: {r.note}</p>}
+              {kind === "extra" && r.kind !== "HOST_MEAL" && (r.matches?.length ?? 0) > 0 && (
+                <div className="mt-2 text-sm text-slate-800">
+                  <p className="font-semibold">Possible buddies, same month and area</p>
+                  <ul className="list-disc pl-5">{r.matches!.map((m) => <li key={m.id} className="break-words">{m.user.name}, {m.user.email}{m.language ? `, ${m.language}` : ""}</li>)}</ul>
+                </div>
+              )}
               <p className="mt-1 text-xs text-slate-500">Received {fmtDate(r.createdAt)}</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div>
@@ -86,7 +93,7 @@ export default function PortalRequestsPage() {
                 </div>
                 {kind === "mentor" && (
                   <div>
-                    <label htmlFor={`a-${r.id}`} className="text-sm font-semibold text-slate-800">Volunteer helping</label>
+                    <label htmlFor={`a-${r.id}`} className="text-sm font-semibold text-slate-800">Volunteer helping (their BayConnect email adds 10 points when completed)</label>
                     <input id={`a-${r.id}`} value={d.assignedTo} maxLength={120} onChange={(e) => patch(r, "assignedTo", e.target.value)} className={input} />
                   </div>
                 )}

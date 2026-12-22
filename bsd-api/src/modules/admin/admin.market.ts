@@ -107,10 +107,18 @@ const adminMarketRoutes: FastifyPluginAsync = async (app) => {
       app.prisma.supportTicket.count({ where }),
       app.prisma.supportTicket.findMany({
         where, orderBy: { createdAt: "asc" }, ...page(q.data),
-        select: { id: true, number: true, category: true, message: true, status: true, adminReply: true, createdAt: true, updatedAt: true, listing: { select: { id: true, slug: true, title: true } }, user: { select: { id: true, name: true, email: true } } },
+        select: { id: true, number: true, category: true, message: true, status: true, adminReply: true, screenshotKey: true, createdAt: true, updatedAt: true, listing: { select: { id: true, slug: true, title: true } }, user: { select: { id: true, name: true, email: true } } },
       }),
     ]);
-    return { items, total, page: q.data.page, pageSize: q.data.pageSize };
+    return { items: items.map(({ screenshotKey, ...t }) => ({ ...t, hasScreenshot: screenshotKey !== null })), total, page: q.data.page, pageSize: q.data.pageSize };
+  });
+
+  app.get("/tickets/:id/screenshot", moderator, async (req, reply) => {
+    const p = idParams.safeParse(req.params);
+    const t = p.success ? await app.prisma.supportTicket.findUnique({ where: { id: p.data.id }, select: { screenshotKey: true } }) : null;
+    const obj = t?.screenshotKey && app.storage ? await app.storage.get(t.screenshotKey, { private: true }) : null;
+    if (!obj) return notFound(reply);
+    return reply.header("Content-Type", obj.contentType).header("Cache-Control", "private, no-store").send(obj.body);
   });
 
   const ticketPatch = z.object({ adminReply: z.string().trim().min(1).max(2000).optional(), status: z.enum(["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"]).optional() })

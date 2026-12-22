@@ -2,21 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Search, Store, Ticket, User } from "lucide-react";
-import { NAV_KEYS, activeKey, navHref, showBottomNav, type NavKey } from "@/lib/bottom-nav";
+import { ClipboardCheck, Home, MessagesSquare, Plus, Search, Store, Ticket, User } from "lucide-react";
+import { activeKey, navHref, navKeys, showBottomNav, type NavKey } from "@/lib/bottom-nav";
 import type { SiteKey } from "@/lib/site";
 import { SHELL } from "@/lib/hub-shell-i18n";
 import { t } from "@/lib/i18n";
 import { useLang } from "@/components/hub/LangProvider";
 
-const ICONS = { home: Home, search: Search, pass: Ticket, market: Store, profile: User } satisfies Record<NavKey, typeof Home>;
+const ICONS = { home: Home, search: Search, pass: Ticket, market: Store, profile: User, add: Plus, checklist: ClipboardCheck, community: MessagesSquare } satisfies Record<NavKey, typeof Home>;
 
 const SAFE_HEIGHT = "h-[calc(4rem+env(safe-area-inset-bottom))]";
 
 export default function BottomNav({ site }: { site: SiteKey }) {
   const pathname = usePathname();
   // Bangla labels only on the hub; the other sites have no language provider and stay in English.
-  const labels = t(SHELL, useLang()).nav;
+  const s = t(SHELL, useLang());
+  const labels = s.nav;
   if (!showBottomNav(pathname)) return null;
   const active = activeKey(site, pathname);
 
@@ -28,7 +29,17 @@ export default function BottomNav({ site }: { site: SiteKey }) {
         className={`fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-950 lg:hidden print:hidden ${SAFE_HEIGHT}`}
       >
         <ul className="flex h-16 px-4">
-          {NAV_KEYS.map((key) => {
+          {navKeys(site, pathname).map((key) => {
+            if (key === "add") {
+              return (
+                <li key={key} className="flex flex-1 items-center justify-center">
+                  {/* Opens the sheet that HubFab renders on every hub page. */}
+                  <button type="button" aria-label={s.addSomething} aria-haspopup="dialog" onClick={() => { const d = document.getElementById("fab-sheet"); if (d instanceof HTMLDialogElement) d.showModal(); }} className="press flex h-12 w-12 touch-manipulation items-center justify-center rounded-full bg-top-bar text-white">
+                    <Plus aria-hidden="true" className="h-7 w-7" />
+                  </button>
+                </li>
+              );
+            }
             const Icon = ICONS[key];
             const label = labels[key];
             const href = navHref(site, key);

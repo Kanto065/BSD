@@ -1,6 +1,29 @@
 // Marketplace home sections, client wording from the Master Document v1.1 (Marketplace sections 8 to 12), verbatim.
 // bayconnect.uk is not live yet (DNS is unconfirmed), so the two cross links point at the addresses the document names.
 
+// Sections 2 to 6 of the Marketplace document, verbatim.
+export const SUB_BRAND = "BayConnect Marketplace";
+export const ONE_ACCOUNT = "One Account. One Verification. One Dashboard. Access Marketplace, Directory, Privilege Pass and Community Services through a single BayConnect profile.";
+export const HERO_RIBBON = [
+  "Community Verified", "Free Listings", "Privilege Partner Offers", "Safe Public Exchange", "Safe Community Exchanges", "GDPR-Friendly Profiles", "Student Friendly", "South Wales Community Focused",
+] as const;
+export const HERO_CTAS = { browse: "Browse Listings", post: "Post Listing", pass: "Get Privilege Pass" } as const;
+export const B2B_HUB = {
+  title: "Business & Commercial Trading Hub",
+  tagline: "Tools, equipment and stock exchange for local businesses and merchants.",
+  b2b: "Browse B2B Listings",
+  all: "Browse All Local Listings",
+} as const;
+export const CATEGORIES_HEAD = { title: "Browse Marketplace Categories", tagline: "Explore listings across community, business and student categories." } as const;
+export const FEATURED_HEAD = { title: "Featured Community Listings", tagline: "Popular items, trusted sellers and local community offers." } as const;
+// The document also lists "50+ Verified Merchant Partners". That is a sample count, so the page shows the real one or leaves it out.
+export const PASS_BENEFITS = {
+  title: "BayConnect Privilege Pass Benefits",
+  tagline: "Unlock exclusive discounts and community partner offers.",
+  points: ["Save up to £520/year at local shops", "100% Free Digital Pass for Residents."],
+  cta: "Claim Your Digital Pass Now",
+} as const;
+
 export const HUBS = {
   title: "Connect with Other BayConnect Hubs",
   tagline: "Discover verified housing and student-safe career opportunities across South Wales.",

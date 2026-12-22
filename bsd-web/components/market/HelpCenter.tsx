@@ -11,7 +11,7 @@ export default function HelpCenter() {
   return (
     <div className="max-w-3xl">
       <label className="block text-sm font-medium" htmlFor="help-q">Search help articles</label>
-      <input id="help-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base" />
+      <input id="help-q" type="search" placeholder="Search help articles, FAQs..." value={q} onChange={(e) => setQ(e.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base" />
       <div className="mt-5 space-y-2" aria-live="polite">
         {HELP_CATEGORIES.map((c) => {
           const items = found.filter((a) => a.category === c);

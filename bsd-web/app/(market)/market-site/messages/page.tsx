@@ -4,7 +4,7 @@ import ShieldInbox from "@/components/shield/ShieldInbox";
 import { publicApiBase } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "My Messages | BSD Marketplace" };
+export const metadata: Metadata = { title: "My Messages | BayConnect Marketplace" };
 
 export default function Page() {
   return (

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { MarketFrame, MarketMain } from "@/components/market/MarketFrame";
 import { LEGAL_PENDING } from "@/lib/market-account";
 
-export const metadata: Metadata = { title: "Safe Trading Rules | BSD Marketplace" };
+export const metadata: Metadata = { title: "Safe Trading Rules | BayConnect Marketplace" };
 
 // The text is supplied by the client (Q-M12-3). Until it arrives the page shows a holding line.
 export default function Page() {

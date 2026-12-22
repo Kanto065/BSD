@@ -76,7 +76,7 @@ function Card({ apiBase, kind, text }: { apiBase: string; kind: "HOST_MEAL" | "A
 
 export default function ExtraCards({ apiBase }: { apiBase: string }) {
   return (
-    <div className="space-y-4">
+    <div className="grid items-start gap-4 sm:grid-cols-2">
       <Card apiBase={apiBase} kind="HOST_MEAL" text={HOST_FAMILY_CARD} />
       <Card apiBase={apiBase} kind="ARRIVAL_BUDDY" text={ARRIVAL_BUDDY_CARD} />
     </div>

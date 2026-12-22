@@ -6,6 +6,7 @@ import { CheckCircle2 } from "lucide-react";
 import HubGate from "@/components/housing/HubGate";
 import Stepper from "@/components/Stepper";
 import { ApiError } from "@/lib/admin-session";
+import { shrinkImage } from "@/lib/shrink-image";
 import { getBusinessProfile, type Member } from "@/lib/member-api";
 import { EPC_RATINGS } from "@/lib/housing-tools";
 import {
@@ -143,6 +144,7 @@ function Flow({ apiBase, member }: { apiBase: string; member: Member }) {
             <div><label htmlFor="h-from" className="text-sm font-semibold">Available from</label><input id="h-from" type="date" value={v.availableFrom} onChange={(e) => set("availableFrom", e.target.value)} className={input} /></div>
             <div><label htmlFor="h-to" className="text-sm font-semibold">Available until</label><input id="h-to" type="date" value={v.availableTo} onChange={(e) => set("availableTo", e.target.value)} className={input} /><Err id="e-to" msg={errors.availableTo} /></div>
           </div>
+          <div><label htmlFor="h-vid" className="text-sm font-semibold">Video walkthrough link (optional, YouTube or Vimeo)</label><input id="h-vid" type="url" inputMode="url" value={v.videoUrl} maxLength={200} onChange={(e) => set("videoUrl", e.target.value)} className={input} placeholder="https://youtu.be/..." /><p className="mt-1 text-xs text-slate-700">About 30 seconds is enough.</p><Err id="e-vid" msg={errors.videoUrl} /></div>
         </div>
       )}
 
@@ -155,7 +157,7 @@ function Flow({ apiBase, member }: { apiBase: string; member: Member }) {
           <p className="text-sm text-slate-700">Privacy first: your numbers stay hidden. Tenants can only send a secure message or request contact details, and you decide whether to share them.</p>
           <div>
             <label htmlFor="h-img" className="text-sm font-semibold">Photos (up to {MAX_IMAGES})</label>
-            <input id="h-img" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, MAX_IMAGES))} className="mt-1 block min-h-12 w-full text-base" />
+            <input id="h-img" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={async (e) => setFiles(await Promise.all(Array.from(e.target.files ?? []).slice(0, MAX_IMAGES).map(shrinkImage)))} className="mt-1 block min-h-12 w-full text-base" />
             <p className="mt-1 text-xs text-slate-700">Each photo is stamped with &quot;Property of BayConnect {v.postcode.trim().split(/\s+/)[0]?.toUpperCase() || "SA1"} - Anti-Scam Protected&quot;.</p>
             <Err id="e-img" msg={errors.images} />
             {previews.length > 0 && <ul className="mt-2 flex gap-2 overflow-x-auto">{previews.map((u) => <li key={u}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={u} alt="" className="h-16 w-16 rounded object-cover" /></li>)}</ul>}

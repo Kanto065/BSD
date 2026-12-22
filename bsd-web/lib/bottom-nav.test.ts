@@ -1,9 +1,19 @@
 import { describe, it, expect } from "vitest";
-import { NAV_KEYS, activeKey, navHref, showBottomNav } from "./bottom-nav";
+import { NAV_KEYS, activeKey, navHref, navKeys, showBottomNav, showFloatingAdd } from "./bottom-nav";
 
 describe("NAV_KEYS", () => {
   it("is in the client order", () => {
     expect(NAV_KEYS).toEqual(["home", "search", "pass", "market", "profile"]);
+  });
+});
+
+describe("navKeys", () => {
+  it("puts + in the middle on the hub and gives the Portal its own five", () => {
+    expect(navKeys("bsd", "/")).toEqual(NAV_KEYS);
+    expect(navKeys("hub", "/housing")).toEqual(["home", "search", "add", "market", "profile"]);
+    expect(navKeys("hub", "/portal/mentor")).toEqual(["home", "checklist", "pass", "community", "profile"]);
+    expect(activeKey("hub", "/portal/checklist")).toBe("checklist");
+    expect([showFloatingAdd("market", "/"), showFloatingAdd("hub", "/"), showFloatingAdd("hub", "/portal")]).toEqual([true, false, true]);
   });
 });
 

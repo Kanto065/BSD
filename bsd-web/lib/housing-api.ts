@@ -8,7 +8,9 @@ import { SITES } from "@/lib/site";
 
 export type HousingKind = "STUDENT_SUBLET" | "ROOM_SHARE" | "FAMILY_HOME" | "WHOLE_PROPERTY";
 export type HousingImage = { url: string; thumbUrl: string; width: number; height: number };
+export type CouncilTax = { district: string; authority: string; band: string; monthlyPence: number | null };
 export type HousingItem = {
+  id: string; videoUrl?: string | null; councilTax?: CouncilTax | null;
   slug: string; title: string; kind: HousingKind; term: "SHORT" | "LONG";
   rentPence: number; rentPeriod: "PW" | "PCM"; rentPcmPence: number; rentPwPence: number; depositPence: number | null;
   billsIncluded: boolean; billsNote: string | null; councilTaxExempt: boolean; epcRating: string | null; femaleOnly: boolean; accessible: boolean;
@@ -16,8 +18,8 @@ export type HousingItem = {
   postcodeDistrict: string; postcode: string | null; areaLabel: string | null; hideFullAddress: boolean; contactMode: "SECURE" | "COMMERCIAL";
   badges: string[]; createdAt: string; image: HousingImage | null;
 };
-export type HousingDetail = Omit<HousingItem, "image"> & {
-  id: string; status: "ACTIVE" | "LET"; description: string; images: HousingImage[];
+export type HousingDetail = Omit<HousingItem, "image" | "councilTax"> & {
+  status: "ACTIVE" | "LET"; description: string; images: HousingImage[];
   councilTax: { authority: string; band: string; monthlyPence: number | null; note: string | null } | null;
 };
 export type HousingPage = { total: number; page: number; pageSize: number; items: HousingItem[] };
@@ -42,6 +44,39 @@ export const SEARCH_PILLS = [
   { label: "Room Share", params: { tenure: "ROOM_SHARE" } },
   { label: "Whole Property", params: { tenure: "WHOLE_PROPERTY" } },
 ] as const;
+// Section 2.3 shortcuts. The document calls the last one AI Contract Analyzer. It opens our red-flag checklist, which
+// uses a fixed list of phrases and no AI, so the label says what it is. CLIENT-REVIEW.
+export const SHORTCUTS = [
+  { label: "Student Housing", href: "/housing/search?tenure=SUBLET" },
+  { label: "Family Homes", href: "/housing/search?kind=FAMILY_HOME" },
+  { label: "Rent Calc", href: "/housing/tools" },
+  { label: "Room Shares", href: "/housing/search?tenure=ROOM_SHARE" },
+  { label: "Video Walkthrough", href: "/housing/search?video=true" },
+  { label: "Move-In Vault", href: "/housing/vault" },
+  { label: "Night Stay", href: "/housing/emergency" },
+  { label: "Contract Swap Form", href: "/housing/sublet-consent" },
+  { label: "Contract Red Flags", href: "/housing/tools#c-h" },
+] as const;
+export const ROOMMATES = {
+  title: "Find Compatible Roommates",
+  tagline: "Match with people who share similar lifestyles and housing preferences.",
+  find: "Find Compatible Roommates",
+  create: "Create Roommate Profile",
+} as const;
+export const TRAITS = { QUIET_STUDY: "Quiet Study Hours", HALAL_FOOD: "Halal Food Only", CLEANLINESS: "Cleanliness Focused", FEMALE_ONLY: "Female Only" } as const;
+export type Trait = keyof typeof TRAITS;
+export const SUPPORT_TILES = {
+  title: "Student & Newcomer Support",
+  tagline: "Everything you need to settle safely and confidently.",
+  tiles: [
+    { label: "Student Housing", line: "Verified student sublets & campus proximity.", href: "/housing/search?tenure=SUBLET" },
+    { label: "Safe Part-Time Jobs", line: "Student-friendly hours & NI/Tax guidance.", href: "/jobs" },
+    { label: "Travel & Transport", line: "Local SA1-SA34 bus routes & station connections.", href: "/travel" },
+    { label: "GP Registration", line: "NHS Wales GP signposting & medical access.", href: "/portal?category=GP_NHS#guides" },
+    { label: "Bank Setup", line: "UK student account opening checklists.", href: "/portal/checklist" },
+    { label: "Arrival Support", line: "Airport pickup & newcomer welcome packages.", href: "/portal/welcome-pack" },
+  ],
+} as const;
 export const CATEGORIES = {
   title: "Browse Housing Categories", tagline: "Explore verified housing options across South Wales.",
   cards: [
@@ -126,6 +161,14 @@ export const placeLabel = (l: Pick<HousingItem, "hideFullAddress" | "areaLabel" 
 export const termLabel = (t: "SHORT" | "LONG") => (t === "SHORT" ? "Short term (1-3 months)" : "Long term (6-12 months)");
 export const mediaUrl = (url: string) => (url.startsWith("/") && process.env.NODE_ENV === "production" ? SITES.bsd.origin + url : url);
 
+/** The address a YouTube or Vimeo link plays at inside the page, or null for anything else. */
+export function videoEmbed(url: string | null | undefined): string | null {
+  const yt = url?.match(/^https:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/);
+  if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}`;
+  const vimeo = url?.match(/^https:\/\/(?:www\.)?vimeo\.com\/(\d+)/);
+  return vimeo ? `https://player.vimeo.com/video/${vimeo[1]}` : null;
+}
+
 /** Search address built from the filter values. Empty values are left out. */
 export function searchHref(p: Record<string, string | undefined>): string {
   const qs = new URLSearchParams();
@@ -154,11 +197,11 @@ export const CONTACT_WAIT_SECONDS = 10;
 export type PostValues = {
   kind: HousingKind | ""; term: "SHORT" | "LONG" | ""; title: string; description: string; rent: string; rentPeriod: "PW" | "PCM"; deposit: string;
   billsIncluded: boolean; billsNote: string; councilTaxExempt: boolean; epcRating: string; femaleOnly: boolean; accessible: boolean; bedrooms: string;
-  availableFrom: string; availableTo: string; postcode: string; hideFullAddress: boolean; whatsapp: string; phone: string; legalAcknowledged: boolean;
+  videoUrl: string; availableFrom: string; availableTo: string; postcode: string; hideFullAddress: boolean; whatsapp: string; phone: string; legalAcknowledged: boolean;
 };
 export const emptyPost: PostValues = {
   kind: "", term: "", title: "", description: "", rent: "", rentPeriod: "PCM", deposit: "", billsIncluded: false, billsNote: "", councilTaxExempt: false,
-  epcRating: "", femaleOnly: false, accessible: false, bedrooms: "", availableFrom: "", availableTo: "", postcode: "", hideFullAddress: true,
+  epcRating: "", femaleOnly: false, accessible: false, bedrooms: "", videoUrl: "", availableFrom: "", availableTo: "", postcode: "", hideFullAddress: true,
   whatsapp: "", phone: "", legalAcknowledged: false,
 };
 export const POST_STEPS = ["Type", "Details", "Place and photos", "Review"] as const;
@@ -176,6 +219,7 @@ export function validatePostStep(step: number, v: PostValues): Errors {
     if (v.description.trim().length < 20) e.description = "The description must be at least 20 characters.";
     if (!/^\d{1,5}(\.\d{1,2})?$/.test(v.rent.trim()) || Number(v.rent) < 1) e.rent = "Enter the rent in pounds, for example 450.";
     if (v.deposit.trim() && !/^\d{1,5}(\.\d{1,2})?$/.test(v.deposit.trim())) e.deposit = "Enter the deposit in pounds.";
+    if (v.videoUrl.trim() && !videoEmbed(v.videoUrl.trim())) e.videoUrl = "Use a YouTube or Vimeo link that starts with https.";
     if (v.femaleOnly && v.kind !== "ROOM_SHARE") e.femaleOnly = "Female only is allowed for a room share only.";
   }
   if (step === 2) {
@@ -201,6 +245,7 @@ export function buildPostForm(v: PostValues, files: File[]): FormData {
   if (v.epcRating) put("epcRating", v.epcRating);
   put("femaleOnly", v.femaleOnly && v.kind === "ROOM_SHARE"); put("accessible", v.accessible);
   if (v.bedrooms.trim()) put("bedrooms", v.bedrooms.trim());
+  if (v.videoUrl.trim()) put("videoUrl", v.videoUrl.trim());
   if (v.availableFrom) put("availableFrom", v.availableFrom);
   if (v.availableTo) put("availableTo", v.availableTo);
   put("postcode", v.postcode.trim()); put("hideFullAddress", v.hideFullAddress);

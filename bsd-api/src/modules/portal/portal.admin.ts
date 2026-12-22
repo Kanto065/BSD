@@ -44,6 +44,8 @@ const queuePatch = z
   .object({ status: z.enum(STATUSES), assignedTo: optText(120), adminNote: optText(500) })
   .strict();
 
+export const MENTOR_CREDITS = 10; // CLIENT-REVIEW: the document does not say how many points a mentor earns
+
 const portalAdminRoutes: FastifyPluginAsync = async (app) => {
   const editors = { preHandler: app.requireRole(...rolesFrom("ADMIN")) };
   const staff = { preHandler: app.requireRole(...rolesFrom("MODERATOR")) };
@@ -161,6 +163,10 @@ const portalAdminRoutes: FastifyPluginAsync = async (app) => {
         cohort: r.kind === "ARRIVAL_BUDDY" && r.arrivalMonth
           ? await app.prisma.portalExtraRequest.count({ where: { kind: "ARRIVAL_BUDDY", area: r.area, arrivalMonth: r.arrivalMonth, status: { in: ["NEW", "ASSIGNED"] }, id: { not: r.id } } })
           : 0,
+        // Suggested pairs: newcomers from the same area who arrive in the same month.
+        matches: r.kind === "ARRIVAL_BUDDY" && r.arrivalMonth
+          ? (await app.prisma.portalExtraRequest.findMany({ where: { kind: "ARRIVAL_BUDDY", area: r.area, arrivalMonth: r.arrivalMonth, status: { in: ["NEW", "ASSIGNED"] }, id: { not: r.id }, userId: { not: r.userId } }, orderBy: { createdAt: "asc" }, take: 3, select: { id: true, language: true, user: { select: { name: true, email: true } } } }))
+          : [],
       }))
     );
     return { total, page: q.data.page, pageSize: q.data.pageSize, items };
@@ -195,8 +201,17 @@ const portalAdminRoutes: FastifyPluginAsync = async (app) => {
     if (!b.success) return invalid(reply, b.error);
     if (!(await app.prisma.mentorRequest.findUnique({ where: { id: p.data.id }, select: { id: true } }))) return reply.code(404).send({ error: "Not found" });
     const row = await app.prisma.mentorRequest.update({ where: { id: p.data.id }, data: { status: b.data.status, assignedTo: b.data.assignedTo ?? null, adminNote: b.data.adminNote ?? null } });
-    await audit(app.prisma, req.admin!.id, "MENTOR_REQUEST_UPDATE", "MentorRequest", row.id, { status: row.status });
-    return row;
+    // Community Contribution Points: when the helper is named by their BayConnect email, a completed request earns them
+    // points once. The unique key on the ledger stops a second award.
+    let points = 0;
+    if (row.status === "COMPLETED" && row.assignedTo?.includes("@")) {
+      const helper = await app.prisma.user.findFirst({ where: { email: row.assignedTo.trim().toLowerCase(), deletedAt: null }, select: { id: true } });
+      if (helper && helper.id !== row.userId) {
+        points = (await app.prisma.impactCreditLedger.createMany({ data: [{ userId: helper.id, credits: MENTOR_CREDITS, reason: "MENTOR_HELP", sourceId: row.id }], skipDuplicates: true })).count * MENTOR_CREDITS;
+      }
+    }
+    await audit(app.prisma, req.admin!.id, "MENTOR_REQUEST_UPDATE", "MentorRequest", row.id, { status: row.status, points });
+    return { ...row, pointsAwarded: points };
   });
 
   app.patch("/welcome-pack-requests/:id", staff, async (req, reply) => {

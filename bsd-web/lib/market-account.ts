@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/admin-session";
 import { apiCall } from "@/lib/member-api";
 import type { MarketDetail, MarketListItem } from "@/lib/market-api";
 
@@ -25,10 +26,10 @@ export const TABS = ["active", "saved", "archived", "tickets", "pass"] as const;
 export type AccountTab = (typeof TABS)[number];
 export const TAB_LABEL: Record<AccountTab, string> = {
   active: "My Active Listings",
-  saved: "Saved",
-  archived: "Expired / Archived",
+  saved: "Saved / Wishlist",
+  archived: "Expired / Archived (30-Days)",
   tickets: "My Support Tickets",
-  pass: "Privilege Pass",
+  pass: "Privilege Pass Link",
 };
 
 /** Which tab a listing lives in. Listings held for review stay with the active ones so the member sees `Under review`. */
@@ -61,8 +62,23 @@ export const TICKET_CATEGORIES = ["Listing problem", "My account", "Safety conce
 export const mineListings = (apiBase: string) => apiCall<{ items: MineListing[] }>(apiBase, "market/mine");
 export const savedListings = (apiBase: string) => apiCall<{ items: (MarketListItem & { id: string })[] }>(apiBase, "market/saves");
 export const myTickets = (apiBase: string) => apiCall<{ items: Ticket[] }>(apiBase, "market/tickets");
-export const sendTicket = (apiBase: string, category: string, message: string) =>
-  apiCall<{ ticket: Ticket }>(apiBase, "market/tickets", { method: "POST", body: { category, message } });
+/** A screenshot goes as a form, otherwise plain JSON. */
+export async function sendTicket(apiBase: string, t: { category: string; message: string; listingId?: string; screenshot?: File | null }): Promise<{ ticket: Ticket }> {
+  const { screenshot, ...fields } = t;
+  const listingId = listingRef(fields.listingId ?? "");
+  const body = { category: fields.category, message: fields.message, ...(listingId ? { listingId } : {}) };
+  if (!screenshot) return apiCall<{ ticket: Ticket }>(apiBase, "market/tickets", { method: "POST", body });
+  const f = new FormData();
+  for (const [k, v] of Object.entries(body)) f.append(k, v);
+  f.append("images", screenshot);
+  const res = await fetch(`${apiBase}/market/tickets`, { method: "POST", credentials: "include", body: f });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, data.error ?? "Could not send your ticket. Please try again.", data.fieldErrors ?? {});
+  return data;
+}
+
+/** A pasted listing address becomes its last part, an id stays as it is. */
+export const listingRef = (v: string) => v.trim().replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop() ?? "";
 export const listingAction = (apiBase: string, id: string, action: "sold" | "relist") =>
   apiCall<{ listing: MineListing }>(apiBase, `market/listings/${encodeURIComponent(id)}/${action}`, { method: "POST" });
 export const editMine = (apiBase: string, id: string, body: { title: string; description: string; price?: number | null }) =>
@@ -75,7 +91,7 @@ export const deleteMine = (apiBase: string, id: string) => apiCall(apiBase, `mar
 // ---------------------------------------------------------------------------
 
 export const LEGAL_PENDING = "This page will be published here soon.";
-export const HELP_CATEGORIES = ["Buying", "Selling", "Staying Safe", "Your Account"] as const;
+export const HELP_CATEGORIES = ["Buying & Selling", "Safety & Public Exchange Spots", "Privilege Card Discounts", "Account & SSO"] as const;
 export type HelpArticle = { category: (typeof HELP_CATEGORIES)[number]; title: string; body: string };
 /** Empty until the client supplies the articles. */
 export const HELP_ARTICLES: HelpArticle[] = [];

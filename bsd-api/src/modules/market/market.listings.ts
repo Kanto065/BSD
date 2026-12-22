@@ -35,16 +35,19 @@ export class MarketError extends Error {
 
 const imageSelect = { select: { key: true, thumbKey: true, width: true, height: true }, orderBy: { sortOrder: "asc" } } as const;
 const listSelect = {
-  slug: true, title: true, kind: true, isB2B: true, pricePence: true, negotiable: true, condition: true,
+  id: true, slug: true, title: true, kind: true, isB2B: true, pricePence: true, negotiable: true, condition: true,
   postcode: true, postcodeDistrict: true, hideFullAddress: true, contactMode: true, bumpedAt: true, createdAt: true,
   category: { select: { name: true, slug: true } },
-  directoryBusiness: { select: { name: true, slug: true } },
+  directoryBusiness: { select: { name: true, slug: true, privilegeOffer: { select: { status: true } } } },
+  whatsapp: true, status: true, pickupMode: true,
+  spot: { select: { name: true, address: true, postcodeDistrict: true } },
+  owner: { select: { name: true } },
   images: { ...imageSelect, take: 1 },
 } satisfies Prisma.MarketListingSelect;
 const detailSelect = {
   ...listSelect,
-  id: true, description: true, whatsapp: true, offerPassDiscount: true, passDiscountNote: true, vatInvoice: true, bulkTerms: true, status: true,
-  spot: { select: { name: true, address: true, postcodeDistrict: true } },
+  description: true, offerPassDiscount: true, passDiscountNote: true, vatInvoice: true, bulkTerms: true,
+  owner: { select: { name: true, createdAt: true, badges: { select: { badge: true } }, privilegeCard: { select: { status: true, level: true } } } },
   images: imageSelect,
 } satisfies Prisma.MarketListingSelect;
 const mineSelect = {
@@ -67,12 +70,25 @@ function place(r: { postcode: string; postcodeDistrict: string; hideFullAddress:
   };
 }
 
+const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
+
+/** Level 0 Basic, Level 1 Resident, Level 2 Community Verified. CLIENT-REVIEW: the document names the levels, the rule is ours. */
+export function sellerLevel(o: { badges: { badge: string }[]; privilegeCard: { status: string; level: number } | null }, verifiedBusiness: boolean): 0 | 1 | 2 {
+  if (verifiedBusiness || o.badges.some((b) => b.badge === "VOLUNTEER")) return 2;
+  if (o.privilegeCard?.status === "ACTIVE" || o.badges.length) return 1;
+  return 0;
+}
+
 export function toListItem(r: Row) {
   return {
-    slug: r.slug, title: r.title, kind: r.kind, isB2B: r.isB2B, free: r.kind === "GIVEAWAY",
+    id: r.id, status: r.status, slug: r.slug, title: r.title, kind: r.kind, isB2B: r.isB2B, free: r.kind === "GIVEAWAY",
     pricePence: r.pricePence, negotiable: r.negotiable, condition: r.condition,
     category: r.category, ...place(r), hideFullAddress: r.hideFullAddress, contactMode: r.contactMode,
-    verifiedBusiness: r.directoryBusiness, bumpedAt: r.bumpedAt, createdAt: r.createdAt,
+    verifiedBusiness: r.directoryBusiness && { name: r.directoryBusiness.name, slug: r.directoryBusiness.slug },
+    privilegePartner: r.directoryBusiness?.privilegeOffer?.status === "ACTIVE", pickupMode: r.pickupMode, spot: r.spot,
+    whatsapp: r.isB2B ? maskIfSecure(r.contactMode, r.whatsapp) : null, // a card can start a chat with a business only
+    sellerName: r.kind === "BUY" ? firstName(r.owner.name) : null, // buyer requests show who is asking, first name only
+    bumpedAt: r.bumpedAt, createdAt: r.createdAt,
     image: r.images[0] ? img(r.images[0]) : null,
   };
 }
@@ -80,9 +96,10 @@ export function toListItem(r: Row) {
 export function toDetail(r: DetailRow) {
   const { image: _i, ...base } = toListItem(r);
   return {
-    ...base, id: r.id, status: r.status, description: r.description, whatsapp: maskIfSecure(r.contactMode, r.whatsapp), // Privacy Shield: a secure listing never shows its number
+    ...base, description: r.description, whatsapp: maskIfSecure(r.contactMode, r.whatsapp), // Privacy Shield: a secure listing never shows its number
     offerPassDiscount: r.offerPassDiscount, passDiscountNote: r.passDiscountNote, vatInvoice: r.vatInvoice, bulkTerms: r.bulkTerms,
-    spot: r.spot, images: r.images.map(img),
+    seller: { firstName: firstName(r.owner.name), level: sellerLevel(r.owner, r.directoryBusiness !== null), memberSince: r.owner.createdAt },
+    images: r.images.map(img),
   };
 }
 
@@ -137,6 +154,8 @@ const pounds = z
 const CONDITIONS = ["BRAND_NEW", "LIKE_NEW", "USED_GOOD", "FOR_PARTS"] as const;
 const KINDS = ["SELL", "BUY", "GIVEAWAY", "SERVICE"] as const;
 
+export const PICKUP = ["OWN_COLLECTION", "LOCAL_PICKUP"] as const;
+
 const createSchema = z.object({
   kind: z.enum(KINDS, { errorMap: () => ({ message: "Choose what you are posting." }) }),
   isB2B: bool,
@@ -150,6 +169,7 @@ const createSchema = z.object({
   hideFullAddress: z.string().optional().transform((v) => (v === undefined || v === "" ? undefined : v.trim().toLowerCase() === "true")),
   contactMode: z.enum(["COMMERCIAL_PUBLIC", "PRIVACY_SECURE"]).optional().or(z.literal("").transform(() => undefined)),
   spotId: optional(text(64)),
+  pickupMode: z.union([z.enum(PICKUP), z.literal("")]).optional().transform((v) => v || undefined),
   whatsapp: fieldRules.phone,
   phone: optional(fieldRules.phone),
   offerPassDiscount: bool,
@@ -266,6 +286,7 @@ export async function createListing(
         hideFullAddress: s.hideFullAddress ?? !s.isB2B, // Q-M12-6: hidden by default for private sellers
         contactMode: s.contactMode ?? "COMMERCIAL_PUBLIC", // the web form defaults private sellers to PRIVACY_SECURE, old clients keep today's behaviour
         spotId,
+        pickupMode: s.pickupMode ?? null,
         whatsapp: s.whatsapp,
         phone: s.phone ?? null,
         offerPassDiscount: s.offerPassDiscount,
@@ -302,6 +323,7 @@ export const editSchema = z
     hideFullAddress: z.boolean(),
     contactMode: z.enum(["COMMERCIAL_PUBLIC", "PRIVACY_SECURE"]),
     spotId: z.string().max(64).nullable(),
+    pickupMode: z.enum(PICKUP).nullable(),
     whatsapp: fieldRules.phone,
     phone: z.union([fieldRules.phone, z.literal(""), z.null()]),
     offerPassDiscount: z.boolean(),
@@ -333,6 +355,7 @@ export async function editListing(prisma: PrismaClient, current: { id: string; k
   if (body.hideFullAddress !== undefined) data.hideFullAddress = body.hideFullAddress;
   if (body.contactMode !== undefined) data.contactMode = body.contactMode;
   if (body.spotId !== undefined) data.spotId = body.spotId === null ? null : await checkSpot(prisma, body.spotId, errors);
+  if (body.pickupMode !== undefined) data.pickupMode = body.pickupMode;
   if (body.whatsapp !== undefined) data.whatsapp = body.whatsapp;
   if (body.phone !== undefined) data.phone = body.phone || null;
   if (body.offerPassDiscount !== undefined) {

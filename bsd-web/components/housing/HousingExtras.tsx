@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Consents from "@/components/housing/Consents";
 import HubGate from "@/components/housing/HubGate";
 import { ApiError } from "@/lib/admin-session";
 import { apiCall } from "@/lib/member-api";
@@ -132,17 +133,20 @@ function VaultView({ apiBase, id, onChange, onDeleted }: { apiBase: string; id: 
 
 // ---- HS4 Sublet consent form ----
 
-export function ConsentForm() {
+// CLIENT-REVIEW: the form wording is a placeholder until the client supplies the approved text.
+export function ConsentForm({ apiBase }: { apiBase: string }) {
   const [f, setF] = useState({ landlord: "", tenant: "", subtenant: "", address: "", from: "", to: "", rent: "", deposit: "" });
-  const [shown, setShown] = useState<string | null>(null);
+  const [shown, setShown] = useState<ConsentInput | null>(null);
+  const [showSaved, setShowSaved] = useState(false);
   const [errs, setErrs] = useState<Record<string, string>>({});
   function make(e: React.FormEvent) {
     e.preventDefault();
-    const input: ConsentInput = { ...f, rentPcm: poundsToPence(f.rent) ?? 0, deposit: poundsToPence(f.deposit) ?? 0 };
+    const { rent: _rent, ...names } = f;
+    const input: ConsentInput = { ...names, rentPcm: poundsToPence(f.rent) ?? 0, deposit: poundsToPence(f.deposit) ?? 0 };
     const er = consentErrors(input);
     if (poundsToPence(f.rent) === null) er.rent = "Enter the monthly rent in pounds.";
     setErrs(er);
-    setShown(Object.keys(er).length ? null : consentText(input));
+    setShown(Object.keys(er).length ? null : input);
   }
   const text = (k: keyof typeof f, label: string, type = "text") => (
     <label className="block text-sm font-semibold">{label}<input className={field} type={type} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />{errs[k] && <span role="alert" className="text-sm font-normal text-red-800">{errs[k]}</span>}</label>
@@ -156,19 +160,25 @@ export function ConsentForm() {
       </form>
       {shown && (
         <div>
-          <pre className="whitespace-pre-wrap rounded-xl border border-slate-300 bg-white p-4 text-sm text-slate-900">{shown}</pre>
+          <pre className="whitespace-pre-wrap rounded-xl border border-slate-300 bg-white p-4 text-sm text-slate-900">{consentText(shown)}</pre>
           <button type="button" className={`${ghost} mt-2`} onClick={() => window.print()}>Print or save as PDF</button>
         </div>
       )}
-      <p className="text-sm text-slate-700">{TOOLS_DISCLAIMER} CLIENT-REVIEW: the form wording is a placeholder until the client supplies the approved text.</p>
+      <p className="text-sm text-slate-700">{TOOLS_DISCLAIMER}</p>
+      <section aria-labelledby="passbook-h" className="space-y-3 border-t border-slate-200 pt-6">
+        <h2 id="passbook-h" className="font-heading text-xl font-bold text-navy-shell">Collect both confirmations online</h2>
+        <p className="text-slate-800">Save the form, then send the landlord and the subtenant their own private link. The date and time of each confirmation is kept here.</p>
+        {shown || showSaved ? <Consents apiBase={apiBase} draft={shown} /> : <button type="button" className={ghost} onClick={() => setShowSaved(true)}>Open my saved forms</button>}
+      </section>
     </div>
   );
 }
 
 // ---- HS5 heating cost estimator ----
 
-export function EnergyEstimator({ settings }: { settings: EpcSettingsView | null }) {
-  const [rating, setRating] = useState("C");
+// CLIENT-REVIEW: the figures are placeholders the client will confirm.
+export function EnergyEstimator({ settings, epc }: { settings: EpcSettingsView | null; epc?: string | null }) {
+  const [rating, setRating] = useState(epc ?? "C");
   const [area, setArea] = useState("50");
   if (!settings) return <p className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-slate-700">The estimator is not available right now.</p>;
   const est = heatingMonthly(rating, Number(area), settings);
@@ -179,7 +189,7 @@ export function EnergyEstimator({ settings }: { settings: EpcSettingsView | null
         <label className="text-sm font-semibold">Floor area (square metres)<input className={field} inputMode="numeric" value={area} onChange={(e) => setArea(e.target.value)} /></label>
       </div>
       <p aria-live="polite" className="text-lg font-semibold text-navy-shell">{est === null ? "Enter an area between 5 and 1000 square metres." : `About ${penceToPounds(est)} a month for heating`}</p>
-      <p className="text-sm text-slate-700">Estimate only, based on typical figures for each EPC band. Real bills depend on how you use heating. CLIENT-REVIEW: the figures are placeholders the client will confirm.</p>
+      <p className="text-sm text-slate-700">Estimate only, based on typical figures for each EPC band. Real bills depend on how you use heating.</p>
     </div>
   );
 }

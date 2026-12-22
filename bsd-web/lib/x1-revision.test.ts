@@ -22,6 +22,7 @@ const html = (el: React.ReactElement) => renderToStaticMarkup(el);
 const STRIP = "© 2026 BayConnect Ecosystem. All Rights Reserved. | Creative Partner: CREOVA Studio.";
 
 const item = (o: Partial<MarketListItem> = {}): MarketListItem => ({
+  id: "1", status: "ACTIVE", spot: null, whatsapp: null, contactMode: "PRIVACY_SECURE",
   slug: "x", title: "Rice cooker", kind: "GIVEAWAY", isB2B: false, free: true, pricePence: null, negotiable: false, condition: null,
   category: { name: "Give Away", slug: "give-away" }, postcodeDistrict: "SA5", postcode: null, areaLabel: "Location: SA5", hideFullAddress: true,
   verifiedBusiness: null, bumpedAt: "", createdAt: "", image: { url: "/u/a.webp", thumbUrl: "/u/a-t.webp", width: 400, height: 300 }, ...o,
@@ -31,7 +32,8 @@ describe("credit strip on all three sites", () => {
   it("uses the client's wording exactly", () => {
     expect(COPYRIGHT).toBe("© 2026 BayConnect Ecosystem. All Rights Reserved.");
     expect(html(createElement(CardFrame, null, "x"))).toContain(STRIP);
-    expect(html(createElement(MarketFrame, null, "x"))).toContain(STRIP);
+    // The Marketplace gets it from the legal strip in its layout, like bsd.wales.
+    expect(readFileSync(path.resolve(__dirname, "../app/(market)/market-site/layout.tsx"), "utf8")).toContain("<LegalBanner external />");
     // bsd.wales shows it in the legal strip that its layout puts under every page.
     expect(html(createElement(LegalBanner, { external: true }))).toContain(STRIP);
     expect(readFileSync(path.resolve(__dirname, "../app/(bsd)/layout.tsx"), "utf8")).toContain("<LegalBanner external />");

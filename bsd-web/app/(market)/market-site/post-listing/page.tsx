@@ -5,7 +5,7 @@ import { publicApiBase } from "@/lib/api";
 import { marketCategories, marketSpots } from "@/lib/market-api";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Post a Listing | BSD Marketplace" };
+export const metadata: Metadata = { title: "Post a Listing | BayConnect Marketplace" };
 
 export default async function Page() {
   const [cats, spots] = await Promise.all([marketCategories(), marketSpots()]);

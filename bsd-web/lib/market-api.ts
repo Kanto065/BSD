@@ -2,6 +2,7 @@ import { apiGet, whatsappLink as waLink } from "@/lib/api";
 import { ApiError } from "@/lib/admin-session";
 import { apiCall } from "@/lib/member-api";
 import { zoneForPostcode } from "@/lib/business-profile";
+import { leadRef } from "@/lib/directory-actions";
 import { SITES } from "@/lib/site";
 
 // Marketplace client (M12-C). Server pages read the public /market routes through apiGet. The post flow and the
@@ -12,6 +13,8 @@ export type MarketCondition = "BRAND_NEW" | "LIKE_NEW" | "USED_GOOD" | "FOR_PART
 export type MarketImage = { url: string; thumbUrl: string; width: number; height: number };
 
 export type MarketListItem = {
+  id: string;
+  status: "PENDING" | "ACTIVE" | "RESERVED" | "SOLD" | "ARCHIVED" | "REMOVED";
   slug: string;
   title: string;
   kind: MarketKind;
@@ -30,27 +33,32 @@ export type MarketListItem = {
   /** Privacy Shield: PRIVACY_SECURE listings carry no number and use the secure message relay. */
   contactMode?: "COMMERCIAL_PUBLIC" | "PRIVACY_SECURE";
   verifiedBusiness: { name: string; slug: string } | null;
+  privilegePartner?: boolean;
+  pickupMode?: PickupMode | null;
+  spot: { name: string; address: string; postcodeDistrict: string } | null;
+  /** On cards only for a business that shows its number. */
+  whatsapp: string | null;
+  /** First name, on buyer requests only. */
+  sellerName?: string | null;
   bumpedAt: string;
   createdAt: string;
   image: MarketImage | null;
 };
 
 export type MarketDetail = Omit<MarketListItem, "image"> & {
-  id: string;
-  status: "ACTIVE" | "RESERVED" | "SOLD";
   description: string;
-  whatsapp: string | null;
+  seller?: { firstName: string; level: 0 | 1 | 2; memberSince: string };
   offerPassDiscount: boolean;
   passDiscountNote: string | null;
   vatInvoice: boolean;
   bulkTerms: string | null;
-  spot: { name: string; address: string; postcodeDistrict: string } | null;
   images: MarketImage[];
 };
 
 export type MarketPage = { total: number; page: number; pageSize: number; items: MarketListItem[] };
 export type MarketCategory = { name: string; slug: string };
-export type SafeSpot = { id: string; name: string; address: string; postcodeDistrict: string };
+export type SafeSpot = { id: string; name: string; address: string; postcodeDistrict: string; point?: [number, number] | null };
+export type PickupMode = "OWN_COLLECTION" | "LOCAL_PICKUP";
 
 // ---------------------------------------------------------------------------
 // Client wording
@@ -80,9 +88,11 @@ export const CONDITION_LABEL: Record<MarketCondition, string> = {
   USED_GOOD: "Used Good",
   FOR_PARTS: "For Parts",
 };
+export const PICKUP_LABEL: Record<PickupMode, string> = { OWN_COLLECTION: "Own Collection", LOCAL_PICKUP: "Local Pickup" };
+export const SELLER_LEVEL = ["Level 0 Basic", "Level 1 Resident", "Level 2 Community Verified"] as const;
 export const CONDITIONS = Object.keys(CONDITION_LABEL) as MarketCondition[];
 
-/** Step 1 module select, in the client's order. Housing is reserved and not offered (Q-M12-2). */
+/** Step 1 module select, in the client's order. Housing is offered next to these and opens the Housing hub's own form. */
 export const KIND_OPTIONS: { kind: MarketKind; label: string }[] = [
   { kind: "SELL", label: "Sell Item" },
   { kind: "BUY", label: "Buy Request" },
@@ -105,6 +115,10 @@ export const FALLBACK_CATEGORIES: MarketCategory[] = [
   { name: "Local Services", slug: "local-services" },
   { name: "Student Essentials", slug: "student-essentials" },
 ];
+
+const WEEK = 7 * 24 * 60 * 60_000;
+/** The Recently Added badge: posted in the last 7 days. */
+export const recentlyAdded = (l: Pick<MarketListItem, "createdAt">, now = Date.now()) => now - new Date(l.createdAt).getTime() < WEEK;
 
 // ---------------------------------------------------------------------------
 // Display helpers
@@ -135,9 +149,9 @@ export const whatsappMessage = (title: string) =>
   `Hi, I am interested in your item: ${title} listed on BayConnect Marketplace. Is it still available?`;
 
 /** The wa.me address with the client's prefilled message, or null when the number is not usable. */
-export function whatsappLink(l: Pick<MarketDetail, "whatsapp" | "title">): string | null {
+export function whatsappLink(l: Pick<MarketDetail, "whatsapp" | "title" | "slug" | "postcodeDistrict">): string | null {
   const base = l.whatsapp ? waLink(l.whatsapp) : null;
-  return base ? `${base}?text=${encodeURIComponent(whatsappMessage(l.title))}` : null;
+  return base ? `${base}?text=${encodeURIComponent(`${whatsappMessage(l.title)} Ref: ${leadRef(l.slug, l.postcodeDistrict)}`)}` : null;
 }
 
 /** What the listing page shows, decided in one place so the page and the tests agree. */
@@ -158,14 +172,23 @@ export function listingView(l: MarketDetail) {
   };
 }
 
-export function searchHref(p: { q?: string; kind?: string; category?: string; zone?: string; free?: boolean; b2b?: boolean; page?: number }): string {
+export const MARKET_SORTS = [
+  { value: "recommended", label: "Recommended" },
+  { value: "nearest", label: "Nearest" },
+  { value: "newest", label: "Newest" },
+  { value: "az", label: "Alphabetical" },
+] as const;
+export const NEAR_MILES = ["3", "5", "10", "20"] as const;
+
+export type MarketSearch = {
+  q?: string; kind?: string; category?: string; zone?: string; district?: string; area?: string; free?: boolean; b2b?: boolean;
+  verified?: boolean; recent?: boolean; from?: string; miles?: string; sort?: string; page?: number;
+};
+/** The browse page address. Empty and false values are left out, so a filtered list stays short enough to share. */
+export function searchHref(p: MarketSearch): string {
   const qs = new URLSearchParams();
-  if (p.q) qs.set("q", p.q);
-  if (p.kind) qs.set("kind", p.kind);
-  if (p.category) qs.set("category", p.category);
-  if (p.zone) qs.set("zone", p.zone);
-  if (p.free) qs.set("free", "true");
-  if (p.b2b) qs.set("b2b", "true");
+  for (const k of ["q", "kind", "category", "zone", "district", "area", "from", "miles", "sort"] as const) if (p[k]) qs.set(k, p[k]!);
+  for (const k of ["free", "b2b", "verified", "recent"] as const) if (p[k]) qs.set(k, "true");
   if (p.page && p.page > 1) qs.set("page", String(p.page));
   const s = qs.toString();
   return s ? `/search?${s}` : "/search";
@@ -199,6 +222,7 @@ export type PostValues = {
   price: string;
   negotiable: boolean;
   condition: MarketCondition | "";
+  pickupMode: PickupMode | "";
   postcode: string;
   hideFullAddress: boolean;
   /** Business listings choose. Private sellers are always PRIVACY_SECURE (Master Document, Marketplace). */
@@ -213,7 +237,7 @@ export type PostValues = {
 
 export const emptyPost: PostValues = {
   kind: "", isB2B: false, category: "", offerPassDiscount: false, passDiscountNote: "", title: "", description: "", price: "",
-  negotiable: false, condition: "", postcode: "", hideFullAddress: true, contactMode: "COMMERCIAL_PUBLIC", spotId: "", whatsapp: "", phone: "", vatInvoice: false,
+  negotiable: false, condition: "", pickupMode: "", postcode: "", hideFullAddress: true, contactMode: "COMMERCIAL_PUBLIC", spotId: "", whatsapp: "", phone: "", vatInvoice: false,
   bulkTerms: "", legalAcknowledged: false,
 };
 
@@ -282,6 +306,7 @@ export function buildPostForm(v: PostValues, files: File[]): FormData {
   if (v.kind !== "GIVEAWAY" && v.price.trim()) put("price", v.price.trim());
   put("negotiable", v.negotiable && v.kind !== "GIVEAWAY");
   if (v.condition) put("condition", v.condition);
+  if (v.pickupMode) put("pickupMode", v.pickupMode);
   put("category", v.category);
   put("postcode", v.postcode.trim());
   put("hideFullAddress", v.hideFullAddress);

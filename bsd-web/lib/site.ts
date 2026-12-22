@@ -63,7 +63,7 @@ export function siteFromHost(host?: string | null): SiteKey {
 export type RouteResult = { action: "next" } | { action: "rewrite"; to: string } | { action: "notFound" } | { action: "redirect"; to: string };
 
 // Old portal addresses go to the portal paths of the Revision 2 document. From bsd.wales the target is absolute.
-const PORTAL_REDIRECTS: Record<string, string> = { "/students": "/portal/students", "/newcomer": "/portal/newcomers", "/welcome": "/portal/newcomers" };
+const PORTAL_REDIRECTS: Record<string, string> = { "/students": "/portal/students", "/newcomer": "/portal/newcomers", "/welcome": "/portal" };
 
 // Secondary addresses from the routing table of the handoff package. bsd.wales/legal is not here: it is a live bsd.wales page.
 const HUB_REDIRECTS: Record<string, string> = {

@@ -79,7 +79,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <div className="mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-6">
         <section id="feed" aria-labelledby="feedh" className="scroll-mt-24">
           <h2 id="feedh" className="font-heading text-2xl font-bold text-navy-shell">{COPY.feedTitle}</h2>
-          <div className="mt-4"><FilterBar f={f} /></div>
+          <div id="cal" className="mt-4 scroll-mt-24"><FilterBar f={f} /></div>
           {!feed.ok ? (
             <p role="status" className="mt-4 text-slate-700">Events could not be loaded right now. Please try again in a moment.</p>
           ) : items.length === 0 ? (
@@ -97,6 +97,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </section>
       </div>
 
+      <span id="cats" className="block scroll-mt-24" />
       <Section title={COPY.categoriesTitle} tint>
         <ul role="list" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {CATEGORIES.map((c) => (

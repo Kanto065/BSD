@@ -3,6 +3,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import type { MarketStatus, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { badQuery } from "../../common/public.js";
+import { DISTRICT_CENTRES, districtsWithin, haversineMiles } from "../../common/geo.js";
 import { idParams } from "../admin/admin.service.js";
 import {
   LISTING_DAYS, MarketError, SELECTS, createListing, editListing, editSchema, publicWhere, readMultipart, toDetail, toListItem, toMine,
@@ -33,14 +34,24 @@ export function contactTokenAge(listingId: string, token: string, now = Date.now
   return age < 0 || age > CONTACT_TOKEN_TTL_MS ? null : age;
 }
 
+const district = z.string().trim().toUpperCase().regex(/^[A-Z]{1,2}\d[A-Z\d]?$/);
+const suggestQuery = z.object({ q: z.string().trim().min(2).max(60) });
+const RANK_LIMIT = 500;
+
 const listQuery = z.object({
   kind: z.enum(["SELL", "BUY", "GIVEAWAY", "SERVICE"]).optional(),
   category: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{1,100}$/).optional(),
   zone: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{1,100}$/).optional(),
-  district: z.string().trim().toUpperCase().regex(/^[A-Z]{1,2}\d[A-Z\d]?$/).optional(),
+  district: district.optional(),
   q: z.string().trim().max(100).optional(),
   free: z.enum(["true", "false"]).optional(),
   b2b: z.enum(["true", "false"]).optional(),
+  verified: z.enum(["true", "false"]).optional(), // Trust Badge: sold by a verified BSD business
+  recent: z.enum(["true", "false"]).optional(), // Newly Listed This Week
+  from: district.optional(), // Near Me: the visitor's own district
+  miles: z.coerce.number().min(1).max(50).optional(),
+  status: z.enum(["open", "fulfilled"]).default("open"), // Buyer Requests
+  sort: z.enum(["newest", "recommended", "nearest", "az"]).default("newest"),
   page: z.coerce.number().int().min(1).max(1000).default(1),
 });
 const slugParams = z.object({ slug: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{1,100}$/) });
@@ -65,14 +76,14 @@ const marketRoutes: FastifyPluginAsync = async (app) => {
   });
 
   app.get("/spots", async () => {
-    return { spots: await app.prisma.safeSpot.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, address: true, postcodeDistrict: true } }) };
+    return { spots: (await app.prisma.safeSpot.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, address: true, postcodeDistrict: true } })).map((s) => ({ ...s, point: DISTRICT_CENTRES[s.postcodeDistrict] ?? null })) };
   });
 
   app.get("/listings", async (req, reply) => {
     const q = listQuery.safeParse(req.query);
     if (!q.success) return reply.code(400).send(badQuery(q.error));
     const f = q.data;
-    const and: Prisma.MarketListingWhereInput[] = [{ status: "ACTIVE" }];
+    const and: Prisma.MarketListingWhereInput[] = [{ status: f.status === "fulfilled" ? "SOLD" : "ACTIVE" }];
     if (f.kind) and.push({ kind: f.kind });
     if (f.category) and.push({ category: { slug: f.category } });
     if (f.district) and.push({ postcodeDistrict: f.district });
@@ -82,13 +93,43 @@ const marketRoutes: FastifyPluginAsync = async (app) => {
     }
     if (f.free === "true") and.push({ kind: "GIVEAWAY" });
     if (f.b2b === "true") and.push({ isB2B: true });
+    if (f.verified === "true") and.push({ directoryBusinessId: { not: null } });
+    if (f.recent === "true") and.push({ createdAt: { gte: new Date(Date.now() - 7 * DAY) } });
+    const centre = f.from ? DISTRICT_CENTRES[f.from] : undefined;
+    if (centre && f.miles) and.push({ postcodeDistrict: { in: districtsWithin(centre[0], centre[1], f.miles) } });
     if (f.q) and.push({ OR: [{ title: { contains: f.q, mode: "insensitive" } }, { description: { contains: f.q, mode: "insensitive" } }] });
     const where = publicWhere({ AND: and });
+    const skip = (f.page - 1) * PAGE_SIZE;
+    if (f.sort === "recommended" || (f.sort === "nearest" && centre)) {
+      // ponytail: ranks the newest 500 matches in memory, move to SQL if live listings pass that.
+      const all = await app.prisma.marketListing.findMany({ where, orderBy: { bumpedAt: "desc" }, take: RANK_LIMIT, select: { id: true, postcodeDistrict: true, directoryBusinessId: true, _count: { select: { images: true } } } });
+      const rank = (r: (typeof all)[number]) => {
+        if (f.sort === "recommended") return -(r.directoryBusinessId ? 2 : 0) - (r._count.images ? 1 : 0);
+        const c = DISTRICT_CENTRES[r.postcodeDistrict];
+        return c ? haversineMiles(centre![0], centre![1], c[0], c[1]) : Infinity;
+      };
+      const ids = all.map((r) => ({ id: r.id, n: rank(r) })).sort((a, b) => a.n - b.n || 0).slice(skip, skip + PAGE_SIZE).map((r) => r.id);
+      const found = await app.prisma.marketListing.findMany({ where: { id: { in: ids } }, select: SELECTS.listSelect });
+      const items = ids.flatMap((id) => found.filter((r) => r.id === id)).map(toListItem);
+      return { total: all.length, page: f.page, pageSize: PAGE_SIZE, items };
+    }
     const [total, rows] = await Promise.all([
       app.prisma.marketListing.count({ where }),
-      app.prisma.marketListing.findMany({ where, select: SELECTS.listSelect, orderBy: { bumpedAt: "desc" }, skip: (f.page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
+      app.prisma.marketListing.findMany({ where, select: SELECTS.listSelect, orderBy: f.sort === "az" ? { title: "asc" } : { bumpedAt: "desc" }, skip, take: PAGE_SIZE }),
     ]);
     return { total, page: f.page, pageSize: PAGE_SIZE, items: rows.map(toListItem) };
+  });
+
+  // Type-ahead for the search box.
+  app.get("/suggest", { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const q = suggestQuery.safeParse(req.query);
+    if (!q.success) return reply.code(400).send(badQuery(q.error));
+    const contains = { contains: q.data.q, mode: "insensitive" as const };
+    const [rows, categories] = await Promise.all([
+      app.prisma.marketListing.findMany({ where: publicWhere({ status: "ACTIVE", title: contains }), orderBy: { bumpedAt: "desc" }, take: 6, select: { slug: true, title: true, postcodeDistrict: true } }),
+      app.prisma.marketCategory.findMany({ where: { staged: false, name: contains }, orderBy: { sortOrder: "asc" }, take: 3, select: { name: true, slug: true } }),
+    ]);
+    return { items: rows.map((r) => ({ slug: r.slug, name: r.title, area: r.postcodeDistrict })), categories };
   });
 
   const visible = (slug: string) => publicWhere({ slug, status: { in: ["ACTIVE", "RESERVED", "SOLD"] } });

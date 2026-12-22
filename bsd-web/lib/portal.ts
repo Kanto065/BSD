@@ -38,7 +38,7 @@ export const HELP_TITLE = "How Can We Help You Today?";
 export const HELP_CARDS = [
   { icon: "", label: "I Am an International Student", href: "/portal/students" },
   { icon: "", label: "I Am New to Wales / Immigrant", href: "/portal/newcomers" },
-  { icon: "", label: "Moving with Family & Kids", href: "/portal/newcomers#family" },
+  { icon: "", label: "Moving with Family & Kids", href: "/portal/newcomers#support" },
   { icon: "", label: "Find Safe Student & Family Housing", href: "/housing" },
   { icon: "", label: "Find Jobs & Career Support", href: "/jobs" },
   { icon: "", label: "Get Community Support & Welcome Pack", href: "/portal/welcome-pack" },
@@ -118,13 +118,20 @@ export const GATEWAYS = [
   },
   {
     key: "jobs", title: "Jobs & Career Gateway", tagline: "NI-Compliant Employment, Part-time Jobs & Career Launchpad",
-    sub: "Powered by BayConnect Jobs, Skills & Career Hub", cta: "Open Jobs, Skills & Career", href: "/jobs",
+    sub: "Powered by BayConnect Jobs, Skills & Career Hub", cta: "Apply with BayConnect Profile", href: "/jobs#feed",
   },
   {
     key: "travel", title: "Travel & Community Benefits Gateway", tagline: "Affordable Bus Passes, Shared Commutes & Local Merchant Discounts",
     sub: "Powered by BayConnect Travel Hub and Privilege Pass.", cta: "Explore Travel Routes & Carpool", href: "/travel",
   },
 ] as const;
+export const JOBS_TOOLS = [
+  { label: "UKVI 20-Hour Student Visa Limit Tracker", href: "/jobs#dashboard" },
+  { label: "1-Click ATS UK Resume Builder", href: "/jobs/cv" },
+] as const;
+// Section 2.10, verbatim.
+export const TRAVEL_COPY =
+  "Access student bus discounts, DVLA-compliant shared commutes, and local navigation guides across Swansea and South Wales. Preview and access your BayConnect Privilege Pass benefits to unlock 5% to 15% discounts across verified BSD Wales local merchants without leaving your settlement dashboard.";
 export const PASS_PREVIEW = { label: "Preview Privilege Pass Discounts", href: SITES.card.origin };
 
 export const ECOSYSTEM = {

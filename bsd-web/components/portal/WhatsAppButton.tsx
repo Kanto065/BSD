@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MessageCircle } from "lucide-react";
 import { getRef } from "@/lib/portal-api";
 import { whatsappUrl } from "@/lib/portal";
 import { btn } from "./useMember";
@@ -28,7 +29,7 @@ export default function WhatsAppButton({ apiBase, topic, label, regarding }: { a
           }
         }}
       >
-        <span aria-hidden="true"></span>&nbsp;{label}
+        <MessageCircle className="mr-2 size-5" aria-hidden="true" />{label}
       </button>
       {error && <p role="alert" className="mt-1 text-sm text-red-700">{error}</p>}
     </div>

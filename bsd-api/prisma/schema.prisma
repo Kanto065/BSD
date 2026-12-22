@@ -449,6 +449,8 @@ model User {
   eventVolunteerSignups EventVolunteerSignup[]
   eventMemberVoices    EventMemberVoice[]
   housingVaults        HousingVault[]
+  roommateProfile      RoommateProfile?
+  subletConsents       SubletConsent[]
   jobCv                JobCv?
   jobVault             JobVault?
   jobCoverApplies      JobCoverApply[]
@@ -698,6 +700,7 @@ model MarketListing {
   passDiscountNote    String?
   vatInvoice          Boolean         @default(false)
   bulkTerms           String?
+  pickupMode          String? // OWN_COLLECTION or LOCAL_PICKUP (migration 41)
   directoryBusinessId String?
   directoryBusiness   Business?       @relation(fields: [directoryBusinessId], references: [id], onDelete: SetNull)
   status              MarketStatus    @default(PENDING)
@@ -764,6 +767,7 @@ model SupportTicket {
   listing    MarketListing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
   status     TicketStatus   @default(OPEN)
   adminReply String?
+  screenshotKey String? // private storage, read only through the admin API
   createdAt  DateTime       @default(now())
   updatedAt  DateTime       @updatedAt
 
@@ -1301,6 +1305,7 @@ model HousingListing {
   femaleOnly       Boolean               @default(false) // room share only
   accessible       Boolean               @default(false)
   bedrooms         Int?
+  videoUrl         String? // YouTube or Vimeo link only
   availableFrom    DateTime?
   availableTo      DateTime?
   postcode         String // full, normalised. Never in a public body when hideFullAddress is true
@@ -1392,6 +1397,63 @@ model HousingMessage {
   @@index([toUserId, createdAt])
   @@index([fromUserId, createdAt])
   @@index([listingId])
+}
+
+// Roommate Matchmaker (migration 41). Seen by signed-in hub members only. The WhatsApp number is shared both ways only
+// after the other person accepts a request.
+model RoommateProfile {
+  id             String            @id @default(cuid())
+  userId         String            @unique
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  traits         String[]
+  district       String
+  budgetPcmPence Int?
+  moveIn         DateTime?
+  about          String
+  whatsapp       String
+  active         Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  sent           RoommateRequest[] @relation("RoommateFrom")
+  received       RoommateRequest[] @relation("RoommateTo")
+
+  @@index([active, district])
+}
+
+model RoommateRequest {
+  id        String               @id @default(cuid())
+  fromId    String
+  from      RoommateProfile      @relation("RoommateFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  toId      String
+  to        RoommateProfile      @relation("RoommateTo", fields: [toId], references: [id], onDelete: Cascade)
+  body      String
+  status    HousingMessageStatus @default(PENDING)
+  createdAt DateTime             @default(now())
+
+  @@unique([fromId, toId])
+  @@index([toId])
+}
+
+// A stored "Permission to Sublet" form (migration 41). Each party gets a private link and confirms with it.
+model SubletConsent {
+  id                   String    @id @default(cuid())
+  userId               String
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  landlord             String
+  tenant               String
+  subtenant            String
+  address              String
+  fromDate             String
+  toDate               String
+  rentPcmPence         Int
+  depositPence         Int
+  landlordToken        String    @unique
+  subtenantToken       String    @unique
+  landlordConfirmedAt  DateTime?
+  subtenantConfirmedAt DateTime?
+  createdAt            DateTime  @default(now())
+
+  @@index([userId])
 }
 
 // Typical council tax for a postcode district. Edited by an admin; the client supplies the real figures.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { HELP_CATEGORIES, TABS, TAB_LABEL, TICKET_CATEGORIES, canRelist, helpSearch, statusNote, tabFor } from "./market-account";
+import { HELP_CATEGORIES, TABS, TAB_LABEL, TICKET_CATEGORIES, canRelist, helpSearch, listingRef, statusNote, tabFor } from "./market-account";
 
 const NOW = Date.parse("2026-10-08T12:00:00Z");
 const hours = (h: number) => new Date(NOW - h * 3_600_000).toISOString();
@@ -37,14 +37,19 @@ describe("relist eligibility", () => {
 
 describe("account and help wording", () => {
   it("keeps the client's tab names", () => {
-    expect(TABS.map((t) => TAB_LABEL[t])).toEqual(["My Active Listings", "Saved", "Expired / Archived", "My Support Tickets", "Privilege Pass"]);
+    expect(TABS.map((t) => TAB_LABEL[t])).toEqual(["My Active Listings", "Saved / Wishlist", "Expired / Archived (30-Days)", "My Support Tickets", "Privilege Pass Link"]);
   });
   it("ticket categories match the API list", () => {
     expect([...TICKET_CATEGORIES]).toEqual(["Listing problem", "My account", "Safety concern", "Privilege Pass", "Other"]);
   });
+  it("reads a listing id or a pasted address", () => {
+    expect(listingRef(" https://marketplace.bsd.wales/listing/blue-bike-1a2b3c/?x=1 ")).toBe("blue-bike-1a2b3c");
+    expect(listingRef("cmabc123")).toBe("cmabc123");
+    expect(listingRef("")).toBe("");
+  });
   it("help has four categories and searches title and body", () => {
     expect(HELP_CATEGORIES).toHaveLength(4);
-    const a = [{ category: "Buying" as const, title: "Meeting a seller", body: "Choose a public place." }];
+    const a = [{ category: "Buying & Selling" as const, title: "Meeting a seller", body: "Choose a public place." }];
     expect(helpSearch(a, "PUBLIC")).toHaveLength(1);
     expect(helpSearch(a, "zebra")).toHaveLength(0);
     expect(helpSearch(a, "  ")).toHaveLength(1);

@@ -169,7 +169,7 @@ export const WHATSAPP_SUPPORT_URL = "https://wa.me/";
 export const FAB_ACTIONS = [
   { label: "Post Business", href: bsd("/submit") },
   { label: "Post Item", href: `${SITES.market.origin}/post-listing` },
-  { label: "Post Housing", href: "/housing" },
+  { label: "Post Housing", href: "/housing/post" },
   { label: "Post Job", href: "/jobs/post" },
   { label: "Ask Community", href: "/community-voice" },
   { label: "Request Care", href: "/care/request" },
@@ -177,6 +177,14 @@ export const FAB_ACTIONS = [
   { label: "Submit Story / Blog", href: "/community-voice" },
 ] as const;
 export const FAB_WHATSAPP = { label: "WhatsApp Support", href: WHATSAPP_SUPPORT_URL } as const;
+
+// The Portal has its own sheet (Portal document, Mobile-First PWA Rules).
+export const PORTAL_FAB_ACTIONS = [
+  { label: "List a Room / Sublet", href: "/housing/post" },
+  { label: "Post a Job / Request Guidance", href: "/jobs/post" },
+  { label: "Check Bin Collection Schedule", href: "/portal#bin-day" },
+] as const;
+export const PORTAL_FAB_WHATSAPP = { label: "Contact WhatsApp Support / Helpdesk", href: WHATSAPP_SUPPORT_URL } as const;
 
 // Footer, 4 columns. Socials are plain text until the client gives the real addresses.
 export const FOOTER = {

@@ -49,6 +49,7 @@ describe("display helpers", () => {
     const href = whatsappLink(detail())!;
     expect(href).toContain("https://wa.me/");
     expect(decodeURIComponent(href)).toContain("Hi, I am interested in your item: Prayer mat listed on BayConnect Marketplace. Is it still available?");
+    expect(decodeURIComponent(href)).toMatch(/Ref: #BC-SA5-\d{4}$/);
     expect(whatsappLink(detail({ whatsapp: "nope" }))).toBeNull();
   });
   it("hidden address never shows the postcode", () => {
@@ -65,6 +66,7 @@ describe("display helpers", () => {
   it("search links", () => {
     expect(searchHref({})).toBe("/search");
     expect(searchHref({ q: "mat", free: true, page: 2 })).toBe("/search?q=mat&free=true&page=2");
+    expect(searchHref({ from: "SA1", miles: "5", sort: "nearest", recent: true })).toBe("/search?from=SA1&miles=5&sort=nearest&recent=true");
   });
 });
 

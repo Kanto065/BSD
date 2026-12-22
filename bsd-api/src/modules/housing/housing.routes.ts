@@ -2,6 +2,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import { Prisma, type HousingStatus } from "@prisma/client";
 import { z } from "zod";
 import { badQuery } from "../../common/public.js";
+import { DISTRICT_CENTRES, districtsWithin } from "../../common/geo.js";
 import { sanitizeText } from "../../common/sanitize.js";
 import { notify, replyTitle } from "../../common/notify.js";
 import { idParams } from "../admin/admin.service.js";
@@ -21,9 +22,14 @@ const PAGE_SIZE = 24;
 export const REPORT_REASONS = ["Scam or fraud", "Wrong information", "Fake photos", "Asked for money before viewing", "Offensive content", "Other"] as const;
 
 const bool = z.enum(["true", "false"]);
+const district = z.string().trim().toUpperCase().regex(/^[A-Z]{1,2}\d[A-Z\d]?$/);
+const suggestQuery = z.object({ q: z.string().trim().min(2).max(60) });
 const listQuery = z.object({
   zone: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{1,100}$/).optional(),
-  district: z.string().trim().toUpperCase().regex(/^[A-Z]{1,2}\d[A-Z\d]?$/).optional(),
+  district: district.optional(),
+  from: district.optional(), // Near Me: the visitor's own district
+  miles: z.coerce.number().min(1).max(50).optional(),
+  video: bool.optional(),
   kind: z.enum(KINDS).optional(),
   tenure: z.enum(["SUBLET", "LONG_TERM", "ROOM_SHARE", "WHOLE_PROPERTY"]).optional(),
   bills: bool.optional(),
@@ -60,12 +66,15 @@ const messageSelect = {
 } as const;
 
 import housingExtras from "./housing.extras.js";
+import housingCommunity from "./housing.community.js";
 
 const housingRoutes: FastifyPluginAsync = async (app) => {
-  await app.register(housingExtras);
+  // Before the registers: a hook added later would not reach them, and consent forms hold names and addresses.
   app.addHook("onSend", async (_req, reply) => {
-    reply.header("Cache-Control", "no-store");
+    if (!reply.hasHeader("Cache-Control")) reply.header("Cache-Control", "no-store");
   });
+  await app.register(housingExtras);
+  await app.register(housingCommunity);
   const member = app.requireModule("HUB");
 
   const fail = (reply: FastifyReply, err: unknown) => {
@@ -108,6 +117,9 @@ const housingRoutes: FastifyPluginAsync = async (app) => {
     if (f.verified === "true") and.push({ badges: { some: { badge: { in: [...ADMIN_BADGES] } } } });
     if (f.femaleOnly === "true") and.push({ femaleOnly: true });
     if (f.accessible === "true") and.push({ accessible: true });
+    if (f.video === "true") and.push({ videoUrl: { not: null } });
+    const centre = f.from ? DISTRICT_CENTRES[f.from] : undefined;
+    if (centre && f.miles) and.push({ postcodeDistrict: { in: districtsWithin(centre[0], centre[1], f.miles) } });
     if (f.epc) and.push({ epcRating: { in: epcRatingsUpTo(f.epc) as ("A" | "B" | "C" | "D" | "E" | "F" | "G")[] } });
     if (f.minRent !== undefined) and.push({ rentPcmPence: { gte: Math.round(f.minRent * 100) } });
     if (f.maxRent !== undefined) and.push({ rentPcmPence: { lte: Math.round(f.maxRent * 100) } });
@@ -118,7 +130,16 @@ const housingRoutes: FastifyPluginAsync = async (app) => {
       app.prisma.housingListing.count({ where }),
       app.prisma.housingListing.findMany({ where, select: SELECTS.listSelect, orderBy, skip: (f.page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
     ]);
-    return { total, page: f.page, pageSize: PAGE_SIZE, items: rows.map(toListItem) };
+    const taxes = new Map((await app.prisma.councilTaxBandRef.findMany({ where: { district: { in: rows.map((r) => r.postcodeDistrict) } }, select: { district: true, authority: true, band: true, monthlyPence: true } })).map((t) => [t.district, t]));
+    return { total, page: f.page, pageSize: PAGE_SIZE, items: rows.map((r) => ({ ...toListItem(r), councilTax: taxes.get(r.postcodeDistrict) ?? null })) };
+  });
+
+  // Type-ahead for the search box: live listings by title.
+  app.get("/suggest", { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const q = suggestQuery.safeParse(req.query);
+    if (!q.success) return reply.code(400).send(badQuery(q.error));
+    const rows = await app.prisma.housingListing.findMany({ where: publicWhere({ status: "ACTIVE", title: { contains: q.data.q, mode: "insensitive" } }), orderBy: { bumpedAt: "desc" }, take: 6, select: { slug: true, title: true, postcodeDistrict: true } });
+    return { items: rows.map((r) => ({ slug: r.slug, name: r.title, area: r.postcodeDistrict })), categories: [] };
   });
 
   const visible = (slug: string) => publicWhere({ slug, status: { in: ["ACTIVE", "LET"] } });
@@ -245,9 +266,9 @@ const housingRoutes: FastifyPluginAsync = async (app) => {
   app.get("/saves", { preHandler: member }, async (req) => {
     const rows = await app.prisma.housingSave.findMany({
       where: { userId: req.user!.id, listing: publicWhere({ status: { in: ["ACTIVE", "LET"] } }) },
-      orderBy: { createdAt: "desc" }, take: 100, select: { listing: { select: { ...SELECTS.listSelect, id: true, status: true } } },
+      orderBy: { createdAt: "desc" }, take: 100, select: { listing: { select: { ...SELECTS.listSelect, status: true } } },
     });
-    return { items: rows.map(({ listing: { id, status, ...l } }) => ({ ...toListItem(l), id, status })) };
+    return { items: rows.map(({ listing: { status, ...l } }) => ({ ...toListItem(l), status })) };
   });
   app.put("/saves/:id", { preHandler: member, config: { rateLimit: { max: 120, timeWindow: "1 hour" } } }, async (req, reply) => {
     const p = idParams.safeParse(req.params);

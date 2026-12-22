@@ -12,7 +12,7 @@ type Item = {
   hideFullAddress: boolean; reportCount: number; createdAt: string; removalReason: string | null; category: { name: string };
   owner: { id: string; name: string; email: string }; reports: { reason: string; note: string | null; createdAt: string }[];
 };
-type TicketRow = { id: string; number: string; category: string; message: string; status: string; adminReply: string | null; createdAt: string; user: { name: string; email: string }; listing: { slug: string; title: string } | null };
+type TicketRow = { id: string; number: string; category: string; message: string; status: string; adminReply: string | null; hasScreenshot?: boolean; createdAt: string; user: { name: string; email: string }; listing: { slug: string; title: string } | null };
 type Spot = { id: string; name: string; address: string; postcodeDistrict: string; active: boolean };
 type Cat = { id: string; name: string; staged: boolean };
 type Paged<T> = { items: T[]; total: number; page: number; pageSize: number };
@@ -86,13 +86,19 @@ function Queue() {
 }
 
 function TicketCard({ t, act }: { t: TicketRow; act: (path: string, method: string, body?: unknown) => Promise<void> }) {
+  const { api } = useSession();
   const [reply, setReply] = useState(t.adminReply ?? "");
+  const [shot, setShot] = useState("");
+  useEffect(() => () => { if (shot) URL.revokeObjectURL(shot); }, [shot]);
   return (
     <Card>
       <p className="text-sm text-slate-600">{t.number} · {t.category} · {fmtDate(t.createdAt)} · {statusLabel(t.status)}</p>
       <p className="mt-1 font-semibold text-brand-navy">{t.user.name} · {t.user.email}</p>
       {t.listing && <p className="text-sm text-slate-600">About {t.listing.title}</p>}
       <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{t.message}</p>
+      {t.hasScreenshot && !shot && <button type="button" onClick={() => void api<Blob>(`/market/tickets/${t.id}/screenshot`, { blob: true }).then((b) => setShot(URL.createObjectURL(b))).catch(() => window.alert("The screenshot could not be loaded."))} className={`${ghost} mt-2`}>View screenshot</button>}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {shot && <img src={shot} alt="Screenshot sent with the ticket" className="mt-2 max-h-96 rounded-lg border border-slate-200" />}
       <label className="mt-3 block text-sm font-medium">Reply (the member sees it on screen, no email is sent)
         <textarea className={inputClass} rows={3} value={reply} onChange={(e) => setReply(e.target.value)} />
       </label>

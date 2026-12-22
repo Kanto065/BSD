@@ -3,7 +3,7 @@ import Link from "next/link";
 import { publicApiBase } from "@/lib/api";
 import { getChecklist, getCounters, getZones } from "@/lib/portal-api";
 import {
-  CHECKLIST, ECOSYSTEM, FAQ, FLOOR_NOTE, GATEWAYS, GDPR_NOTICE, HELP_CARDS, HELP_TITLE, HERO, JOURNEY, PASS_PREVIEW, SUPPORT, UTILITIES, VARIANT_LINE,
+  CHECKLIST, ECOSYSTEM, FAQ, FLOOR_NOTE, GDPR_NOTICE, HELP_CARDS, HELP_TITLE, HERO, JOURNEY, SUPPORT, UTILITIES, VARIANT_LINE,
   journeyFor, visibleCounters, type Variant,
 } from "@/lib/portal";
 import BinDay from "./BinDay";
@@ -11,6 +11,8 @@ import Checklist from "./Checklist";
 import GuideSearch from "./GuideSearch";
 import PersonaSwitch from "./PersonaSwitch";
 import WhatsAppButton from "./WhatsAppButton";
+import ExtraCards from "./ExtraCards";
+import PortalGateways from "./PortalGateways";
 import { btnGhost, btnPrimary } from "./useMember";
 
 // MOD-004 gateway and the two pathway pages. Section order follows the client document (2.1 to 2.13).
@@ -78,8 +80,7 @@ export default async function PortalPage({ variant }: { variant: Variant }) {
             {HELP_CARDS.map((c) => (
               <li key={c.label} className="w-64 shrink-0 snap-start sm:w-auto">
                 <Link href={c.href} className={`${card} h-full justify-center`}>
-                  <span aria-hidden="true" className="text-2xl">{c.icon}</span>
-                  <span className="mt-1 font-semibold text-navy-shell">{c.label}</span>
+                  <span className="font-semibold text-navy-shell">{c.label}</span>
                 </Link>
               </li>
             ))}
@@ -111,6 +112,7 @@ export default async function PortalPage({ variant }: { variant: Variant }) {
             <Link href="/portal/welcome-pack" className={btnGhost}>{SUPPORT.packCta}</Link>
           </div>
           <p className="mt-3 text-sm text-slate-700">{SUPPORT.note}</p>
+          <div className="mt-4"><ExtraCards apiBase={apiBase} /></div>
         </section>
 
         <section aria-labelledby="utilities">
@@ -121,7 +123,7 @@ export default async function PortalPage({ variant }: { variant: Variant }) {
             {UTILITIES.cards.map((u) => (
               <li key={u.title}>
                 <a href={u.href} target="_blank" rel="noopener noreferrer" className={`${card} h-full`}>
-                  <span className="font-semibold text-navy-shell"><span aria-hidden="true">{u.icon}</span> {u.title}</span>
+                  <span className="font-semibold text-navy-shell">{u.title}</span>
                   <span className="mt-1 text-sm text-slate-700">{u.line}</span>
                 </a>
               </li>
@@ -129,19 +131,7 @@ export default async function PortalPage({ variant }: { variant: Variant }) {
           </ul>
         </section>
 
-        <section aria-label="Housing, jobs and travel" className="space-y-4">
-          {GATEWAYS.map((g) => (
-            <div key={g.key} className="rounded-2xl border border-slate-200 bg-white p-5">
-              <h2 className="font-heading text-xl font-bold text-navy-shell">{g.title}</h2>
-              <p className="mt-1 text-slate-800">{g.tagline}</p>
-              <p className="text-sm text-slate-600">{g.sub}</p>
-              <div className="mt-3 flex flex-col gap-3 sm:flex-row">
-                <Link href={g.href} className={btnPrimary}>{g.cta}</Link>
-                {g.key === "travel" && <a href={PASS_PREVIEW.href} className={btnGhost}>{PASS_PREVIEW.label}</a>}
-              </div>
-            </div>
-          ))}
-        </section>
+        <PortalGateways />
 
         <section aria-labelledby="eco">
           <h2 id="eco" className={h2}>{ECOSYSTEM.title}</h2>
@@ -149,8 +139,7 @@ export default async function PortalPage({ variant }: { variant: Variant }) {
             {ECOSYSTEM.links.map((l) => (
               <li key={l.label}>
                 <Anchor href={l.href} className={`${card} h-full items-center justify-center text-center`}>
-                  <span aria-hidden="true" className="text-2xl">{l.icon}</span>
-                  <span className="mt-1 text-sm font-semibold text-navy-shell">{l.label}</span>
+                  <span className="text-sm font-semibold text-navy-shell">{l.label}</span>
                 </Anchor>
               </li>
             ))}

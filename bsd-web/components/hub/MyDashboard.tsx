@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import HubGate from "@/components/hub/HubGate";
+import ContributionPoints from "@/components/impact/ContributionPoints";
 import { useLang } from "@/components/hub/LangProvider";
 import { A, btnPrimary, card, field, label } from "@/components/hub/ui";
 import { TicketList } from "@/components/events/MyTickets";
@@ -117,6 +118,7 @@ function Overview({ apiBase, member, w }: { apiBase: string; member: Member; w: 
       <div className={box}>
         <p className={sub}>{w.hello(member.name)}</p>
         <p className={`mt-1 ${muted}`}>{w.area}: <span className="font-semibold">{member.postcode}</span></p>
+        <ContributionPoints apiBase={apiBase} className={`mt-1 ${muted}`} />
       </div>
       <div className={box}>
         <h3 className={sub}>{w.passTitle}</h3>

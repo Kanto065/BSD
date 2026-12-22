@@ -1,13 +1,12 @@
-import HeroScene from "@/components/hub/HeroScene";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Award, HelpCircle, Megaphone, Search } from "lucide-react";
-import VoiceCardView from "@/components/voice/VoiceCardView";
+import { ChevronRight } from "lucide-react";
+import { tile } from "@/components/care/ui";
+import HeroScene from "@/components/hub/HeroScene";
+import { A, Block, Faq, btnGhostDark, btnLight, btnOutline, btnPrimary } from "@/components/hub/ui";
 import VoiceSearch from "@/components/voice/VoiceSearch";
-import { ProgressBar } from "@/components/voice/PetitionBits";
 import { MODULES } from "@/lib/hub";
 import {
-  BADGES, CATEGORIES, FAQ, FEED, GUIDE_TITLES, IDEAS, IMPACT_NOTE, PETITION_RULES, SUBMODULES, VOICE, feedHref, threadPath, voiceChampions, voiceIdeas, voicePetitions, voicePosts, voicePulse,
+  CATEGORIES, FAQ, FEED, IDEAS, IMPACT_NOTE, VOICE, categoryLabel, feedHref, threadPath, voiceChampions, voiceIdeas, voicePetitions, voicePosts, voicePulse,
 } from "@/lib/voice-api";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +15,6 @@ export const metadata: Metadata = { title: "Community Voice & Q&A | BayConnect" 
 type Props = { searchParams: Promise<{ category?: string; q?: string; page?: string }> };
 
 const chip = (on: boolean) => `press inline-flex min-h-12 shrink-0 items-center rounded-full px-4 text-sm font-semibold ${on ? "bg-top-bar text-white" : "bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50"}`;
-const h2 = "font-heading text-2xl font-bold text-navy-shell";
 
 export default async function Page({ searchParams }: Props) {
   const sp = await searchParams;
@@ -33,187 +31,157 @@ export default async function Page({ searchParams }: Props) {
     voicePosts({ guides: "true", limit: "6" }),
     voiceIdeas(),
   ]);
-  const converted = guides.ok ? guides.data.items : [];
-  const pulseItems = pulse.ok
-    ? [
-        ["Active Discussions", pulse.data.discussions], ["Questions Answered", pulse.data.answered], ["Student Questions Solved", pulse.data.studentSolved],
-        ["Housing Queries Solved", pulse.data.housingSolved], ["Jobs Questions Solved", pulse.data.jobsSolved], ["Active Community Contributors", pulse.data.contributors],
-      ] as const
-    : [];
-  const spotlight = pets.ok ? pets.data.spotlight : [];
+  const discussions = feed.ok ? feed.data.items : [];
+  const linked = new Set(discussions.map(threadPath));
+  const recentLost = lost.ok ? lost.data.items.filter((c) => !linked.has(threadPath(c))) : [];
+  const recentFound = found.ok ? found.data.items.filter((c) => !linked.has(threadPath(c))) : [];
+  const converted = guides.ok ? guides.data.items.filter((c) => !linked.has(threadPath(c))) : [];
+  const recentIdeas = ideas.ok ? ideas.data.items.filter((c) => !linked.has(threadPath(c))).slice(0, 3) : [];
+  const petitions = pets.ok ? [
+    ...new Map([...pets.data.spotlight, ...pets.data.items].map((p) => [threadPath(p), p])).values(),
+  ].filter((p) => !linked.has(threadPath(p))).slice(0, 3) : [];
+  const leaders = champs.ok ? champs.data.items.slice(0, 3) : [];
+  const pulseItems = pulse.ok ? [
+    ["Active Discussions", pulse.data.discussions], ["Questions Answered", pulse.data.answered], ["Student Questions Solved", pulse.data.studentSolved],
+    ["Housing Queries Solved", pulse.data.housingSolved], ["Jobs Questions Solved", pulse.data.jobsSolved], ["Active Community Contributors", pulse.data.contributors],
+  ] as const : [];
 
   return (
     <main>
-      <section className="relative isolate overflow-hidden bg-navy-shell px-4 py-12 text-white sm:py-16">
+      <section className="relative isolate overflow-hidden bg-navy-shell text-white">
         <HeroScene mod="voice" />
-        <div className="mx-auto max-w-5xl">
-          <p className="inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide ring-1 ring-white/20">{VOICE.pill}</p>
-          <h1 className="mt-4 max-w-[22ch] font-heading text-3xl font-bold tracking-tight sm:text-5xl">{VOICE.h1}</h1>
-          <p className="mt-3 max-w-[60ch] text-lg text-slate-200">{VOICE.support}</p>
-          <ul role="list" className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-teal-200">{VOICE.ribbon.map((r) => <li key={r}>{r}</li>)}</ul>
+        <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
+          <h1 className="max-w-[26ch] font-heading text-3xl font-bold tracking-tight motion-safe:animate-rise sm:text-5xl">{VOICE.h1}</h1>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/community-voice/ask" className="press inline-flex min-h-12 items-center rounded-full bg-white px-6 font-semibold text-navy-shell hover:bg-slate-100">Ask A Question</Link>
-            <a href="#qa" className="press inline-flex min-h-12 items-center rounded-full border border-white/40 px-6 font-semibold text-white hover:bg-white/10">Browse Community Discussions</a>
-            <a href="#guides" className="press inline-flex min-h-12 items-center rounded-full border border-white/40 px-6 font-semibold text-white hover:bg-white/10">Explore Knowledge Base</a>
+            <A href="/community-voice/ask" className={btnLight}>Ask a Question</A>
+            <A href="#qa" className={btnGhostDark}>Browse Discussions</A>
           </div>
-          <ul role="list" className="mt-6 flex gap-2 overflow-x-auto pb-1">
-            {SUBMODULES.map((s) => (
-              <li key={s.label} className="shrink-0">
-                <Link href={s.href} className="inline-flex min-h-12 items-center rounded-full bg-white/10 px-4 text-sm font-semibold ring-1 ring-white/25 hover:bg-white/20">{s.label}</Link>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
-      {spotlight.length > 0 && (
-        <aside aria-label="Petition spotlight" className="bg-amber-50 px-4 py-3 ring-1 ring-amber-200">
-          <ul role="list" className="mx-auto flex max-w-5xl flex-wrap gap-x-6 text-sm">
-            {spotlight.map((p) => <li key={p.ref}><Link href={threadPath(p)} className="inline-flex min-h-12 items-center font-semibold text-amber-950 hover:underline"><Megaphone className="mr-2 h-4 w-4" aria-hidden="true" />{p.title} ({p.count.toLocaleString("en-GB")} signatures)</Link></li>)}
+      <Block id="qa" title={VOICE.qaTitle}>
+        <VoiceSearch initial={q ?? ""} category={category ?? ""} />
+        <h3 className="mt-5 font-semibold text-navy-shell">{VOICE.helpHeading}</h3>
+        <ul role="list" className="mt-3 flex gap-2 overflow-x-auto px-1 pb-2 pt-1">
+          <li><A href={feedHref({ q })} className={chip(!category)}>All</A></li>
+          {CATEGORIES.map((c) => <li key={c.key}><A href={feedHref({ category: c.key, q })} className={chip(category === c.key)}>{c.label}</A></li>)}
+        </ul>
+        {q && (
+          <p className="mt-2 text-sm text-slate-700">
+            Results for &ldquo;{q}&rdquo;{feed.ok ? ` (${feed.data.total})` : ""}.{" "}
+            <A href={feedHref({ category })} className="press inline-flex min-h-12 items-center font-semibold text-top-bar underline">Clear search</A>
+          </p>
+        )}
+        {discussions.length > 0 && (
+          <ul role="list" className="mt-4 space-y-2">
+            {discussions.map((c) => <li key={c.ref}><VoiceRow href={threadPath(c)} title={c.title} line={categoryLabel(c.category)} /></li>)}
           </ul>
-        </aside>
+        )}
+        {!feed.ok && <p className="mt-4 text-slate-700">Discussions could not be loaded. Please try again shortly.</p>}
+        {feed.ok && feed.data.total > feed.data.pageSize && (
+          <nav aria-label="Pages" className="mt-4 flex gap-3">
+            {pageNo > 1 && <A href={feedHref({ category, q, page: pageNo - 1 })} className={chip(false)}>Newer</A>}
+            {pageNo * feed.data.pageSize < feed.data.total && <A href={feedHref({ category, q, page: pageNo + 1 })} className={chip(false)}>Older</A>}
+          </nav>
+        )}
+      </Block>
+
+      <Block id="lost-found" title={VOICE.lostTitle} tint>
+        <div className="flex flex-wrap gap-3">
+          <A href="/community-voice/ask?type=LOST" className={btnPrimary}>Report Lost / Found Item</A>
+          <A href="/community-voice/claims" className={btnOutline}>View My Lost & Found Chats</A>
+        </div>
+        {([["Recent Lost", recentLost], ["Recent Found", recentFound]] as const).map(([title, items]) => items.length > 0 && (
+          <div key={title} className="mt-4">
+            <h3 className="font-semibold text-navy-shell">{title}</h3>
+            <ul role="list" className="mt-2 grid gap-2 sm:grid-cols-2">
+              {items.map((c) => <li key={c.ref}><VoiceRow href={threadPath(c)} title={c.title} /></li>)}
+            </ul>
+          </div>
+        ))}
+        <p className="mt-3 text-sm text-slate-700">{VOICE.lostDisclaimer}</p>
+      </Block>
+
+      <Block id="pet" title={VOICE.petitionTitle}>
+        <div className="flex flex-wrap gap-3">
+          <A href="/community-voice/petitions/new" className={btnPrimary}>Start Civic Petition</A>
+          <A href="/community-voice/petitions" className={btnOutline}>Browse Petitions</A>
+        </div>
+        {petitions.length > 0 && (
+          <ul role="list" className="mt-4 grid gap-2 sm:grid-cols-3">
+            {petitions.map((p) => <li key={p.ref} className="min-w-0"><VoiceRow href={threadPath(p)} title={p.title} line={`${p.sector} · ${p.count.toLocaleString("en-GB")} signatures`} /></li>)}
+          </ul>
+        )}
+      </Block>
+
+      {converted.length > 0 && (
+        <Block id="guides" title="Community Knowledge Base" tint>
+          <ul role="list" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {converted.map((c) => <li key={c.ref}><VoiceRow href={threadPath(c)} title={c.title} /></li>)}
+          </ul>
+        </Block>
       )}
 
-      <div className="mx-auto max-w-5xl space-y-12 px-4 py-10 sm:px-6">
-        <section aria-labelledby="pulse">
-          <h2 id="pulse" className={h2}>Community Pulse</h2>
-          <p className="mt-1 text-slate-700">{VOICE.pulseTagline}</p>
-          <ul role="list" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {pulseItems.map(([label, n]) => (
-              <li key={label} className="rounded-2xl border border-slate-200 bg-white p-4">
-                <p className="text-3xl font-bold text-navy-shell">{n.toLocaleString("en-GB")}</p>
-                <p className="text-sm text-slate-700">{label}</p>
+      <Block id="ideas" title={IDEAS.title}>
+        <div className="flex flex-wrap gap-3">
+          <A href="/community-voice/ideas" className={btnPrimary}>{IDEAS.suggest}</A>
+          <A href="/community-voice/feed" className={btnOutline}>{FEED.title}</A>
+        </div>
+        {recentIdeas.length > 0 && (
+          <ul role="list" className="mt-4 grid gap-2 sm:grid-cols-3">
+            {recentIdeas.map((i) => <li key={i.ref} className="min-w-0"><VoiceRow href={threadPath(i)} title={i.title} line={`Support (${i.support.toLocaleString("en-GB")})`} /></li>)}
+          </ul>
+        )}
+      </Block>
+
+      {pulseItems.some(([, value]) => value > 0) && (
+        <Block id="pulse" title="Community Pulse" tint>
+          <ul role="list" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {pulseItems.map(([label, value]) => (
+              <li key={label}>
+                <span className="block font-heading text-2xl font-bold text-navy-shell">{value.toLocaleString("en-GB")}</span>
+                <span className="text-sm text-slate-600">{label}</span>
               </li>
             ))}
-            {!pulse.ok && <li className="col-span-full rounded-xl border border-dashed border-slate-300 bg-white p-4 text-slate-700">Live numbers are not available right now.</li>}
           </ul>
-        </section>
+        </Block>
+      )}
 
-        <section aria-labelledby="search">
-          <h2 id="search" className={h2}>Search</h2>
-          <p className="mt-1 mb-4 text-slate-700">{VOICE.searchTagline}</p>
-          <VoiceSearch initial={q ?? ""} category={category ?? ""} />
-        </section>
-
-        <section aria-labelledby="help">
-          <h2 id="help" className={h2}>{VOICE.helpHeading}</h2>
-          <ul role="list" className="mt-3 flex gap-2 overflow-x-auto pb-2">
-            <li><Link href={feedHref({ q })} className={chip(!category)}>All</Link></li>
-            {CATEGORIES.map((c) => <li key={c.key}><Link href={feedHref({ category: c.key, q })} className={chip(category === c.key)}>{c.label}</Link></li>)}
-          </ul>
-        </section>
-
-        <section id="qa" aria-labelledby="qa-h" className="scroll-mt-24">
-          <h2 id="qa-h" className={h2}>{VOICE.qaTitle}</h2>
-          <p className="mt-1 text-slate-700">{VOICE.qaTagline}</p>
-          <Link href="/community-voice/ask" className="press mt-4 inline-flex min-h-12 items-center rounded-full bg-top-bar px-6 font-semibold text-white hover:bg-navy-shell">Ask Community A Question</Link>
-          <p className="mt-2 text-sm text-slate-700">{IMPACT_NOTE}</p>
-          {q && <p className="mt-4 text-sm text-slate-700">Results for &ldquo;{q}&rdquo;{feed.ok ? ` (${feed.data.total})` : ""}. <Link href={feedHref({ category })} className="font-semibold text-top-bar underline">Clear search</Link></p>}
-          <div className="mt-4 space-y-3">
-            {feed.ok && feed.data.items.map((c) => <VoiceCardView key={c.ref} c={c} />)}
-            {feed.ok && feed.data.items.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-slate-700">No discussions here yet. Be the first to ask.</p>}
-            {!feed.ok && <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-slate-700">Discussions could not be loaded. Please try again shortly.</p>}
-          </div>
-          {feed.ok && feed.data.total > feed.data.pageSize && (
-            <nav aria-label="Pages" className="mt-4 flex gap-3">
-              {pageNo > 1 && <Link href={feedHref({ category, q, page: pageNo - 1 })} className={chip(false)}>Newer</Link>}
-              {pageNo * feed.data.pageSize < feed.data.total && <Link href={feedHref({ category, q, page: pageNo + 1 })} className={chip(false)}>Older</Link>}
-            </nav>
-          )}
-        </section>
-
-        <section id="lost-found" aria-labelledby="lf" className="scroll-mt-24">
-          <h2 id="lf" className={h2}>{VOICE.lostTitle}</h2>
-          <p className="mt-1 text-slate-700">{VOICE.lostTagline}</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div className="space-y-3"><h3 className="font-semibold text-navy-shell">Recent Lost</h3>{lost.ok && lost.data.items.map((c) => <VoiceCardView key={c.ref} c={c} />)}{(!lost.ok || lost.data.items.length === 0) && <p className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-700">Nothing reported lost right now.</p>}</div>
-            <div className="space-y-3"><h3 className="font-semibold text-navy-shell">Recent Found</h3>{found.ok && found.data.items.map((c) => <VoiceCardView key={c.ref} c={c} />)}{(!found.ok || found.data.items.length === 0) && <p className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-700">Nothing reported found right now.</p>}</div>
-          </div>
-          <Link href="/community-voice/ask?type=LOST" className="press mt-4 inline-flex min-h-12 items-center gap-2 rounded-full bg-top-bar px-6 font-semibold text-white hover:bg-navy-shell"><Search className="h-4 w-4" aria-hidden="true" />Report Lost / Found Item</Link>
-          <Link href="/community-voice/claims" className="press mt-4 ml-0 inline-flex min-h-12 items-center rounded-full border border-slate-300 px-6 font-semibold text-navy-shell hover:bg-slate-50 sm:ml-3">My Lost & Found chats</Link>
-          <p className="mt-3 text-sm text-slate-700">{VOICE.lostDisclaimer}</p>
-        </section>
-
-        <section aria-labelledby="pet">
-          <h2 id="pet" className={h2}>{VOICE.petitionTitle}</h2>
-          <p className="mt-1 text-slate-700">{VOICE.petitionTagline}</p>
-          <div className="mt-4 space-y-3">
-            {pets.ok && pets.data.items.slice(0, 3).map((p) => (
-              <article key={p.ref} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-                <h3 className="font-heading text-lg font-bold text-navy-shell"><Link href={threadPath(p)} className="inline-flex min-h-12 items-center hover:underline">CIVIC PETITION: {p.title}</Link></h3>
-                <p className="text-sm text-slate-700">Postcode Scope: {p.sector}{p.daysRemaining !== null && ` | Days Remaining: ${p.daysRemaining} Days`}</p>
-                <div className="mt-2"><ProgressBar p={p} /></div>
-              </article>
-            ))}
-            {pets.ok && pets.data.items.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-slate-700">No petitions are open yet.</p>}
-          </div>
-          <ul role="list" className="mt-4 space-y-1 text-sm text-slate-800">{PETITION_RULES.map((r) => <li key={r.at}>{r.text}</li>)}<li className="font-semibold">Rule: Petitions must relate to community, civic, public-interest or local infrastructure matters.</li></ul>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Link href="/community-voice/petitions" className="press inline-flex min-h-12 items-center rounded-full border border-slate-300 px-6 font-semibold text-navy-shell hover:bg-slate-50">All petitions</Link>
-            <Link href="/community-voice/petitions/new" className="press inline-flex min-h-12 items-center rounded-full bg-top-bar px-6 font-semibold text-white hover:bg-navy-shell">Start Civic Petition</Link>
-          </div>
-        </section>
-
-        <section aria-labelledby="champ">
-          <h2 id="champ" className={h2}>{VOICE.championsTitle}</h2>
-          <p className="mt-1 text-slate-700">{VOICE.championsTagline}</p>
-          <ul role="list" className="mt-3 flex flex-wrap gap-2">{BADGES.map((b) => <li key={b} className="rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-navy-shell ring-1 ring-slate-300">{b}</li>)}</ul>
-          <ol className="mt-4 space-y-2">
-            {champs.ok && champs.data.items.slice(0, 3).map((c) => (
-              <li key={c.rank} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
-                <Award className="h-6 w-6 shrink-0 text-amber-600" aria-hidden="true" />
-                <span><span className="font-semibold text-navy-shell">{c.badges[c.badges.length - 1] ?? "Contributor"}: {c.label}</span> ({c.credits.toLocaleString("en-GB")} Impact Credits / {c.hours} Vol. Hours)</span>
+      <Block id="champ" title={VOICE.championsTitle}>
+        <A href="/community-voice/me" className={btnOutline}>View My Impact Credits</A>
+        {leaders.length > 0 && (
+          <ol role="list" className="mt-4 flex flex-wrap gap-2">
+            {leaders.map((c) => (
+              <li key={c.rank} className="rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-navy-shell">
+                {c.label} · {c.credits.toLocaleString("en-GB")} Impact Credits
               </li>
             ))}
-            {champs.ok && champs.data.items.length === 0 && <li className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-slate-700">The leaderboard fills up as members opt in and earn credits.</li>}
           </ol>
-          <Link href="/community-voice/me" className="press mt-4 inline-flex min-h-12 items-center rounded-full border border-slate-300 px-6 font-semibold text-navy-shell hover:bg-slate-50">View My Personal Impact Credits & Ranking in Profile</Link>
-        </section>
+        )}
+        <p className="mt-3 text-sm text-slate-700">{IMPACT_NOTE}</p>
+      </Block>
 
-        <section id="guides" aria-labelledby="kb" className="scroll-mt-24">
-          <h2 id="kb" className={h2}>Community Knowledge Base</h2>
-          <p className="mt-1 text-slate-700">{VOICE.guidesPurpose}</p>
-          <ul role="list" className="mt-4 grid gap-3 sm:grid-cols-2">
-            {converted.map((c) => <li key={c.ref}><Link href={threadPath(c)} className="card-lift flex min-h-12 items-center rounded-xl border border-slate-200 bg-white p-4 font-semibold text-navy-shell">{c.title}</Link></li>)}
-            {GUIDE_TITLES.map((g) => <li key={g} className="flex min-h-12 items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white p-4 text-slate-800"><HelpCircle className="h-4 w-4 shrink-0" aria-hidden="true" />{g}</li>)}
-          </ul>
-          <p className="mt-2 text-sm text-slate-700">Guides appear here when moderators convert a top-rated discussion.</p>
-        </section>
+      <Block id="faq" title="Frequently Asked Questions" tint><Faq items={FAQ} /></Block>
 
-        <section aria-labelledby="ideas-h">
-          <h2 id="ideas-h" className={h2}>{IDEAS.title}</h2>
-          <p className="mt-1 text-slate-700">{IDEAS.purpose}</p>
-          <ul role="list" className="mt-4 space-y-2">
-            {ideas.ok && ideas.data.items.slice(0, 3).map((i) => <li key={i.ref}><Link href={threadPath(i)} className="card-lift flex min-h-12 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 font-semibold text-navy-shell"><span>{i.title}</span><span className="shrink-0 text-sm font-normal text-slate-700">Support ({i.support.toLocaleString("en-GB")})</span></Link></li>)}
-          </ul>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Link href="/community-voice/ideas" className="press inline-flex min-h-12 items-center rounded-full bg-top-bar px-6 font-semibold text-white hover:bg-navy-shell">{IDEAS.suggest}</Link>
-            <Link href="/community-voice/feed" className="press inline-flex min-h-12 items-center rounded-full border border-slate-300 px-6 font-semibold text-navy-shell hover:bg-slate-50">{FEED.title}</Link>
-          </div>
-        </section>
-
-        <section aria-labelledby="eco">
-          <h2 id="eco" className={h2}>{VOICE.ecosystemTitle}</h2>
-          <p className="mt-1 text-slate-700">{VOICE.ecosystemLine}</p>
-          <ul role="list" className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {MODULES.map((m) => (
-              <li key={m.code}>{m.external ? <a href={m.href} className="card-lift flex min-h-12 items-center rounded-xl border border-slate-200 bg-white p-3 font-semibold text-navy-shell">{m.name}</a> : <Link href={m.href} className={`card-lift flex min-h-12 items-center rounded-xl border bg-white p-3 font-semibold text-navy-shell ${m.code === "MOD-007-VOICE" ? "border-top-bar" : "border-slate-200"}`}>{m.name}{m.code === "MOD-007-VOICE" && " [ACTIVE]"}</Link>}</li>
-            ))}
-          </ul>
-        </section>
-
-        <section aria-labelledby="faq">
-          <h2 id="faq" className={h2}>Frequently Asked Questions</h2>
-          <div className="mt-3 space-y-2">
-            {FAQ.map((f) => (
-              <details key={f.q} className="group rounded-xl border border-slate-200 bg-white">
-                <summary className="flex min-h-12 cursor-pointer items-center px-4 font-semibold text-navy-shell">{f.q}</summary>
-                <p className="px-4 pb-4 text-slate-800">{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-      </div>
+      <Block id="eco" title={VOICE.ecosystemTitle}>
+        <ul role="list" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {MODULES.filter((m) => m.code !== "MOD-007-VOICE").map((m) => (
+            <li key={m.code}><VoiceRow href={m.href} title={m.name} /></li>
+          ))}
+        </ul>
+      </Block>
     </main>
+  );
+}
+
+function VoiceRow({ href, title, line }: { href: string; title: string; line?: string }) {
+  return (
+    <A href={href} className={`${tile} hover:border-impact-teal`}>
+      <span className="min-w-0">
+        <span className="block break-words font-semibold text-navy-shell">{title}</span>
+        {line && <span className="block truncate text-sm text-slate-600">{line}</span>}
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-slate-400" aria-hidden="true" />
+    </A>
   );
 }

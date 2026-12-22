@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { tile } from "@/components/care/ui";
 import { A, btnOutline, card, field, label } from "@/components/hub/ui";
 import {
   CHECKLIST, STUDENT_CARDS, getChecklist, getSavings, gbp, mergeDays, progressLine, putChecklist, readDays, writeDays, type Destination, type Option,
@@ -12,7 +14,7 @@ import {
 export default function SettleHub({ apiBase, destinations }: { apiBase: string; destinations: Destination[] }) {
   const [tab, setTab] = useState<"list" | "save">("list");
   const [days, setDays] = useState<number[]>([]);
-  const [open, setOpen] = useState<number | null>(1);
+  const [open, setOpen] = useState<number | null>(null);
   const [synced, setSynced] = useState(false);
 
   useEffect(() => {
@@ -60,9 +62,9 @@ export default function SettleHub({ apiBase, destinations }: { apiBase: string; 
                     <label className="flex min-h-12 min-w-12 cursor-pointer items-center justify-center">
                       <input type="checkbox" checked={done} onChange={() => toggle(d.day)} className="h-6 w-6 accent-top-bar" aria-label={`Day ${d.day} done`} />
                     </label>
-                    <button type="button" aria-expanded={isOpen} aria-controls={`day-${d.day}`} onClick={() => setOpen(isOpen ? null : d.day)} className="flex min-h-12 flex-1 items-center justify-between gap-2 py-2 pr-3 text-left font-semibold text-navy-shell">
+                    <button type="button" aria-expanded={isOpen} aria-controls={isOpen ? `day-${d.day}` : undefined} onClick={() => setOpen(isOpen ? null : d.day)} className="press flex min-h-12 flex-1 items-center justify-between gap-2 py-2 pr-3 text-left font-semibold text-navy-shell">
                       <span>{d.title} (Day {d.day})</span>
-                      <span aria-hidden="true" className="shrink-0 text-sm text-slate-700">{isOpen ? "▼ Hide" : "▼ Expand"}</span>
+                      <ChevronRight aria-hidden="true" className={`size-5 shrink-0 text-slate-400 ${isOpen ? "rotate-90" : ""}`} />
                     </button>
                   </div>
                   {isOpen && (
@@ -82,16 +84,20 @@ export default function SettleHub({ apiBase, destinations }: { apiBase: string; 
         </div>
       ) : (
         <div role="tabpanel" id="p-save" aria-labelledby="t-save" className="mt-4">
-          <ul role="list" className="grid gap-3 sm:grid-cols-2">
+          <Calculator apiBase={apiBase} destinations={destinations} />
+          <ul role="list" className="mt-4 grid gap-2 sm:grid-cols-2">
             {STUDENT_CARDS.map((c) => (
-              <li key={c.title} className={card}>
-                <h3 className="font-heading text-lg font-bold text-navy-shell">{c.icon} {c.title}</h3>
-                <ul role="list" className="mt-2 space-y-1 text-slate-700">{c.lines.map((l) => <li key={l}>• {l}</li>)}</ul>
-                <A href={c.href} className={`${btnOutline} mt-3 text-sm`}>{c.cta}</A>
+              <li key={c.title} className="min-w-0">
+                <A href={c.href} className={`${tile} hover:border-impact-teal`}>
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-navy-shell">{c.title}</span>
+                    <span className="block truncate text-sm text-slate-600">{c.lines[0]}</span>
+                  </span>
+                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-slate-400" />
+                </A>
               </li>
             ))}
           </ul>
-          <Calculator apiBase={apiBase} destinations={destinations} />
         </div>
       )}
     </div>

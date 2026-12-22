@@ -4,6 +4,8 @@ import Link from "next/link";
 
 export const primaryBtn = "press inline-flex min-h-12 items-center justify-center rounded-full bg-impact-teal px-6 text-base font-semibold text-white hover:bg-teal-800";
 export const outlineBtn = "press inline-flex min-h-12 items-center justify-center rounded-full border-2 border-top-bar px-6 text-base font-semibold text-top-bar hover:bg-slate-100";
+/** A tappable list row: title, one muted line, chevron. */
+export const tile = "press flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3";
 export const card = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
 
 export function Section({ title, sub, children, tint }: { title: string; sub?: string; children: React.ReactNode; tint?: boolean }) {

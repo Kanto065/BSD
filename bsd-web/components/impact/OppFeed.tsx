@@ -41,10 +41,10 @@ export default function OppFeed({ apiBase }: { apiBase: string }) {
 
   return (
     <div>
-      <form role="search" onSubmit={(e) => e.preventDefault()} className="grid gap-3 sm:grid-cols-3">
+      <form role="search" onSubmit={(e) => e.preventDefault()} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="sm:col-span-3">
           <label className={label} htmlFor="of-q">Search tasks</label>
-          <input id="of-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search food delivery, event support, graphic design, proofreading, SA1 zone..." className={field} />
+          <input id="of-q" value={q} onChange={(e) => setQ(e.target.value)} className={field} />
         </div>
         <div><label className={label} htmlFor="of-z">Zone (SA1-SA34)</label><input id="of-z" value={zone} maxLength={5} onChange={(e) => setZone(e.target.value.toUpperCase())} className={field} placeholder="SA1" /></div>
         <label className="flex min-h-12 items-center gap-3 self-end font-semibold text-slate-900"><input type="checkbox" className="h-6 w-6 accent-top-bar" checked={buddy} onChange={(e) => setBuddy(e.target.checked)} /> Buddy Volunteering (Bring a Friend)</label>
@@ -58,16 +58,20 @@ export default function OppFeed({ apiBase }: { apiBase: string }) {
       <div aria-live="polite" className="mt-5">
         {error && <p role="alert" className="text-red-700">{error}</p>}
         {!items && !error && <div aria-busy="true" className="h-32 animate-pulse rounded-2xl bg-slate-200/60" />}
-        {items && items.length === 0 && <p className={`${card} text-slate-700`}>No open tasks match yet. New tasks are added by the BayConnect team.</p>}
+        {items?.length === 0 && (q.trim() || /^SA\d{1,2}$/i.test(zone) || role || micro || buddy) && <p className="text-slate-700">No open tasks match yet.</p>}
         <ul role="list" className="space-y-3">
           {items?.map((o) => (
             <li key={o.id} className={card}>
-              <h3 className="font-heading text-lg font-bold text-navy-shell">{o.title} <span className="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-900 align-middle">{creditLabel(o.creditMinutes)}</span> {!o.fieldTask && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-900 align-middle">UKVI Visa Safe</span>}</h3>
-              <p className="mt-1 text-slate-800">Organisation: {o.organisation} | Location: {o.zone} Zone</p>
-              <p className="mt-1 text-slate-800">Task: {o.task}</p>
-              {o.requirements && <p className="mt-1 text-slate-800">Requirements: {o.requirements}</p>}
-              <button type="button" onClick={() => void accept(o.id)} className="press mt-3 inline-flex min-h-12 items-center rounded-full bg-top-bar px-6 font-semibold text-white hover:bg-navy-shell">Accept Task</button>
-              {msg[o.id] && <p role="status" className="mt-2 text-sm font-semibold text-slate-900">{msg[o.id]} <Link href="/volunteer/dashboard" className="text-top-bar underline">Dashboard</Link></p>}
+              <h3 className="font-heading text-lg font-bold text-navy-shell">{o.title}</h3>
+              <p className="mt-1 text-sm text-slate-600">{o.organisation} · {o.zone} · {creditLabel(o.creditMinutes)}</p>
+              <details className="mt-1">
+                <summary className="press flex min-h-12 cursor-pointer items-center font-semibold text-top-bar underline">View Task</summary>
+                <p className="text-slate-800">{o.task}</p>
+                {o.requirements && <p className="mt-1 text-slate-800">Requirements: {o.requirements}</p>}
+                {!o.fieldTask && <p className="mt-1 text-sm font-semibold text-slate-800">UKVI Visa Safe</p>}
+                <button type="button" onClick={() => void accept(o.id)} className="press mt-3 inline-flex min-h-12 items-center rounded-full bg-top-bar px-6 font-semibold text-white hover:bg-navy-shell">Accept Task</button>
+                {msg[o.id] && <p role="status" className="mt-2 text-sm font-semibold text-slate-900">{msg[o.id]} <Link href="/volunteer/dashboard" className="press inline-flex min-h-12 items-center text-top-bar underline">Dashboard</Link></p>}
+              </details>
             </li>
           ))}
         </ul>

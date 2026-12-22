@@ -10,7 +10,8 @@ import { ZONES } from "@/lib/content";
 import { t, type Lang } from "@/lib/i18n";
 import SpotlightCard from "@/components/rb/SpotlightCard";
 import Reveal from "@/components/Reveal";
-import { MODULES, ModuleTile, plain, type ModuleKey } from "@/components/hub/modules";
+import { ChevronRight } from "lucide-react";
+import { MODULES, ModuleTile, type ModuleKey } from "@/components/hub/modules";
 
 // The first sign-in card (3 questions, skippable, saved on the account) and Sections 3 and 4. The answers move the most
 // relevant hub cards to the front of each section and mark them. Signed out visitors see the document's order.
@@ -23,61 +24,41 @@ function Go({ href, className, children }: { href: string; className: string; ch
   return href.startsWith("/") ? <Link href={href} className={className}>{children}</Link> : <a href={href} className={className}>{children}</a>;
 }
 
+/** One module: tile, name and one line. The whole card opens the module; its shortcuts live on the module page. */
 function Card({ c, lang, star }: { c: HubCard; lang: Lang; star: boolean }) {
   const m = MODULES[c.key as ModuleKey];
-  const shown = c.dual ? c.pills : c.pills.slice(0, 3);
-  const rest = c.dual ? [] : c.pills.slice(3);
-  const pill = (p: HubCard["pills"][number]) => (
-    <Go href={p.href} className={`press inline-flex min-h-11 flex-col justify-center rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 ${c.dual ? "w-full" : ""}`}>
-      {plain(t(p.label, lang))}
-      {p.note && <span className="text-xs font-normal text-slate-600 dark:text-slate-400">{t(p.note, lang)}</span>}
-    </Go>
-  );
   return (
-    <li>
+    <li className="min-w-0">
       <SpotlightCard
         theme="light"
         spotlightColor={m?.hex}
         intensity={0.5}
         borderGlow={0.9}
-        className={`flex h-full flex-col !rounded-2xl !p-5 before:absolute before:inset-x-5 before:top-0 before:h-1 before:rounded-b-full ${m?.line ?? ""}`}
+        className={`press flex h-full items-center gap-3 !rounded-2xl !p-4 before:absolute before:inset-x-5 before:top-0 before:h-1 before:rounded-b-full ${m?.line ?? ""}`}
         style={{ "--spotlight-card-surface": "var(--card-surface)", "--spotlight-card-border": star ? "#005A8C" : "var(--card-border)" } as React.CSSProperties}
       >
-        {star && <p className="mb-3 inline-flex self-start rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-900">{t(HOME.recommended, lang)}</p>}
-        <div className="flex items-center gap-3">
-          {m && <ModuleTile m={c.key as ModuleKey} />}
-          <h3 className="font-heading text-lg font-semibold leading-snug">
-            <Go href={c.href} className="text-navy-shell hover:underline dark:text-white">{t(c.name, lang)}</Go>
+        {m && <ModuleTile m={c.key as ModuleKey} />}
+        <div className="min-w-0 flex-1">
+          <h3 className="font-heading font-semibold leading-snug">
+            <Go href={c.href} className="text-navy-shell after:absolute after:inset-0 after:content-[''] dark:text-white">{t(c.name, lang)}</Go>
           </h3>
+          <p className="truncate text-sm text-slate-600 dark:text-slate-400">{star ? t(HOME.recommended, lang) : t(c.line, lang)}</p>
         </div>
-        <p className="mt-3 line-clamp-2 text-sm text-slate-600 dark:text-slate-400">{t(c.line, lang)}</p>
-        <ul role="list" className={`mt-4 flex flex-wrap gap-2 ${c.dual ? "flex-col sm:flex-row" : ""}`}>
-          {shown.map((p) => <li key={p.label.en} className={c.dual ? "flex-1" : ""}>{pill(p)}</li>)}
-          {rest.length > 0 && (
-            <li>
-              <details className="group">
-                <summary className="press inline-flex min-h-11 cursor-pointer list-none items-center rounded-lg px-3 text-sm font-medium text-top-bar hover:bg-slate-100 dark:text-sky-300 dark:hover:bg-slate-800">+{rest.length}</summary>
-                <ul role="list" className="mt-2 flex flex-wrap gap-2">{rest.map((p) => <li key={p.label.en}>{pill(p)}</li>)}</ul>
-              </details>
-            </li>
-          )}
-        </ul>
+        <ChevronRight className="size-5 shrink-0 text-slate-400" aria-hidden="true" />
       </SpotlightCard>
     </li>
   );
 }
 
-function Section({ id, caption, title, sub, cards, keys, lang }: { id: string; caption: string; title: string; sub: string; cards: HubCard[]; keys: string[]; lang: Lang }) {
+function Section({ id, title, cards, keys, lang }: { id: string; title: string; cards: HubCard[]; keys: string[]; lang: Lang }) {
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <Reveal>
-          <p className="text-sm font-medium text-top-bar dark:text-sky-300">{caption}</p>
-          <h2 id={`${id}-h`} className="mt-1 font-heading text-2xl font-semibold tracking-tight text-navy-shell sm:text-3xl dark:text-white">{title}</h2>
-          <p className="mt-2 max-w-[60ch] text-slate-600 dark:text-slate-400">{sub}</p>
+          <h2 id={`${id}-h`} className="font-heading text-2xl font-semibold tracking-tight text-navy-shell sm:text-3xl dark:text-white">{title}</h2>
         </Reveal>
         <Reveal delay={0.08}>
-          <ul role="list" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul role="list" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {orderCards(cards, keys).map((c) => <Card key={c.key} c={c} lang={lang} star={keys.slice(0, 3).includes(c.key)} />)}
           </ul>
         </Reveal>
@@ -143,9 +124,9 @@ export default function PersonalHubs({ apiBase }: { apiBase: string }) {
           </form>
         </section>
       )}
-      <Section id="hubs" caption={t(HOME.s3Caption, lang)} title={t(HOME.s3Title, lang)} sub={t(HOME.s3Sub, lang)} cards={ESSENTIALS} keys={keys} lang={lang} />
+      <Section id="hubs" title={t(HOME.s3Title, lang)} cards={ESSENTIALS} keys={keys} lang={lang} />
       <div className="bg-white dark:bg-slate-950">
-        <Section id="community" caption={t(HOME.s4Caption, lang)} title={t(HOME.s4Title, lang)} sub={t(HOME.s4Sub, lang)} cards={COMMUNITY} keys={keys} lang={lang} />
+        <Section id="community" title={t(HOME.s4Title, lang)} cards={COMMUNITY} keys={keys} lang={lang} />
       </div>
     </>
   );

@@ -71,6 +71,9 @@ jobs:
           cache: npm
           cache-dependency-path: "bsd-*/package-lock.json"
       - run: npm ci
+      # The build type-checks a parity test that imports the API sanitizer.
+      - run: npm ci
+        working-directory: bsd-api
       - run: npx next build
       - name: Start the site
         run: |

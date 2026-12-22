@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import HubGate from "@/components/hub/HubGate";
 import { ApiError } from "@/lib/admin-session";
@@ -24,7 +23,6 @@ type Me = {
 const panel = "rounded-2xl bg-canvas-light p-4 ring-1 ring-slate-200 sm:p-5";
 const field = "min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base";
 const cta = "press inline-flex min-h-12 items-center justify-center rounded-full bg-top-bar px-5 text-base font-semibold text-white hover:bg-navy-shell disabled:opacity-60";
-const ghost = "press inline-flex min-h-12 items-center justify-center rounded-full border border-slate-300 bg-white px-5 text-base font-semibold text-slate-900";
 const BAR = { SAFE: "bg-status-green", AMBER: "bg-amber-600", LOCKED: "bg-red-700" } as const;
 
 function Tracker({ apiBase, initial }: { apiBase: string; initial: Week }) {
@@ -92,7 +90,7 @@ function Tracker({ apiBase, initial }: { apiBase: string; initial: Week }) {
           {entries.slice(0, 8).map((e) => (
             <li key={e.id} className="flex min-h-12 items-center justify-between gap-3">
               <span>{new Date(e.workedAt).toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" })}: {e.hours}h ({e.source === "VOLUNTEER" ? "Volunteering" : "Work"})</span>
-              <button type="button" onClick={() => remove(e.id)} className="min-h-12 px-3 font-semibold text-red-800 underline">Remove</button>
+              <button type="button" onClick={() => remove(e.id)} className="press min-h-12 px-3 font-semibold text-red-800 underline">Remove</button>
             </li>
           ))}
         </ul>
@@ -111,30 +109,24 @@ function Body({ apiBase }: { apiBase: string }) {
   return (
     <div className="space-y-4">
       {me.student && <Tracker apiBase={apiBase} initial={me.student.week} />}
-      {me.resident && (
+      {me.resident && (me.resident.newLocalJobs > 0 || me.activeApplications > 0 || me.saved > 0) && (
         <div className={panel}>
           <h3 className="font-heading text-sm font-bold tracking-wide text-navy-shell">{DASHBOARD.residentTitle}</h3>
           <p className="mt-2 text-base text-slate-900">Recommended Local Jobs: {me.resident.newLocalJobs} New | Active Applications: {me.activeApplications} | Saved: {me.saved}</p>
-          <div className="mt-3 flex flex-wrap gap-3"><Link href="/jobs#feed" className={cta}>View Matched Jobs</Link></div>
         </div>
       )}
-      {me.student && (
+      {me.student && !me.resident && (me.activeApplications > 0 || me.saved > 0) && (
         <p className="text-base text-slate-900">Active Applications: {me.activeApplications} | Saved: {me.saved}</p>
       )}
-      {me.employer && (
+      {me.employer && (me.employer.activeVacancies > 0 || me.employer.totalApplicants > 0 || me.employer.fastResponder) && (
         <div className={panel}>
           <h3 className="font-heading text-sm font-bold tracking-wide text-navy-shell">{DASHBOARD.employerTitle}</h3>
-          <p className="mt-2 text-base text-slate-900">
-            Active Vacancies: {me.employer.activeVacancies} | Total Applicants: {me.employer.totalApplicants}
-            {me.employer.fastResponder ? " | SLA Rating: Fast Responder (24h)" : ""}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-3">
-            <Link href="/jobs/post" className={cta}>Post a New Job Vacancy (3-Step Quick Wizard - Free)</Link>
-            <Link href="/jobs/employer" className={ghost}>Manage Applicants</Link>
-          </div>
+          {(me.employer.activeVacancies > 0 || me.employer.totalApplicants > 0) && (
+            <p className="mt-2 text-base text-slate-900">Active Vacancies: {me.employer.activeVacancies} | Total Applicants: {me.employer.totalApplicants}</p>
+          )}
+          {me.employer.fastResponder && <p className="mt-2 text-base text-slate-900">SLA Rating: Fast Responder (24h)</p>}
         </div>
       )}
-      {!me.employer && <Link href="/jobs/post" className={ghost}>Post a Vacancy (free)</Link>}
     </div>
   );
 }
@@ -143,8 +135,7 @@ export default function Dashboard({ apiBase }: { apiBase: string }) {
   return (
     <section id="dashboard" aria-labelledby="dash-h" className="scroll-mt-24">
       <h2 id="dash-h" className="font-heading text-2xl font-bold text-navy-shell">{DASHBOARD.title}</h2>
-      <p className="mt-1 max-w-[65ch] text-slate-700">{DASHBOARD.tagline}</p>
-      <div className="mt-4"><HubGate apiBase={apiBase} title="Sign in to see your dashboard">{() => <Body apiBase={apiBase} />}</HubGate></div>
+      <div className="mt-4"><HubGate apiBase={apiBase} title="Sign in to see your dashboard" folded>{() => <Body apiBase={apiBase} />}</HubGate></div>
     </section>
   );
 }

@@ -7,14 +7,13 @@ import { FAQ, FINAL_CTA, HUBS, PASS_CODE, TRUST, WHY, normalisePassCode, passCod
 import { isStudentScan, overlayFor, type VerifyReply } from "./scan";
 import { SCAN_SCREENS, TERMINAL } from "./card-labels";
 import { COPYRIGHT } from "./content";
-import { DEFAULT_CONFIG } from "./sections";
 import FreeGiftBadge from "@/components/market/FreeGiftBadge";
 import ListingCard from "@/components/market/ListingCard";
 import ShimmerImage from "@/components/market/ShimmerImage";
 import { BuyerDemand, FinalCta, HubLinks, MarketFaq, TrustRibbon, WhyChoose } from "@/components/market/HomeSections";
 import { MarketFrame } from "@/components/market/MarketFrame";
 import { CardFrame } from "@/components/card/CardFrame";
-import Footer from "@/components/Footer";
+import LegalBanner from "@/components/hub/LegalBanner";
 import type { MarketListItem } from "./market-api";
 
 // X1: Master Document v1.1 deltas for the Marketplace, the Pass scanner and the shared credit strip.
@@ -33,7 +32,9 @@ describe("credit strip on all three sites", () => {
     expect(COPYRIGHT).toBe("© 2026 BayConnect Ecosystem. All Rights Reserved.");
     expect(html(createElement(CardFrame, null, "x"))).toContain(STRIP);
     expect(html(createElement(MarketFrame, null, "x"))).toContain(STRIP);
-    expect(html(createElement(Footer, { config: DEFAULT_CONFIG }))).toContain(STRIP);
+    // bsd.wales shows it in the legal strip that its layout puts under every page.
+    expect(html(createElement(LegalBanner, { external: true }))).toContain(STRIP);
+    expect(readFileSync(path.resolve(__dirname, "../app/(bsd)/layout.tsx"), "utf8")).toContain("<LegalBanner external />");
   });
 });
 

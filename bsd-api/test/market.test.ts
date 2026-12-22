@@ -195,8 +195,9 @@ describe("hidden address", () => {
     const urls = [`/market/listings/${slug}`, "/market/listings", "/market/listings?district=SA5", "/market/listings?q=bicycle", `/market/listings/${slug}/contact`, "/market/spots", "/market/categories"];
     for (const url of urls) {
       const res = await call(app, "GET", url);
-      expect(res.text, url).not.toMatch(/4AB/i);
-      expect(res.text, url).not.toMatch(/SA5\s?4/i);
+      // Word boundaries: random ids can contain "4ab".
+      expect(res.text, url).not.toMatch(/\b4AB\b/i);
+      expect(res.text, url).not.toMatch(/\bSA5\s?4/i);
     }
     const detail = await call(app, "GET", `/market/listings/${slug}`);
     expect(detail.body.postcode).toBeNull();
@@ -204,7 +205,7 @@ describe("hidden address", () => {
     expect(detail.body.postcodeDistrict).toBe("SA5");
     expect(detail.text).not.toContain("ownerUserId");
     expect(typeof detail.body.id).toBe("string"); // the web needs it for Save and Report
-    expect(detail.text).not.toMatch(/4AB/i);
+    expect(detail.text).not.toMatch(/\b4AB\b|\bSA5\s?4/i);
     // The owner still sees it.
     expect((await call(app, "GET", "/market/mine", { cookie: m.cookie })).text).toContain("SA5 4AB");
     // Ticking it off shows the postcode.

@@ -64,7 +64,6 @@ export default async function Page() {
               <div className="mt-7 flex flex-wrap items-center gap-3 motion-safe:animate-rise [animation-delay:650ms]">
                 <Link href="#hubs" className={solid}>{t(HOME.ctaExplore, lang)}<ArrowRight className="ml-2 size-4" aria-hidden="true" /></Link>
                 <CreatePost label={plain(t(HOME.ctaPost, lang))} className={ghost} />
-                <a href={SITES.card.origin} className="inline-flex min-h-12 items-center px-2 font-medium text-amber-200 underline-offset-4 hover:underline">{t(HOME.ctaPass, lang)}</a>
               </div>
               <div className="mt-8 max-w-md opacity-90">
                 <HeroSlider apiBase={apiBase} />
@@ -110,7 +109,6 @@ export default async function Page() {
       <section id="my-area" aria-labelledby="my-area-h" className="scroll-mt-24">
         <Reveal className={wrap}>
           <h2 id="my-area-h" className={h2}>{t(HOME.areaTitle, lang)}</h2>
-          <p className="mt-1 text-slate-700 dark:text-slate-300">{t(HOME.areaSub, lang)}</p>
           <div className="mt-5"><MyArea apiBase={apiBase} /></div>
         </Reveal>
       </section>
@@ -119,7 +117,6 @@ export default async function Page() {
       <section id="orgs" aria-labelledby="orgs-h" className="scroll-mt-24 bg-white dark:bg-slate-950">
         <Reveal className={wrap}>
           <h2 id="orgs-h" className={h2}>{t(HOME.orgTitle, lang)}</h2>
-          <p className="mt-1 max-w-[65ch] text-slate-700 dark:text-slate-300">{t(HOME.orgSub, lang)}</p>
           <div className="mt-5"><OrgCards drops={drops.ok ? drops.data.items : []} /></div>
           <Link href="/resources#orgs" className="press mt-5 inline-flex min-h-12 items-center rounded-full border-2 border-top-bar px-6 font-semibold text-top-bar hover:bg-slate-100 dark:border-sky-300 dark:text-sky-300 dark:hover:bg-slate-800">{t(HOME.orgAll, lang)}</Link>
         </Reveal>
@@ -132,7 +129,7 @@ export default async function Page() {
       <section aria-labelledby="pulse-h">
         <Reveal className={wrap}>
           <h2 id="pulse-h" className={h2}>{t(HOME.pulseTitle, lang)}</h2>
-          {stats.ok && (
+          {stats.ok && Object.values(stats.data).some((n) => n > 0) && (
             <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-slate-200 py-6 sm:grid-cols-4 lg:grid-cols-7 dark:border-slate-800">
               {(Object.keys(HOME.stats) as (keyof Stats)[]).map((k) => (
                 <div key={k} className="flex flex-col-reverse">
@@ -169,7 +166,6 @@ export default async function Page() {
           <h2 id="join-h" className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">{t(HOME.joinTitle, lang)}</h2>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <a href={ACCOUNT} className={solid}>{t(HOME.join, lang)}</a>
-            <a href={ACCOUNT} className={ghost}>{t(HOME.create, lang)}</a>
             <Link href="#hubs" className={ghost}>{t(HOME.exploreServices, lang)}</Link>
           </div>
         </div>

@@ -11,7 +11,7 @@ import { SITES } from "@/lib/site";
 
 const press = "press touch-manipulation select-none";
 
-export default function HubGate({ apiBase, title, children }: { apiBase: string; title: string; children: (member: Member, onSignedOut: () => void) => React.ReactNode }) {
+export default function HubGate({ apiBase, title, folded = false, children }: { apiBase: string; title: string; /** Mid-page use: the form opens from a button. */ folded?: boolean; children: (member: Member, onSignedOut: () => void) => React.ReactNode }) {
   const [member, setMember] = useState<Member | null>(null);
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -57,9 +57,10 @@ export default function HubGate({ apiBase, title, children }: { apiBase: string;
         <>
           <h2 className="font-heading text-xl font-bold text-navy-shell">{title}</h2>
           <p className="mt-2 text-slate-600">One BayConnect account works on every hub.</p>
-          <div className="mt-6 max-w-md">
+          <details open={!folded} className="group mt-6 max-w-md">
+            <summary className={folded ? `${press} inline-flex min-h-12 cursor-pointer list-none items-center rounded-full bg-top-bar px-6 text-base font-semibold text-white hover:bg-navy-shell group-open:hidden` : "hidden"}>Sign in</summary>
             <AccountForm apiBase={apiBase} compact onSignedIn={(u) => setMember(u)} />
-          </div>
+          </details>
         </>
       )}
     </section>

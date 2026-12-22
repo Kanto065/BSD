@@ -105,8 +105,7 @@ export default function OneAccountStory() {
                 </li>
               ))}
             </ol>
-            <p className="mt-6 max-w-[48ch] text-slate-600 dark:text-slate-400">{t(HOME.statement, lang)}</p>
-            <ul role="list" className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600 dark:text-slate-400">
+            <ul role="list" className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600 dark:text-slate-400">
               {HOME.why.slice(3).map((w) => <li key={w.en} className="inline-flex items-center gap-1.5"><Check className="size-4 text-teal-600" aria-hidden="true" />{plain(t(w, lang))}</li>)}
             </ul>
           </div>

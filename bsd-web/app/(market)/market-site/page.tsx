@@ -5,7 +5,7 @@ import { ListingGrid } from "@/components/market/ListingCard";
 import ZoneSelect from "@/components/ZoneSelect";
 import { ZONES, zoneShortLabel } from "@/lib/content";
 import { BuyerDemand, FinalCta, HubLinks, MarketFaq, TrustRibbon, WhyChoose } from "@/components/market/HomeSections";
-import { B2B_BANNER, FALLBACK_CATEGORIES, HERO_SLOGAN, HERO_SUBTITLE, HERO_TITLE, marketCategories, marketListings, searchHref } from "@/lib/market-api";
+import { B2B_BANNER, FALLBACK_CATEGORIES, HERO_SUBTITLE, HERO_TITLE, marketCategories, marketListings, searchHref } from "@/lib/market-api";
 
 // Rendered per request: listings change all the time and the API is never called while building.
 export const dynamic = "force-dynamic";
@@ -28,7 +28,6 @@ export default async function Page() {
       <main>
         <section className="bg-bc-shell px-4 py-12 text-white sm:py-16">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="mb-3 inline-flex rounded-full bg-white/10 px-3 py-1 text-sm font-semibold text-sky-100 ring-1 ring-white/20">{HERO_SLOGAN}</p>
             <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-5xl">{HERO_TITLE}</h1>
             <p className="mx-auto mt-3 max-w-[50ch] text-slate-200">{HERO_SUBTITLE}</p>
             <form action="/search" method="get" role="search" className="mt-6 flex flex-col gap-2 sm:flex-row">

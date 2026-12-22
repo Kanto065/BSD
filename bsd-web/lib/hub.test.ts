@@ -158,6 +158,7 @@ describe("hub touch targets (48px)", () => {
     expect(read("components/hub/UtilityBar.tsx")).toContain("before:-inset-y-1.5"); // 36px + 12px = 48px
     expect(read("components/hub/HubFab.tsx").match(/min-h-12|h-12 w-12/g)!.length).toBeGreaterThanOrEqual(2);
     expect(read("components/hub/SosModal.tsx").match(/min-h-12|h-12 w-12/g)!.length).toBeGreaterThanOrEqual(3);
-    expect(read("components/hub/Footer.tsx").match(/min-h-12/g)!.length).toBeGreaterThanOrEqual(3);
+    expect(read("components/hub/Footer.tsx")).toContain("min-h-12"); // links
+    expect(read("components/hub/FooterCol.tsx")).toContain("min-h-12"); // fold headings
   });
 });

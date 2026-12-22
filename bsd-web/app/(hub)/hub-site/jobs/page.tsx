@@ -1,22 +1,40 @@
-import HeroScene from "@/components/hub/HeroScene";
+
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Check, ChevronRight } from "lucide-react";
+import HeroScene from "@/components/hub/HeroScene";
+import { btnGhostDark, btnLight, btnOutline, Faq } from "@/components/hub/ui";
+import { Section, tile } from "@/components/care/ui";
 import Dashboard from "@/components/jobs/Dashboard";
-import JobCard from "@/components/jobs/JobCard";
-import { CourseCard } from "@/components/jobs/CourseCard";
 import { publicApiBase } from "@/lib/api";
 import {
-  BENEFITS, CATEGORY_CARDS, CHIPS, CTAS, EMPLOYER_ZONE, FAQ, FEED, FINAL_CTA, HERO, JOURNEY, MINI_RIBBON, TABS, TRAINING_HEAD, TRUST_RIBBON, ZONES,
-  feedHref, jobMeta, listJobs, trainingList,
+  BENEFITS, CHIPS, CTAS, EMPLOYER_ZONE, FAQ, FEED, HERO, TABS, TRAINING_HEAD, TRUST_RIBBON, ZONES,
+  feedHref, jobMeta, listJobs, pounds, trainingList,
 } from "@/lib/jobs-api";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Jobs, Skills & Career | BayConnect" };
 
 const FILTER_KEYS = ["track", "category", "zone", "district", "q", "visaSafe", "hiringNow", "trust", "page"] as const;
-const chip = (on: boolean) => `press inline-flex min-h-12 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold ${on ? "bg-top-bar text-white" : "bg-white text-slate-900 ring-1 ring-slate-300"}`;
+const chip = (on: boolean) => `press inline-flex min-h-12 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold ${on ? "bg-top-bar text-white" : "bg-white text-slate-900 ring-1 ring-inset ring-slate-300"}`;
 const field = "min-h-12 rounded-lg border border-slate-300 bg-white px-3 text-base";
-const card = "card-lift flex min-h-12 items-center rounded-xl border border-slate-200 bg-white p-4 font-semibold text-navy-shell hover:border-top-bar";
+const h2 = "font-heading text-2xl font-bold text-navy-shell";
+
+function JobRow({ href, title, line }: { href: string; title: string; line?: string }) {
+  const children = (
+    <>
+      <span className="min-w-0 font-semibold text-navy-shell">
+        {title}
+        {line && <span className="block truncate text-sm font-normal text-slate-600">{line}</span>}
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-slate-400" aria-hidden="true" />
+    </>
+  );
+  const className = `${tile} hover:border-top-bar`;
+  return /^https?:/.test(href)
+    ? <a href={href} target="_blank" rel="noopener noreferrer" className={className}>{children}</a>
+    : <Link href={href} className={className}>{children}</Link>;
+}
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -29,170 +47,138 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const [meta, jobs, courses] = await Promise.all([jobMeta(), listJobs(qs), trainingList()]);
   const page = Number(p.page ?? 1) || 1;
   const withParam = (k: string, v: string) => ({ ...p, [k]: v, page: "" });
-  const without = (k: string) => ({ ...p, [k]: "", page: "" });
-  const apiBase = publicApiBase();
 
   return (
     <main>
-      <section className="relative isolate overflow-hidden bg-navy-shell px-4 py-10 text-white sm:py-14">
+      <section className="relative isolate overflow-hidden bg-navy-shell px-4 py-12 text-white sm:py-16">
         <HeroScene mod="jobs" />
         <div className="mx-auto max-w-5xl">
-          <p className="inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-white/20">{HERO.pill}</p>
-          <p className="mt-3 text-lg font-medium text-teal-300">{HERO.slogan}</p>
-          <h1 className="mt-2 font-heading text-3xl font-bold tracking-tight sm:text-5xl">{HERO.h1}</h1>
-          <p className="mt-3 max-w-[60ch] text-slate-200">{HERO.sub}</p>
-          <p className="mt-3 max-w-[60ch] text-sm text-slate-300">{HERO.oneAccount}</p>
+          <h1 className="max-w-[26ch] font-heading text-3xl font-bold tracking-tight sm:text-5xl">{HERO.h1}</h1>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <a href="#feed" className={btnLight}>{CTAS[0].label}</a>
+            <Link href={CTAS[2].href} className={btnGhostDark}>{CTAS[2].label}</Link>
+          </div>
+        </div>
+      </section>
 
-          <nav aria-label="Job tracks" className="-mx-4 mt-6 overflow-x-auto px-4">
-            <ul role="list" className="flex gap-2">
+      <div className="mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-6">
+        <section id="feed" aria-labelledby="feed-h" className="scroll-mt-24">
+          <h2 id="feed-h" className={h2}>{FEED.title}</h2>
+          <form action="/jobs#feed" method="get" role="search" className="mt-4 space-y-3">
+            {p.track && <input type="hidden" name="track" value={p.track} />}
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <label className="min-w-0 flex-1"><span className="sr-only">Search</span>
+                <input type="search" name="q" defaultValue={p.q ?? ""} placeholder={HERO.placeholder} className={`${field} w-full`} />
+              </label>
+              <button type="submit" className="press min-h-12 rounded-full bg-top-bar px-6 font-semibold text-white hover:bg-navy-shell">Search</button>
+            </div>
+            <details open={Boolean(p.zone || p.district || p.hiringNow || p.trust)}>
+              <summary className="press flex min-h-12 w-fit cursor-pointer items-center gap-2 font-semibold text-top-bar">
+                <ChevronRight className="size-4 shrink-0" aria-hidden="true" />More Filters
+              </summary>
+              <div className="flex flex-wrap gap-2">
+                <label><span className="sr-only">Zone</span>
+                  <select name="zone" defaultValue={p.zone ?? ""} className={field}>
+                    <option value="">All zones</option>
+                    {ZONES.map((z) => <option key={z.slug} value={z.slug}>{z.label}</option>)}
+                  </select>
+                </label>
+                <label><span className="sr-only">Postcode district</span>
+                  <input name="district" defaultValue={p.district ?? ""} placeholder="Postcode e.g. SA1" maxLength={4} className={`${field} w-40`} />
+                </label>
+                <label className="flex min-h-12 items-center gap-2 text-sm"><input type="checkbox" name="hiringNow" value="true" defaultChecked={!!p.hiringNow} className="size-5" />Hiring Now</label>
+                <label className="flex min-h-12 items-center gap-2 text-sm"><input type="checkbox" name="trust" value="true" defaultChecked={!!p.trust} className="size-5" />Trust Badge</label>
+              </div>
+            </details>
+          </form>
+          <nav aria-label="Job tracks" className="mt-4">
+            <ul role="list" className="flex flex-wrap gap-2">
               {TABS.map((t) => (
                 <li key={t.key}>
-                  <Link href={feedHref(t.key ? withParam("track", t.key) : without("track"))} aria-current={(p.track ?? "") === t.key ? "page" : undefined} className={chip((p.track ?? "") === t.key)}>{t.label}</Link>
+                  <Link href={feedHref(withParam("track", t.key))} aria-current={(p.track ?? "") === t.key ? "page" : undefined} className={chip((p.track ?? "") === t.key)}>{t.label}</Link>
                 </li>
               ))}
             </ul>
           </nav>
-
-          <form action="/jobs" method="get" className="mt-4 space-y-3 rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/15">
-            {p.track && <input type="hidden" name="track" value={p.track} />}
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <label className="flex-1"><span className="sr-only">Search</span>
-                <input name="q" defaultValue={p.q ?? ""} placeholder={HERO.placeholder} className={`${field} w-full text-slate-900`} />
-              </label>
-              <button type="submit" className="press min-h-12 rounded-full bg-impact-teal px-6 text-base font-semibold text-slate-950 hover:bg-teal-300">Search</button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <label><span className="sr-only">Zone</span>
-                <select name="zone" defaultValue={p.zone ?? ""} className={`${field} text-slate-900`}>
-                  <option value="">All zones</option>
-                  {ZONES.map((z) => <option key={z.slug} value={z.slug}>{z.label}</option>)}
-                </select>
-              </label>
-              <label><span className="sr-only">Postcode district</span>
-                <input name="district" defaultValue={p.district ?? ""} placeholder="Postcode e.g. SA1" maxLength={4} className={`${field} w-40 text-slate-900`} />
-              </label>
-              <label className="flex min-h-12 items-center gap-2 text-sm"><input type="checkbox" name="hiringNow" value="true" defaultChecked={!!p.hiringNow} className="h-5 w-5" />Hiring Now</label>
-              <label className="flex min-h-12 items-center gap-2 text-sm"><input type="checkbox" name="trust" value="true" defaultChecked={!!p.trust} className="h-5 w-5" />Trust Badge</label>
-            </div>
-          </form>
-
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Link href={CTAS[0].href} className="press inline-flex min-h-12 items-center rounded-full bg-white px-5 font-semibold text-navy-shell">{CTAS[0].label}</Link>
-            <Link href={CTAS[1].href} className="press inline-flex min-h-12 items-center rounded-full border border-white/40 px-5 font-semibold">{CTAS[1].label}</Link>
-            <Link href={CTAS[2].href} className="press inline-flex min-h-12 items-center rounded-full border border-white/40 px-5 font-semibold">{CTAS[2].label}</Link>
-          </div>
-          <ul role="list" className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-200">{MINI_RIBBON.map((r) => <li key={r}>&#10003; {r}</li>)}</ul>
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-5xl space-y-12 px-4 py-10 sm:px-6">
-        <section aria-label="Quick filters">
-          <ul role="list" className="-mx-4 flex gap-2 overflow-x-auto px-4">
+          <ul role="list" aria-label="Quick filters" className="mt-2 flex flex-wrap gap-2">
             {CHIPS.map((c) => {
               const on = p[c.param] === c.value;
-              return <li key={c.label}><Link href={feedHref(on ? without(c.param) : withParam(c.param, c.value))} aria-pressed={on} className={chip(on)}>{c.label}</Link></li>;
+              return <li key={c.label}><Link href={feedHref(withParam(c.param, on ? "" : c.value))} aria-current={on ? "true" : undefined} className={chip(on)}>{c.label}</Link></li>;
             })}
           </ul>
-          {/* Real counts from the database. */}
-          <p className="mt-4 text-base font-semibold text-navy-shell" aria-live="polite">
-            {meta.ok ? `${meta.data.opportunities} Opportunities Listed, ${meta.data.verifiedEmployers} Verified Employers, ${meta.data.coverage} Coverage` : "SA1–SA34 Coverage"}
-          </p>
-        </section>
-
-        <section aria-labelledby="journey-h">
-          <h2 id="journey-h" className="font-heading text-2xl font-bold text-navy-shell">{JOURNEY.title}</h2>
-          <p className="mt-1 text-slate-700">{JOURNEY.tagline}</p>
-          <ol className="mt-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            {JOURNEY.steps.map((s, i) => <li key={s} className="rounded-xl bg-white p-3 text-center text-sm font-semibold text-navy-shell ring-1 ring-slate-200">{i + 1}. {s}</li>)}
-          </ol>
-        </section>
-
-        <section aria-labelledby="cats-h">
-          <h2 id="cats-h" className="font-heading text-2xl font-bold text-navy-shell">Browse Opportunity Categories</h2>
-          <p className="mt-1 text-slate-700">{CATEGORY_CARDS.tagline}</p>
-          <ul role="list" className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {CATEGORY_CARDS.cards.map((c) => <li key={c.label}><Link href={c.href} className={card}>{c.label}</Link></li>)}
-          </ul>
-        </section>
-
-        <section id="feed" aria-labelledby="feed-h" className="scroll-mt-24">
-          <h2 id="feed-h" className="font-heading text-2xl font-bold text-navy-shell">{FEED.title}</h2>
-          <p className="mt-1 text-slate-700">{FEED.tagline}</p>
+          {meta.ok && (meta.data.opportunities > 0 || meta.data.verifiedEmployers > 0) && (
+            <p className="mt-4 text-sm text-slate-700">{meta.data.opportunities} Opportunities Listed, {meta.data.verifiedEmployers} Verified Employers</p>
+          )}
           {!jobs.ok ? (
-            <p role="status" className="mt-4 rounded-xl bg-white p-4 text-slate-700 ring-1 ring-slate-200">Jobs could not be loaded just now. Please try again in a moment.</p>
+            <p role="status" className="mt-4 text-slate-700">Jobs could not be loaded just now. Please try again in a moment.</p>
           ) : jobs.data.items.length === 0 ? (
-            <p role="status" className="mt-4 rounded-xl bg-white p-4 text-slate-700 ring-1 ring-slate-200">No opportunities match yet. Try fewer filters, or <Link className="font-semibold underline" href="/jobs">clear them</Link>.</p>
+            <p role="status" className="mt-4 text-slate-700">No opportunities match yet. Try fewer filters{qs ? <>, or <Link className="press inline-flex min-h-12 items-center font-semibold underline" href="/jobs">clear them</Link></> : null}.</p>
           ) : (
-            <>
-              <ul role="list" className="mt-4 grid gap-4 md:grid-cols-2">{jobs.data.items.map((j) => <JobCard key={j.id} job={j} />)}</ul>
-              <div className="mt-6 flex gap-3">
-                {page > 1 && <Link className={chip(false)} href={feedHref({ ...p, page: String(page - 1) })}>Previous</Link>}
-                {page * jobs.data.pageSize < jobs.data.total && <Link className={chip(false)} href={feedHref({ ...p, page: String(page + 1) })}>Next</Link>}
-              </div>
-            </>
+            <ul role="list" className="mt-4 grid gap-2 md:grid-cols-2">
+              {jobs.data.items.map((j) => (
+                <li key={j.id}><JobRow href={`/jobs/${j.id}`} title={j.title} line={`${pounds(j.payPence)} / Hr · ${j.employer.name} · ${j.postcodeDistrict}`} /></li>
+              ))}
+            </ul>
           )}
-        </section>
-
-        <Dashboard apiBase={apiBase} />
-
-        <section aria-labelledby="train-h">
-          <h2 id="train-h" className="font-heading text-2xl font-bold text-navy-shell">{TRAINING_HEAD.title}</h2>
-          <p className="mt-1 text-slate-700">{TRAINING_HEAD.tagline}</p>
-          {courses.ok && courses.data.items.length > 0 ? (
-            <ul role="list" className="mt-4 grid gap-4 md:grid-cols-2">{courses.data.items.slice(0, 4).map((c) => <CourseCard key={c.id} c={c} />)}</ul>
-          ) : (
-            <p className="mt-4 text-slate-700">No courses are listed yet.</p>
+          {jobs.ok && (page > 1 || page * jobs.data.pageSize < jobs.data.total) && (
+            <nav aria-label="Pages" className="mt-4 flex gap-3">
+              {page > 1 && <Link className={btnOutline} href={feedHref({ ...p, page: String(page - 1) })}>Previous</Link>}
+              {page * jobs.data.pageSize < jobs.data.total && <Link className={btnOutline} href={feedHref({ ...p, page: String(page + 1) })}>Next</Link>}
+            </nav>
           )}
-          <Link href="/jobs/training" className="press mt-4 inline-flex min-h-12 items-center rounded-full border border-slate-300 bg-white px-5 font-semibold text-slate-900">All training</Link>
-          <ul role="list" className="mt-6 flex flex-wrap gap-2">
-            {[["/jobs/cv", "Build Free UK CV"], ["/jobs/cover-letter", "Cover Letter Builder"], ["/jobs/vault", "Right to Work Vault"], ["/jobs/cover", "Emergency Shift Cover"]].map(([h, l]) => <li key={h}><Link href={h!} className="press inline-flex min-h-12 items-center rounded-full bg-white px-5 font-semibold text-navy-shell ring-1 ring-slate-300">{l}</Link></li>)}
-          </ul>
         </section>
 
         <section id="tools" aria-labelledby="tools-h" className="scroll-mt-24">
-          <h2 id="tools-h" className="font-heading text-2xl font-bold text-navy-shell">UK CV & Career Tools</h2>
-          {/* CLIENT-REVIEW: the CV builder, cover letter and Right to Work vault are separate later tasks. */}
-          <p className="mt-1 text-slate-700">The free CV builder, cover letter builder and Right to Work vault are coming soon.</p>
+          <h2 id="tools-h" className={h2}>UK CV &amp; Career Tools</h2>
+          <ul role="list" className="mt-4 grid gap-2 sm:grid-cols-2">
+            <li><JobRow href={CTAS[1].href} title={CTAS[1].label} /></li>
+            <li><JobRow href="/jobs/cover-letter" title="Cover Letter Builder" /></li>
+            <li><JobRow href="/jobs/vault" title="Right to Work Vault" /></li>
+            <li><JobRow href="/jobs/cover" title="Emergency Shift Cover" /></li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="train-h">
+          <h2 id="train-h" className={h2}>{TRAINING_HEAD.title}</h2>
+          {courses.ok && courses.data.items.length > 0 && (
+            <ul role="list" className="mt-4 grid gap-2 md:grid-cols-2">
+              {courses.data.items.slice(0, 4).map((c) => (
+                <li key={c.id}><JobRow href={c.applyUrl} title={c.title} line={c.provider} /></li>
+              ))}
+            </ul>
+          )}
+          <Link href="/jobs/training" className={`${btnOutline} mt-4`}>All training</Link>
         </section>
 
         <section aria-labelledby="emp-h">
-          <h2 id="emp-h" className="font-heading text-2xl font-bold text-navy-shell">{EMPLOYER_ZONE.title}</h2>
-          <p className="mt-1 text-slate-700">{EMPLOYER_ZONE.tagline}</p>
-          <ul role="list" className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{EMPLOYER_ZONE.cards.map((c) => <li key={c.label}><Link href={c.href} className={card}>{c.label}</Link></li>)}</ul>
+          <h2 id="emp-h" className={h2}>{EMPLOYER_ZONE.title}</h2>
+          <ul role="list" className="mt-4 grid gap-2 sm:grid-cols-2">
+            <li><JobRow href="/jobs/employer" title="Manage Applicants" /></li>
+          </ul>
         </section>
 
-        <section aria-labelledby="ben-h">
-          <h2 id="ben-h" className="font-heading text-2xl font-bold text-navy-shell">{BENEFITS.title}</h2>
-          <p className="mt-1 text-slate-700">{BENEFITS.tagline}</p>
-          <ul role="list" className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{BENEFITS.cards.map((c) => <li key={c.label}><a href={c.href} className={card}>{c.label}</a></li>)}</ul>
-        </section>
-
-        <section aria-labelledby="faq-h">
-          <h2 id="faq-h" className="font-heading text-2xl font-bold text-navy-shell">{FAQ.title}</h2>
-          <p className="mt-1 max-w-[65ch] text-slate-700">{FAQ.tagline}</p>
-          <div className="mt-4 space-y-2">
-            {FAQ.items.map((f) => (
-              <details key={f.q} className="rounded-xl bg-white ring-1 ring-slate-200">
-                <summary className="flex min-h-12 cursor-pointer items-center px-4 py-2 font-semibold text-navy-shell">{f.q}</summary>
-                <p className="px-4 pb-4 text-slate-800">{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <section aria-labelledby="cta-h" className="rounded-2xl bg-navy-shell p-6 text-white sm:p-8">
-          <h2 id="cta-h" className="font-heading text-2xl font-bold">{FINAL_CTA.headline}</h2>
-          <p className="mt-2 max-w-[60ch] text-slate-200">{FINAL_CTA.tagline}</p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            {FINAL_CTA.buttons.map((b, i) => <Link key={b.label} href={b.href} className={`press inline-flex min-h-12 items-center rounded-full px-5 font-semibold ${i === 0 ? "bg-white text-navy-shell" : "border border-white/40"}`}>{b.label}</Link>)}
-          </div>
-        </section>
-
-        <section aria-labelledby="trust-h">
-          <h2 id="trust-h" className="font-heading text-sm font-bold tracking-wide text-top-bar">{TRUST_RIBBON.caption}</h2>
-          <ul role="list" className="mt-3 flex flex-wrap gap-2">{TRUST_RIBBON.pills.map((t) => <li key={t} className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-slate-900 ring-1 ring-slate-300">&#10003; {t}</li>)}</ul>
-        </section>
+        <Dashboard apiBase={publicApiBase()} />
       </div>
+
+      <Section title={TRUST_RIBBON.caption} tint>
+        <ul role="list" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {TRUST_RIBBON.pills.map((label) => (
+            <li key={label} className="flex items-center gap-2 font-semibold text-navy-shell">
+              <Check className="size-5 shrink-0 text-teal-700" aria-hidden="true" />{label}
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title={FAQ.title}>
+        <Faq items={FAQ.items.filter((item) => !item.a.startsWith("CLIENT-REVIEW:"))} />
+      </Section>
+
+      <Section title={BENEFITS.title} tint>
+        <ul role="list" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {BENEFITS.cards.map((c) => <li key={c.href}><JobRow href={c.href} title={c.label} /></li>)}
+        </ul>
+      </Section>
     </main>
   );
 }

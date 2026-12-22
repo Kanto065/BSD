@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getSiteConfig } from "@/lib/site-config";
 import { sectionText } from "@/lib/sections";
 import type { Metadata } from "next";
-import { ChevronDown, Check, MapPin, Plus, Search, ShieldCheck, Smartphone, Target } from "lucide-react";
+import { ChevronDown, ChevronRight, Check, MapPin, Plus, Search, ShieldCheck, Smartphone, Target } from "lucide-react";
 import VerificationBadge from "@/components/VerificationBadge";
 import { ArrowLink } from "@/components/ArrowLink";
 import BusinessCard from "@/components/BusinessCard";
@@ -88,7 +88,6 @@ export default async function HomePage() {
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="text-center">
           <h2 className="text-2xl font-semibold tracking-tight text-brand-navy sm:text-3xl">{text("home-categories", "title")}</h2>
-          <p className="mt-2 text-slate-600">{text("home-categories", "body")}</p>
         </div>
         <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
           {popular.map((c, i) => (
@@ -124,30 +123,17 @@ export default async function HomePage() {
         <div className="mx-auto max-w-6xl">
           <div className="text-center">
             <h2 className="text-2xl font-semibold tracking-tight text-brand-navy sm:text-3xl">{text("home-zones", "title")}</h2>
-            <p className="mt-2 text-slate-600">{text("home-zones", "body")}</p>
           </div>
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
+          <div className="mt-8 grid gap-3 md:grid-cols-3">
             {ZONES.map((z) => (
-              <div key={z.slug} className="card-lift relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-6">
+              <Link key={z.slug} href={`/${z.slug}`} className="card-lift press relative flex items-center gap-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-5">
                 <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${ZONE_LINE[ZONES.indexOf(z) % ZONE_LINE.length]}`} />
-                <h3 className="text-lg font-semibold text-brand-navy">
-                  Zone {z.number}: {z.name}
-                </h3>
-                <p className="mt-3 text-sm text-slate-600">
-                  <span className="font-semibold text-slate-800">Postcodes:</span> <span className="tabular-nums">{z.postcodeLabel}</span>
-                </p>
-                <p className="mt-1 text-sm text-slate-600">
-                  <span className="font-semibold text-slate-800">Key Areas:</span> {z.keyAreas}
-                </p>
-                <div className="mt-auto pt-5">
-                  <Link
-                    href={`/${z.slug}`}
-                    className="press inline-flex w-full items-center justify-center rounded-md bg-brand-blue px-4 py-2 text-sm font-semibold text-white hover:bg-brand-navy"
-                  >
-                    Browse Zone {z.number}
-                  </Link>
-                </div>
-              </div>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-lg font-semibold text-brand-navy">Zone {z.number}: {z.name}</span>
+                  <span className="block text-sm tabular-nums text-slate-600">{z.postcodeLabel}</span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
+              </Link>
             ))}
           </div>
         </div>
@@ -163,7 +149,6 @@ export default async function HomePage() {
           <h2 className="text-2xl font-semibold tracking-tight text-brand-navy sm:text-3xl">{text("home-featured", "title")}</h2>
           {/* CLIENT-REVIEW: client copy, left as written. "{text("home-featured", "body")}"
               sits close to what the Legal Disclaimer disclaims. */}
-          <p className="mt-2 text-slate-600">Hand-verified for operational quality & accuracy</p>
         </div>
         {featuredItems.length > 0 ? (
           <>
@@ -174,7 +159,6 @@ export default async function HomePage() {
             </div>
             <div className="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-2">
               <ArrowLink href="/search">Browse all listings</ArrowLink>
-              <ArrowLink href="/verification-policy">How verification works</ArrowLink>
             </div>
           </>
         ) : (
@@ -198,18 +182,13 @@ export default async function HomePage() {
       <section className="on-dark bg-brand-navy px-4 py-16 text-white sm:px-6">
         <div className="mx-auto max-w-5xl text-center">
           <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{text("home-owner", "title")}</h2>
-          <p className="mt-2 text-slate-200">
-            {text("home-owner", "body")}
-          </p>
-          <div className="mt-8 grid gap-6 text-left md:grid-cols-3">
+          <ul role="list" className="mt-6 flex flex-wrap justify-center gap-2">
             {OWNER_BENEFITS.map((b) => (
-              <div key={b.title} className="rounded-2xl bg-white/10 p-6 ring-1 ring-inset ring-white/10">
-                <b.icon className="h-7 w-7 text-brand-teal" aria-hidden="true" />
-                <h3 className="mt-3 text-lg font-semibold">{b.title}</h3>
-                <p className="mt-1 text-sm text-slate-200">{b.text}</p>
-              </div>
+              <li key={b.title} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold">
+                <b.icon className="h-4 w-4 text-brand-teal" aria-hidden="true" />{b.title}
+              </li>
             ))}
-          </div>
+          </ul>
           <Link
             href="/submit"
             className="press mt-8 inline-flex items-center gap-2 rounded-md bg-white px-6 py-3 font-semibold text-brand-navy shadow-sm hover:bg-slate-100"
@@ -228,7 +207,6 @@ export default async function HomePage() {
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="text-center">
           <h2 className="text-2xl font-semibold tracking-tight text-brand-navy sm:text-3xl">{text("home-how", "title")}</h2>
-          <p className="mt-2 text-slate-600">{text("home-how", "body")}</p>
         </div>
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           <StepList title="For Visitors" steps={VISITOR_STEPS} />
@@ -266,9 +244,6 @@ export default async function HomePage() {
       {/* Hero: exact copy per "Exact Copy & Field Specifications" in the Homepage Header doc */}
       <section className="border-b border-slate-100 bg-white px-4 py-14 text-center sm:px-6 sm:py-20">
         <div className="mx-auto max-w-4xl">
-          <span className="inline-block rounded-full bg-sky-100 px-4 py-1 text-sm font-semibold text-brand-blue">
-            Swansea Bay & South West Wales Edition
-          </span>
           <BlurText as="h1" text="Bangladeshi Business & Service Directory" trigger="load" delay={70} className="mt-6 justify-center text-4xl font-semibold tracking-tight text-brand-navy sm:text-5xl" />
           <p className="mx-auto mt-5 max-w-3xl text-lg text-slate-600">
             Connecting trusted local businesses, professionals, and community services across Swansea, Neath Port
@@ -314,21 +289,7 @@ export default async function HomePage() {
             </button>
           </form>
 
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-4">
-            <Link
-              href="/categories"
-              className="press rounded-md border-2 text-center border-brand-blue px-6 py-3 font-semibold text-brand-blue hover:bg-brand-blue hover:text-white"
-            >
-              Browse Directory
-            </Link>
-            <Link
-              href="/submit"
-              className="press inline-flex items-center justify-center gap-2 rounded-md bg-green-700 px-6 py-3 font-semibold text-white hover:bg-green-800"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Add Business Free
-            </Link>
-          </div>
+          <ArrowLink href="/categories" className="mt-5 justify-center">Browse all categories</ArrowLink>
 
           <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-medium text-slate-700">
             {TRUST_TAGS.map((t) => (

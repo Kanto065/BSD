@@ -11,8 +11,7 @@ import { descriptionStatus } from "@/lib/description";
 import { HIDE_ADDRESS_LABEL, serviceList } from "@/lib/business-profile";
 import { ApiError } from "@/lib/admin-session";
 import { addOwnPhoto, getOwnListing, getOwnListings, memberCall, patchOwnListing, removeOwnPhoto, setOwnLogo, type OwnListing, type OwnListingSummary, type OwnPhoto } from "@/lib/member-api";
-import PrivacyHoursFields, { type PrivacyHours } from "@/components/shield/PrivacyHoursFields";
-import { hoursPayload } from "@/lib/directory-actions";
+import PrivacyHoursFields, { privacyHoursBody, toPrivacyHours, type PrivacyHours } from "@/components/shield/PrivacyHoursFields";
 
 // The member's own listings, with a form to change the contact and descriptive fields. Name, category, postcode and
 // zone stay with the BSD team (they change moderation or the zone), so the owner is pointed to the update request form.
@@ -228,6 +227,7 @@ type Draft = {
   serveZones: string[];
   otherAreaText: string;
   pv: PrivacyHours;
+  branchOf: string;
 };
 
 const toDraft = (l: OwnListing): Draft => ({
@@ -245,12 +245,8 @@ const toDraft = (l: OwnListing): Draft => ({
   specialNotes: l.specialNotes ?? "",
   serveZones: l.serveZones,
   otherAreaText: l.otherAreaText ?? "",
-  pv: {
-    communicationMode: l.communicationMode ?? "COMMERCIAL_PUBLIC",
-    structure: l.structure ?? "",
-    languages: l.languages ?? [],
-    hours: Object.fromEntries(Object.entries(l.hoursJson ?? {}).filter(([, v]) => v).map(([k, v]) => [k, v as { open: string; close: string }])),
-  },
+  pv: toPrivacyHours({ ...l, hours: l.hoursJson }),
+  branchOf: l.branchOf ?? "",
 });
 
 function EditListing({ apiBase, id, onBack }: { apiBase: string; id: string; onBack: () => void }) {
@@ -260,7 +256,12 @@ function EditListing({ apiBase, id, onBack }: { apiBase: string; id: string; onB
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [photos, setPhotos] = useState<OwnPhoto[]>([]);
+  const [others, setOthers] = useState<OwnListingSummary[]>([]);
 
+  useEffect(() => {
+    // For "This is a branch of". Without the list the field is simply not shown.
+    getOwnListings(apiBase).then((r) => setOthers(r.items.filter((i) => i.id !== id))).catch(() => undefined);
+  }, [apiBase, id]);
   useEffect(() => {
     getOwnListing(apiBase, id)
       .then((r) => {
@@ -304,10 +305,8 @@ function EditListing({ apiBase, id, onBack }: { apiBase: string; id: string; onB
         specialNotes: d.specialNotes.trim(),
         serveZones: d.serveZones,
         otherAreaText: d.otherAreaText.trim(),
-        communicationMode: d.pv.communicationMode,
-        structure: d.pv.structure || null,
-        languages: d.pv.languages,
-        hoursJson: hoursPayload(d.pv.hours),
+        ...privacyHoursBody(d.pv),
+        branchOf: d.branchOf || null,
       });
       setListing(r.listing);
       setD(toDraft(r.listing));
@@ -447,7 +446,19 @@ function EditListing({ apiBase, id, onBack }: { apiBase: string; id: string; onB
         </label>
         <textarea id="specialNotes" rows={3} value={d.specialNotes} onChange={(e) => set({ specialNotes: e.target.value })} maxLength={500} className={inputClass} />
       </div>
-      <PrivacyHoursFields value={d.pv} onChange={(patch) => set({ pv: { ...d.pv, ...patch } })} />
+      <PrivacyHoursFields value={d.pv} onChange={(patch) => set({ pv: { ...d.pv, ...patch } })} errors={errors} />
+      {others.length > 0 && (
+        <div>
+          <label htmlFor="branchOf" className={labelClass}>
+            This is a branch of <span className="font-normal text-slate-500">(optional)</span>
+          </label>
+          <select id="branchOf" value={d.branchOf} onChange={(e) => set({ branchOf: e.target.value })} className={inputClass} {...err("branchOf")}>
+            <option value="">Not a branch</option>
+            {others.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+          </select>
+          {errors.branchOf && <p id="branchOf-error" className="mt-1 text-sm text-red-700">{errors.branchOf}</p>}
+        </div>
+      )}
 
       <PhotoManager apiBase={apiBase} id={id} photos={photos} setPhotos={setPhotos} />
 

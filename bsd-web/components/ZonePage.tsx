@@ -43,8 +43,8 @@ export default function ZonePage({
         <h2 className="text-lg font-semibold text-brand-navy">Postcodes</h2>
         <ul className="mt-3 flex flex-wrap gap-2">
           {zone.districts.map((d) => (
-            <li key={d} className="rounded-md bg-brand-navy px-3 py-1 text-sm font-semibold tabular-nums text-white">
-              {d}
+            <li key={d}>
+              <Link href={`/search?district=${d}`} className="press inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg bg-brand-navy px-3 text-sm font-semibold tabular-nums text-white hover:bg-brand-blue">{d}</Link>
             </li>
           ))}
         </ul>

@@ -53,7 +53,7 @@ describe("public site config", () => {
     expect(r.headers["cache-control"]).toBe("public, max-age=60");
     expect(r.body.maintenance).toEqual({ enabled: false, textEn: "", textBn: "" });
     expect(r.body.overridden).toEqual([]);
-    expect(r.body.homeOrder).toEqual(["home-categories", "home-zones", "home-featured", "home-owner", "home-how", "home-faq"]);
+    expect(r.body.homeOrder).toEqual(["home-categories", "home-pass", "home-featured", "home-zones", "home-how", "home-market", "home-owner", "home-faq"]);
     expect(Object.values(r.body.sections).every((s: any) => s.visible && s.title === null && s.body === null)).toBe(true);
   });
 
@@ -90,7 +90,7 @@ describe("admin site endpoints", () => {
     expect(ok.status).toBe(200);
     expect(ok.body.sections.about.visible).toBe(false);
     expect(ok.body.sections["home-faq"].title).toBe("Questions people ask");
-    expect(ok.body.homeOrder).toEqual(["home-faq", "home-zones", "home-categories", "home-featured", "home-owner", "home-how"]);
+    expect(ok.body.homeOrder).toEqual(["home-faq", "home-zones", "home-categories", "home-pass", "home-featured", "home-how", "home-market", "home-owner"]);
     expect(await prisma.auditLog.count({ where: { action: "UPDATE_SITE_SECTIONS" } })).toBe(1);
   });
 

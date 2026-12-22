@@ -9,6 +9,7 @@ import { formatPence } from "@/lib/pass-client";
 import { DISTRICTS, MUTE_KEY, billToPence, formatCode, overlayFor, parseScanned, withDistrict, type VerifyReply } from "@/lib/scan";
 import ScannerCamera, { type CameraProblem } from "./ScannerCamera";
 import ScanResult from "./ScanResult";
+import ScannerIntro from "./ScannerIntro";
 import { Panel, solidBtn } from "./PassPanels";
 
 const ACCOUNT = "https://bsd.wales/account";
@@ -176,14 +177,16 @@ export default function ScannerApp({ apiBase }: { apiBase: string }) {
   if (phase === "loading") return <div role="status" aria-label={T.checking} className="h-72 motion-safe:animate-pulse rounded-3xl bg-white/10" />;
   if (phase === "signin") {
     return (
-      <Panel title={T.scanSignIn}>
-        <a href={ACCOUNT} className={solidBtn}>
-          {NEW_LABELS.signIn}
-        </a>
-      </Panel>
+      <ScannerIntro>
+        <Panel title={T.scanSignIn}>
+          <a href={ACCOUNT} className={solidBtn}>
+            {NEW_LABELS.signIn}
+          </a>
+        </Panel>
+      </ScannerIntro>
     );
   }
-  if (phase === "none") return <Panel title={T.noListing}>{null}</Panel>;
+  if (phase === "none") return <ScannerIntro><Panel title={T.noListing}>{null}</Panel></ScannerIntro>;
 
   const name = listings.find((l) => l.id === bizId)?.name ?? "";
   const tabBtn = (on: boolean) => `min-h-[44px] flex-1 rounded-full px-4 text-sm font-semibold ${on ? "bg-white text-slate-900" : "text-white ring-1 ring-white/30"}`;

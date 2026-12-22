@@ -9,7 +9,7 @@ import { offerReportMessage } from "@/lib/directory-actions";
 
 const field = "mt-1 min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base focus:border-brand-blue focus:outline-none aria-[invalid=true]:border-red-600";
 
-export default function OfferReport({ apiBase, slug, offerTitle }: { apiBase: string; slug: string; offerTitle: string }) {
+export default function OfferReport({ apiBase, slug, offerTitle, idPrefix = "or" }: { apiBase: string; slug: string; offerTitle: string; idPrefix?: string }) {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ name: "", email: "", details: "", companyWebsite: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -63,24 +63,24 @@ export default function OfferReport({ apiBase, slug, offerTitle }: { apiBase: st
       {open && (
         <form noValidate onSubmit={submit} className="mt-2 space-y-3 rounded-lg border border-amber-200 bg-white p-4">
           <div>
-            <label htmlFor="or-name" className="text-sm font-semibold text-brand-navy">Your name</label>
-            <input id="or-name" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} aria-invalid={errors.name ? true : undefined} className={field} />
+            <label htmlFor={`${idPrefix}-name`} className="text-sm font-semibold text-brand-navy">Your name</label>
+            <input id={`${idPrefix}-name`} autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} aria-invalid={errors.name ? true : undefined} className={field} />
             {errors.name && <p className="mt-1 text-sm text-red-700">{errors.name}</p>}
           </div>
           <div>
-            <label htmlFor="or-email" className="text-sm font-semibold text-brand-navy">Your email</label>
-            <input id="or-email" type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-invalid={errors.email ? true : undefined} className={field} />
+            <label htmlFor={`${idPrefix}-email`} className="text-sm font-semibold text-brand-navy">Your email</label>
+            <input id={`${idPrefix}-email`} type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-invalid={errors.email ? true : undefined} className={field} />
             {errors.email && <p className="mt-1 text-sm text-red-700">{errors.email}</p>}
           </div>
           <div>
-            <label htmlFor="or-details" className="text-sm font-semibold text-brand-navy">
+            <label htmlFor={`${idPrefix}-details`} className="text-sm font-semibold text-brand-navy">
               What is wrong? <span className="font-normal text-slate-500">(optional)</span>
             </label>
-            <textarea id="or-details" rows={3} maxLength={1500} value={f.details} onChange={(e) => setF({ ...f, details: e.target.value })} className={field} />
+            <textarea id={`${idPrefix}-details`} rows={3} maxLength={1500} value={f.details} onChange={(e) => setF({ ...f, details: e.target.value })} className={field} />
           </div>
           <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
-            <label htmlFor="or-company">Company website</label>
-            <input id="or-company" tabIndex={-1} autoComplete="off" value={f.companyWebsite} onChange={(e) => setF({ ...f, companyWebsite: e.target.value })} />
+            <label htmlFor={`${idPrefix}-company`}>Company website</label>
+            <input id={`${idPrefix}-company`} tabIndex={-1} autoComplete="off" value={f.companyWebsite} onChange={(e) => setF({ ...f, companyWebsite: e.target.value })} />
           </div>
           {formError && <p role="alert" className="text-sm font-medium text-red-700">{formError}</p>}
           <button type="submit" disabled={busy} className="inline-flex min-h-12 items-center gap-2 rounded-md bg-brand-blue px-5 py-2 text-sm font-semibold text-white hover:bg-brand-navy disabled:opacity-60">

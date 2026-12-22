@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default function Page() {
   const apiBase = publicApiBase();
   return (
-    <PassPage label={SITES.card.name}>
+    <PassPage label={SITES.card.name} wide>
       <PassApp apiBase={apiBase} fallback={<VisitorHero apiBase={apiBase} />} />
     </PassPage>
   );

@@ -372,7 +372,7 @@ export function StepLocation({ v, set, errors }: Omit<StepProps, "categories">) 
 }
 
 /** Step 4, Section 4: Additional Information (opening hours and special notes). */
-export function StepAdditional({ v, set }: Omit<StepProps, "categories" | "errors">) {
+export function StepAdditional({ v, set, errors = {} }: Omit<StepProps, "categories" | "errors"> & Partial<Pick<StepProps, "errors">>) {
   return (
     <Section title={SECTION_TITLES.additional}>
       <div>
@@ -388,7 +388,7 @@ export function StepAdditional({ v, set }: Omit<StepProps, "categories" | "error
         <p className={helpClass}>For example: home-based, appointment only, emergency service, weekend service.</p>
         <textarea id="specialNotes" rows={3} value={v.specialNotes} onChange={(e) => set({ specialNotes: e.target.value })} maxLength={500} className={inputClass} />
       </div>
-      <PrivacyHoursFields value={v} onChange={(patch) => set(patch)} />
+      <PrivacyHoursFields value={v} onChange={(patch) => set(patch)} errors={errors} />
     </Section>
   );
 }

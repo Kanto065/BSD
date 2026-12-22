@@ -21,7 +21,7 @@ export type CategoryOption = {
 };
 
 /** For server-rendered pages: the same data plus the icon component. */
-export type Taxon = CategoryOption & { icon: LucideIcon };
+export type Taxon = CategoryOption & { icon: LucideIcon; count?: number };
 
 type ApiCategory = {
   name: string;
@@ -30,6 +30,7 @@ type ApiCategory = {
   icon: string | null;
   requiresOwnerName: boolean;
   serviceTags?: string[];
+  businessCount?: number;
   subcategories: { name: string; slug: string }[];
 };
 
@@ -54,12 +55,16 @@ export async function getCategories(): Promise<Taxon[]> {
     icon: c.icon ? iconFor(c.icon) : (fallback.find((f) => f.slug === c.slug)?.icon ?? iconFor(null)),
     requiresOwnerName: c.requiresOwnerName,
     serviceTags: c.serviceTags ?? [],
+    count: c.businessCount,
     subcategories: c.subcategories.map((s) => ({ name: s.name, slug: s.slug })),
   }));
 }
 
 export const toOptions = (list: Taxon[]): CategoryOption[] =>
-  list.map(({ icon: _icon, ...rest }) => rest);
+  list.map(({ icon: _icon, count: _count, ...rest }) => rest);
+
+/** "3 Listings", or nothing when the category is still empty. */
+export const listingCount = (n?: number) => (n ? `${n} ${n === 1 ? "Listing" : "Listings"}` : null);
 
 /** Number of category tiles on the homepage: the first ones in the admin panel's order. */
 export const HOMEPAGE_TILES = 14;

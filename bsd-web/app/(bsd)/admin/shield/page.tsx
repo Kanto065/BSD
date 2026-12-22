@@ -3,13 +3,12 @@
 import { useState } from "react";
 import { atLeast, useSession } from "@/lib/admin-session";
 import { Card, ErrorNote, PageTitle, Pager, buttonClass, inputClass, useAdminData } from "@/components/admin/ui";
-import PrivacyHoursFields, { type PrivacyHours } from "@/components/shield/PrivacyHoursFields";
-import { hoursPayload } from "@/lib/directory-actions";
+import PrivacyHoursFields, { privacyHoursBody, toPrivacyHours, type PrivacyHours } from "@/components/shield/PrivacyHoursFields";
 
 // Privacy Shield and Directory model, admin side (MODERATOR and above). A business: communication mode, structure,
 // languages and weekly hours. A Marketplace listing: contact mode only (view and override). Every save is audited.
 
-type Biz = { id: string; name: string; slug: string; status: string; hasOwner: boolean; communicationMode: PrivacyHours["communicationMode"]; structure: string | null; languages: string[]; hours: Record<string, { open: string; close: string } | null> | null };
+type Biz = { id: string; name: string; slug: string; status: string; hasOwner: boolean; communicationMode: PrivacyHours["communicationMode"]; structure: string | null; languages: string[]; hours: Record<string, { open: string; close: string } | null> | null; paymentMethods?: string[]; amenities?: string[]; facebook?: string | null; instagram?: string | null; tiktok?: string | null };
 type Mkt = { id: string; title: string; slug: string; status: string; contactMode: PrivacyHours["communicationMode"]; owner: { name: string } };
 type List<T> = { items: T[]; total: number; pageSize: number };
 
@@ -37,7 +36,7 @@ export default function ShieldAdminPage() {
   function edit(b: Biz) {
     setEditing(b.id);
     setNote("");
-    setPv({ communicationMode: b.communicationMode, structure: b.structure ?? "", languages: b.languages, hours: Object.fromEntries(Object.entries(b.hours ?? {}).filter(([, v]) => v).map(([k, v]) => [k, v as { open: string; close: string }])) });
+    setPv(toPrivacyHours(b));
   }
 
   async function run(path: string, body: object, done: string, reload: () => Promise<unknown>) {
@@ -82,7 +81,7 @@ export default function ShieldAdminPage() {
               <div className="mt-4">
                 <PrivacyHoursFields value={pv} onChange={(patch) => setPv({ ...pv, ...patch })} />
                 <div className="mt-4 flex gap-2">
-                  <button type="button" disabled={busy} className={`${buttonClass} min-h-11 bg-brand-navy text-white`} onClick={() => void run(`/shield/businesses/${b.id}`, { communicationMode: pv.communicationMode, structure: pv.structure || null, languages: pv.languages, hoursJson: hoursPayload(pv.hours) }, "Saved.", biz.reload)}>{busy ? "Saving..." : "Save"}</button>
+                  <button type="button" disabled={busy} className={`${buttonClass} min-h-11 bg-brand-navy text-white`} onClick={() => void run(`/shield/businesses/${b.id}`, privacyHoursBody(pv), "Saved.", biz.reload)}>{busy ? "Saving..." : "Save"}</button>
                   <button type="button" className={`${buttonClass} min-h-11 border border-slate-300 bg-white`} onClick={() => setEditing(null)}>Cancel</button>
                 </div>
               </div>

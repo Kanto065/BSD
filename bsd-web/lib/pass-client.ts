@@ -119,8 +119,14 @@ export function qrRefreshText(seconds: number): string {
   return `QR Code Refreshes in ${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}s`;
 }
 
-/** The status word on the pass: STUDENT only when the API says the holder is a verified student, else MEMBER. */
-export const passStatus = (badge: string | undefined): "STUDENT" | "MEMBER" => (badge === "STUDENT" ? "STUDENT" : "MEMBER");
+/** The status word on the pass: STUDENT or VOLUNTEER only when the API says so, else MEMBER. */
+export const passStatus = (badge: string | undefined): "STUDENT" | "VOLUNTEER" | "MEMBER" => (badge === "STUDENT" || badge === "VOLUNTEER" ? badge : "MEMBER");
+
+/** Today's date in Britain, for example "26 Sep 2026". */
+export const ukDate = (ms: number) => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric" }).format(new Date(ms));
+
+/** The savings badges. CLIENT-REVIEW: the document names them but gives no rules, so these numbers are ours. */
+export const savingsBadges = (s: { count: number; shops: number }) => ({ eco: s.shops >= 3, hero: s.count >= 10 });
 
 /** m:ss for the one time code countdown. */
 export function mmss(seconds: number): string {

@@ -222,6 +222,9 @@ function ListingStepper({ apiBase, categories, accountPhone, onSignedOut }: { ap
     data.set("communicationMode", v.communicationMode);
     if (v.structure) data.set("structure", v.structure);
     for (const l of v.languages) data.append("languages", l);
+    for (const m of v.paymentMethods) data.append("paymentMethods", m);
+    for (const a of v.amenities) data.append("amenities", a);
+    for (const k of ["facebook", "instagram", "tiktok"] as const) if (v[k].trim()) data.set(k, v[k].trim());
     const hours = hoursPayload(v.hours);
     if (hours) data.set("hoursJson", JSON.stringify(hours));
     for (const c of CONSENTS) data.set(c.name, "true");

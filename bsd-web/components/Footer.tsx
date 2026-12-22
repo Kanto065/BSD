@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { BadgeCheck, Download, Globe, Lock, Plus } from "lucide-react";
+import { BadgeCheck, Check, Download, Globe, Lock, Plus, Ticket } from "lucide-react";
+import { SITES } from "@/lib/site";
 import Logo from "@/components/Logo";
 import Col from "@/components/hub/FooterCol";
 import { hiddenPaths, isVisible, sectionText, type SiteConfig } from "@/lib/sections";
@@ -44,18 +45,31 @@ export default function Footer({ config }: { config: SiteConfig }) {
               className="press inline-flex items-center gap-2 rounded-md bg-white px-6 py-3 font-semibold text-brand-navy shadow-sm hover:bg-slate-100"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add Your Business Free
+              Add Business Free
             </Link>
+            <a href={SITES.card.origin} className="press inline-flex min-h-12 items-center gap-2 rounded-md border border-white px-6 py-3 font-semibold text-white hover:bg-white/10">
+              <Ticket className="h-4 w-4" aria-hidden="true" />
+              Claim Privilege Pass
+            </a>
             {!hidden.includes("/download-pdf") && (<Link
               href="/download-pdf"
               className="press inline-flex items-center gap-2 rounded-md border border-white px-6 py-3 font-semibold text-white hover:bg-white/10"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              Download Print Guide (PDF)
+              Download Coverage Guide (PDF)
             </Link>)}
           </div>
         </div>
       </section>)}
+
+      <section aria-labelledby="trust-h" className="border-t border-slate-200 bg-white px-4 py-6">
+        <h2 id="trust-h" className="text-center text-base font-semibold text-brand-navy">Why Trust BSD Wales?</h2>
+        <ul role="list" className="mx-auto mt-2 flex max-w-5xl flex-wrap justify-center gap-x-6 gap-y-1 text-sm font-medium text-slate-700">
+          {["Community Verified Listings", "Local South Wales Coverage", "Privilege Partner Offers", "GDPR-Friendly Business Profiles"].map((t) => (
+            <li key={t} className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 text-green-700" aria-hidden="true" />{t}</li>
+          ))}
+        </ul>
+      </section>
 
       <div className="border-t border-slate-200 bg-slate-50">
         <div className="mx-auto grid max-w-6xl gap-x-10 gap-y-0 px-4 py-10 sm:px-6 md:grid-cols-2 lg:grid-cols-4 [&>div]:pb-4">

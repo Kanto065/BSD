@@ -11,17 +11,19 @@ export type SiteConfig = {
   overridden: string[];
 };
 
-export const HOME_KEYS = ["home-categories", "home-zones", "home-featured", "home-owner", "home-how", "home-faq"];
+export const HOME_KEYS = ["home-categories", "home-pass", "home-featured", "home-zones", "home-how", "home-market", "home-owner", "home-faq"];
 
 /** Today's copy. What the site shows whenever the admin has not changed a field. */
 export const SECTION_TEXT: Record<string, { title?: string; body?: string }> = {
-  "home-categories": { title: "Popular Categories", body: "Find Verified Services Across South West Wales" },
-  "home-zones": { title: "Explore by Regional Zones", body: "Click a zone to find local businesses near you" },
-  "home-featured": { title: "Featured & Verified Local Businesses", body: "Hand-verified for operational quality & accuracy" },
-  "home-owner": { title: "Are You a Local Business Owner?", body: "Put your services in front of thousands of local residents and community members." },
-  "home-how": { title: "How It Works", body: "3 simple steps" },
-  "home-faq": { title: "Frequently Asked Questions" },
-  "footer-cta": { title: "Grow Your Business Across South West Wales", body: "Get listed in our community-verified directory or download our regional coverage guide." },
+  "home-categories": { title: "Explore South Wales Services by Category" },
+  "home-pass": { title: "Unlock Exclusive Member Discounts Across South West Wales", body: "100% Free Digital Pass for Residents." },
+  "home-featured": { title: "Discover Top-Rated local Professionals & Businesses" },
+  "home-zones": { title: "Explore Businesses Across Swansea Bay & South West Wales" },
+  "home-how": { title: "Simple Steps to Connect, Verify & Grow" },
+  "home-market": { title: "Local Buying, Selling & Community Exchange" },
+  "home-owner": { title: "Are you a local business owner or independent professional across Swansea Bay & South Wales?", body: "Get Listed Free Today!" },
+  "home-faq": { title: "Quick Answers to Common Questions" },
+  "footer-cta": { title: "Join the Largest Bangladeshi Business & Service Network in South Wales" },
 };
 
 /** Page paths that can be hidden, by section key. Policy pages, submit and account are never hideable. */

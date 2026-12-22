@@ -6,11 +6,14 @@ import Footer from "@/components/Footer";
 import SiteChrome from "@/components/SiteChrome";
 import BottomNav from "@/components/BottomNav";
 import UtilityBar from "@/components/hub/UtilityBar";
+import HubFab from "@/components/hub/HubFab";
+import { getWeather } from "@/lib/weather";
+import { SITES } from "@/lib/site";
 import LegalBanner from "@/components/hub/LegalBanner";
 import MaintenanceBanner from "@/components/MaintenanceBanner";
 import { getSiteConfig } from "@/lib/site-config";
 import { publicApiBase } from "@/lib/api";
-import { bannerLines, hiddenPaths } from "@/lib/sections";
+import { bannerLines, hiddenModuleLinks, hiddenPaths } from "@/lib/sections";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, SUPPORT_EMAIL, ZONES } from "@/lib/content";
 
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
@@ -48,7 +51,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { viewportFit: "cover" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const config = await getSiteConfig();
+  const [config, weather] = await Promise.all([getSiteConfig(), getWeather()]);
   const hidden = hiddenPaths(config);
   const organizationJsonLd = {
     "@context": "https://schema.org",
@@ -72,14 +75,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
         <SiteChrome>
-          <UtilityBar lite />
+          <UtilityBar lite weather={weather} />
           <MaintenanceBanner lines={bannerLines(config.maintenance)} />
-          <Header hidden={hidden} apiBase={publicApiBase()} />
+          <Header hidden={[...hidden, ...hiddenModuleLinks(config)]} apiBase={publicApiBase()} />
         </SiteChrome>
         <main className="flex-1">{children}</main>
         <SiteChrome>
           <Footer config={config} />
           <LegalBanner external />
+          <HubFab origin={SITES.hub.origin} />
         </SiteChrome>
         <BottomNav site="bsd" />
       </body>

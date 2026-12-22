@@ -1,3 +1,4 @@
+import type { Deal } from "@/components/card/DealCard";
 import { ApiError } from "@/lib/admin-session";
 
 // Calls for the Privilege Pass (bsd-api members.pass.ts and pass.verify.ts). Pass calls send the x-device header.
@@ -10,15 +11,12 @@ export type PassSummary = {
   district: string;
   status: "ACTIVE" | "SUSPENDED";
   joinedAt: string;
-  /** STUDENT after the BSD team verified a student document, otherwise MEMBER. Older answers have no badge. */
-  badge?: "STUDENT" | "MEMBER";
+  /** STUDENT after the BSD team verified a student document, VOLUNTEER from 10 approved hours, otherwise MEMBER. */
+  badge?: "STUDENT" | "VOLUNTEER" | "MEMBER";
 };
 export type PassToken = { token: string; expiresInSeconds: number; serverTime: number };
 export type Savings = { totalPence: number; count: number; shops: number; thisYearPence: number };
-/** `id` is needed to reveal a code. */
-export type PartnerOffer = { id?: string; title: string; percent: number | null; terms: string; studentOnly?: boolean; studentExtra?: string | null };
-export type Partner = { slug: string; name: string; areaLabel: string | null; postcodeDistrict: string; offer: PartnerOffer | null };
-export type PartnerPage = { items: Partner[]; page: number; totalPages: number };
+export type PartnerPage = { items: Deal[]; page: number; totalPages: number };
 export type OfferCode = { code: string; expiresAt: string; expiresInSeconds: number };
 
 /** An ApiError that also carries the API's canMove flag (device conflict). */
@@ -48,7 +46,7 @@ export const claimPass = (apiBase: string) => call<PassSummary>(apiBase, "claim"
 export const getPassToken = (apiBase: string, device: string) => call<PassToken>(apiBase, "token", { device });
 export const movePass = (apiBase: string, device: string) => call<{ ok: true }>(apiBase, "move", { body: {}, device });
 export const getSavings = (apiBase: string) => call<Savings>(apiBase, "savings");
-export const getPartners = (apiBase: string, page = 1) => call<PartnerPage>(apiBase, `partners?page=${page}`);
+export const getPartners = (apiBase: string, page = 1, query = "") => call<PartnerPage>(apiBase, `partners?page=${page}${query && `&${query}`}`);
 export const revealCode = (apiBase: string, device: string, offerId: string) => call<OfferCode>(apiBase, "code", { body: { offerId }, device });
 
 /** True for a failed fetch (no network), as opposed to an answer from the API. */

@@ -35,8 +35,8 @@ describe("sections registry", () => {
 
 describe("defaults keep today's copy", () => {
   it("shows the standard text when nothing is overridden", () => {
-    expect(sectionText(DEFAULT_CONFIG, "home-how", "title")).toBe("How It Works");
-    expect(sectionText(DEFAULT_CONFIG, "footer-cta", "body")).toBe("Get listed in our community-verified directory or download our regional coverage guide.");
+    expect(sectionText(DEFAULT_CONFIG, "home-how", "title")).toBe("Simple Steps to Connect, Verify & Grow");
+    expect(sectionText(DEFAULT_CONFIG, "home-owner", "body")).toBe("Get Listed Free Today!");
     expect(hiddenPaths(DEFAULT_CONFIG)).toEqual([]);
     expect(bannerLines(DEFAULT_CONFIG.maintenance)).toEqual([]);
   });
@@ -44,7 +44,7 @@ describe("defaults keep today's copy", () => {
   it("applies an override and falls back when it is empty", () => {
     const c = normalizeConfig({ ...DEFAULT_CONFIG, sections: { "home-how": { visible: true, title: "Easy as 1 2 3", body: null }, about: { visible: false, title: null, body: null } } });
     expect(sectionText(c, "home-how", "title")).toBe("Easy as 1 2 3");
-    expect(sectionText(c, "home-how", "body")).toBe("3 simple steps");
+    expect(sectionText(c, "home-pass", "body")).toBe("100% Free Digital Pass for Residents.");
     expect(hiddenPaths(c)).toEqual(["/about"]);
   });
 });

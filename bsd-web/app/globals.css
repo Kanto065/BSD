@@ -95,3 +95,9 @@ body {
 
 /* Module hero signal ring (components/hub/HeroScene.tsx): grows and fades, used under motion-safe only. */
 @keyframes signal { from { transform: scale(1); opacity: 0.8; } to { transform: scale(1.9); opacity: 0; } }
+
+/* High contrast switch on bsd.wales, the Pass and the Marketplace. Secondary text goes to full strength: the light greys
+   are only used on dark surfaces and the dark greys only on light ones. */
+.high-contrast :is(.text-slate-200, .text-slate-300, .text-slate-400, .text-teal-50, .text-teal-100, .text-teal-200, .text-teal-300) { color: #fff; }
+.high-contrast :is(.text-slate-500, .text-slate-600, .text-slate-700, .text-slate-800, .text-brand-teal, .text-brand-blue) { color: #000; }
+.high-contrast :is(.border-slate-200, .border-slate-300) { border-color: #000; }

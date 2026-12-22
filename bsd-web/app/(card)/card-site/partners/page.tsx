@@ -1,81 +1,105 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChevronDown, LocateFixed } from "lucide-react";
 import { CardFrame, CardMain } from "@/components/card/CardFrame";
+import DealCard, { type Deal } from "@/components/card/DealCard";
 import Pager from "@/components/market/Pager";
+import DetectZone from "@/components/search/DetectZone";
+import SuggestInput from "@/components/search/SuggestInput";
 import ZoneSelect from "@/components/ZoneSelect";
-import { apiGet } from "@/lib/api";
-import type { Partner } from "@/lib/card-api";
-import { POPULAR_CATEGORIES } from "@/lib/content";
+import { apiGet, publicApiBase } from "@/lib/api";
+import { ZONES } from "@/lib/content";
+import { DEALS, DEAL_PILLS, PASS_SEARCH } from "@/lib/pass-doc";
 import { PUBLIC_LABELS as T, SITE_NAV } from "@/lib/pass-site-labels";
+import { ALL_DISTRICTS, SORT_OPTIONS, filterQuery, readFilters, type SearchFilters } from "@/lib/search-filters";
+import { SITES } from "@/lib/site";
+import { localitySlug } from "@/lib/slug";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: `${SITE_NAV.partners} | BSD Privilege Pass` };
 
 type SP = Record<string, string | string[] | undefined>;
-type Row = Partner & { category: { name: string; slug: string } };
-const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
-const field = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base";
+const field = "mt-1 min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900";
+const label = "block text-sm font-semibold text-slate-800";
+const pill = (on: boolean) => `press inline-flex min-h-12 shrink-0 items-center rounded-full px-4 text-sm font-semibold ${on ? "bg-teal-700 text-white" : "border border-slate-300 bg-white text-bc-shell hover:border-teal-700"}`;
 
-function href(f: { q?: string; zone?: string; category?: string }, page = 1) {
-  const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(f)) if (v) qs.set(k, v);
-  if (page > 1) qs.set("page", String(page));
-  const s = qs.toString();
+const href = (f: Partial<SearchFilters>, page = 1) => {
+  const s = filterQuery(f, page > 1 ? { page: String(page) } : {});
   return s ? `/partners?${s}` : "/partners";
-}
+};
 
 export default async function Page({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const f = { q: one(sp.q)?.slice(0, 100), zone: one(sp.zone), category: one(sp.category) };
-  const page = Math.max(1, Math.min(1000, parseInt(one(sp.page) ?? "1", 10) || 1));
-  const qs = new URLSearchParams({ page: String(page), pageSize: "12" });
-  for (const [k, v] of Object.entries(f)) if (v) qs.set(k, v);
+  const f = readFilters(sp);
+  const page = Math.max(1, Math.min(1000, parseInt(String(sp.page ?? "1"), 10) || 1));
+  const apiBase = publicApiBase();
   // The API answers with a 60 second public cache, so the page reuses it for the same time.
-  const res = await apiGet<{ items: Row[]; page: number; pageSize: number; total: number }>(`/pass/partners?${qs}`, { revalidate: 60 });
-  const tab = (active: boolean) =>
-    `inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold ${active ? "bg-teal-700 text-white" : "border border-slate-300 bg-white text-bc-shell hover:border-teal-700"}`;
+  const res = await apiGet<{ items: Deal[]; page: number; pageSize: number; total: number }>(`/pass/partners?${filterQuery(f, { page: String(page), pageSize: "12" })}`, { revalidate: 60 });
+  const toggle = (patch: Partial<SearchFilters>) => href({ ...f, ...patch });
+  const advanced = Boolean(sp.filters || f.zone || f.district || f.locality || f.sort);
 
   return (
     <CardFrame>
-      <CardMain title={SITE_NAV.partners} intro={T.partnersIntro}>
-        <form action="/partners" method="get" role="search" className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_12rem_auto] sm:items-end">
-          {f.category && <input type="hidden" name="category" value={f.category} />}
-          <div>
-            <label htmlFor="q" className="text-sm font-medium text-slate-800">{T.searchLabel}</label>
-            <input id="q" name="q" type="search" maxLength={100} defaultValue={f.q ?? ""} className={field} />
+      <CardMain title={DEALS.title} intro={DEALS.tagline}>
+        <form action="/partners" method="get" role="search" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+          {(["category", "offer", "open", "verified"] as const).map((k) => f[k] && <input key={k} type="hidden" name={k} value={f[k]} />)}
+          <SuggestInput apiBase={apiBase} id="q" label={T.searchLabel} placeholder={PASS_SEARCH} defaultValue={f.q} origin={SITES.bsd.origin} />
+          <details open={advanced} className="group">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-teal-800">
+              Advanced Filters
+              <ChevronDown className="h-4 w-4 group-open:rotate-180 motion-safe:transition-transform" aria-hidden="true" />
+            </summary>
+            <div className="grid gap-3 pb-2 sm:grid-cols-2">
+              <div>
+                <label htmlFor="zone" className={label}>{T.zoneLabel}</label>
+                <ZoneSelect id="zone" name="zone" defaultValue={f.zone} className={field} />
+              </div>
+              <div>
+                <label htmlFor="district" className={label}>Postcode sector</label>
+                <select id="district" name="district" defaultValue={f.district} className={field}>
+                  <option value="">Any postcode</option>
+                  {ALL_DISTRICTS.map((d) => <option key={d}>{d}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="locality" className={label}>Area</label>
+                <select id="locality" name="locality" defaultValue={f.locality} className={field}>
+                  <option value="">Any area</option>
+                  {ZONES.flatMap((z) => z.localities).map((l) => <option key={l} value={localitySlug(l)}>{l}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="sort" className={label}>Sort</label>
+                <select id="sort" name="sort" defaultValue={f.sort} className={field}>
+                  {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </div>
+              <DetectZone />
+            </div>
+          </details>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="submit" className="press min-h-12 rounded-full bg-teal-700 px-6 text-sm font-semibold text-white hover:bg-teal-800">{T.searchButton}</button>
+            <a href={`${SITES.bsd.origin}/search?near=1&offer=1`} className="inline-flex min-h-12 items-center gap-2 px-2 text-sm font-semibold text-teal-800 hover:underline"><LocateFixed className="h-4 w-4" aria-hidden="true" />Near Me</a>
           </div>
-          <div>
-            <label htmlFor="zone" className="text-sm font-medium text-slate-800">{T.zoneLabel}</label>
-            <ZoneSelect id="zone" name="zone" defaultValue={f.zone ?? ""} className={field} />
-          </div>
-          <button type="submit" className="min-h-11 rounded-full bg-teal-700 px-6 text-sm font-semibold text-white hover:bg-teal-800">{T.searchButton}</button>
         </form>
-        <nav aria-label="Categories" className="mt-4 flex gap-2 overflow-x-auto pb-1">
-          <Link href={href({ q: f.q, zone: f.zone })} className={tab(!f.category)}>{T.allCategories}</Link>
-          {POPULAR_CATEGORIES.map((c) => (
-            <Link key={c.slug} href={href({ q: f.q, zone: f.zone, category: c.slug })} className={tab(f.category === c.slug)}>{c.name}</Link>
-          ))}
+        <nav aria-label="Deal types" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {DEAL_PILLS.map((p) => {
+            const on = f.category === p.category && f.offer === p.offer;
+            return <Link key={p.label} href={toggle({ category: p.category, offer: p.offer })} aria-current={on ? "true" : undefined} className={pill(on)}>{p.label}</Link>;
+          })}
+        </nav>
+        <nav aria-label="Quick filters" className="mt-2 flex flex-wrap gap-2">
+          <Link href={toggle({ open: f.open ? "" : "1" })} aria-current={f.open ? "true" : undefined} className={pill(!!f.open)}>Open Now</Link>
+          <Link href={toggle({ verified: f.verified ? "" : "1" })} aria-current={f.verified ? "true" : undefined} className={pill(!!f.verified)}>Verified Partner</Link>
         </nav>
         {!res.ok ? (
           <p className="mt-6 text-slate-700">{T.partnersDown}</p>
         ) : res.data.items.length === 0 ? (
-          <p className="mt-6 text-slate-700">{T.noPartners}</p>
+          <p className="mt-6 text-slate-700">{T.noPartners} <Link href="/partners" className="font-semibold text-teal-800 underline">See all deals</Link></p>
         ) : (
           <>
-            <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-              {res.data.items.map((p) => (
-                <li key={p.slug} className="rounded-2xl bg-white p-4 ring-1 ring-slate-200">
-                  <p className="font-heading font-semibold text-bc-shell">{p.name}</p>
-                  <p className="text-xs text-slate-600">{p.category.name} | {p.areaLabel ?? p.postcodeDistrict}</p>
-                  {p.offer && (
-                    <p className="mt-2 text-sm font-semibold text-teal-800">
-                      {p.offer.title}
-                      {p.offer.percent !== null ? ` (${p.offer.percent}% off)` : ""}
-                    </p>
-                  )}
-                  {p.offer && <p className="text-sm text-slate-700">{p.offer.terms}</p>}
-                </li>
-              ))}
+            <ul role="list" className="mt-6 grid gap-4 sm:grid-cols-2">
+              {res.data.items.map((p) => <li key={p.slug}><DealCard deal={p} apiBase={apiBase} /></li>)}
             </ul>
             <Pager page={res.data.page} pageSize={res.data.pageSize} total={res.data.total} href={(n) => href(f, n)} />
           </>

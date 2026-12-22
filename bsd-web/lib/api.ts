@@ -1,4 +1,5 @@
 import type { VerificationStatus } from "@/components/VerificationBadge";
+import { filterQuery, type SearchFilters } from "@/lib/search-filters";
 
 // Server-side client for the public BSD API. Pages call it while rendering on the server, never from the browser.
 
@@ -29,6 +30,10 @@ export type PublicListItem = {
   verificationStatus: VerificationStatus;
   verifiedAt: string | null;
   logoUrl: string | null;
+  /** The live Privilege Pass offer (admin approved, not paused), or null. */
+  offer?: { id: string; title: string; percent: number | null; terms: string; studentOnly?: boolean; studentExtra?: string | null } | null;
+  /** Approved in the last 14 days. */
+  recentlyAdded?: boolean;
 };
 
 export type PublicDetail = Omit<PublicListItem, "summary"> & {
@@ -41,8 +46,12 @@ export type PublicDetail = Omit<PublicListItem, "summary"> & {
   specialNotes: string | null;
   otherAreaText: string | null;
   servedZones: NameSlug[];
-  /** The live Privilege Pass offer (admin approved, not paused), or null. */
-  offer?: { id: string; title: string; percent: number | null; terms: string; studentOnly?: boolean; studentExtra?: string | null } | null;
+  paymentMethods?: string[];
+  amenities?: string[];
+  socials?: { facebook: string | null; instagram: string | null; tiktok: string | null };
+  /** The other branches of the same business, main listing included. */
+  branches?: { slug: string; name: string; area: string | null }[];
+  related?: PublicListItem[];
   photos: { url: string; thumbUrl: string | null; isLogo: boolean; width: number | null; height: number | null }[];
 };
 
@@ -106,16 +115,10 @@ export const listingsForZone = (slug: string, pageSize = 12) =>
 
 export const businessBySlug = (slug: string) => apiGet<PublicDetail>(`/businesses/${encodeURIComponent(slug)}`);
 
-export function searchListings(params: { q?: string; zone?: string; category?: string; page?: number; open?: boolean }) {
-  const qs = new URLSearchParams();
-  if (params.q) qs.set("q", params.q);
-  if (params.zone) qs.set("zone", params.zone);
-  if (params.category) qs.set("category", params.category);
-  if (params.open) qs.set("open", "1");
-  if (params.page && params.page > 1) qs.set("page", String(params.page));
-  qs.set("pageSize", "12");
+export function searchListings(filters: Partial<SearchFilters>, page = 1) {
+  const qs = filterQuery(filters, { page: page > 1 ? String(page) : "", pageSize: "12" });
   // No caching: search text is never stored by the web server.
-  return apiGet<Page<PublicListItem> & { expandedFrom?: { term: string; expansions: string[] }[] }>(`/businesses/search?${qs.toString()}`);
+  return apiGet<Page<PublicListItem> & { expandedFrom?: { term: string; expansions: string[] }[] }>(`/businesses/search?${qs}`);
 }
 
 // ---------------------------------------------------------------------------

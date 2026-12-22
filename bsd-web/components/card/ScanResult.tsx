@@ -31,8 +31,8 @@ export default function ScanResult({ result, bill, setBill, done, busy, error, o
   // A verified student gets the blue screen instead of the green one. Both red states share the client's one title.
   const student = isStudentScan(result);
   const head = student ? "bg-blue-700 text-white" : tone.head;
-  const title = done ? T.confirmed : student ? SCAN_SCREENS.student : overlay === "valid" ? T.validTitle : overlay === "duplicate" ? ALREADY_SCANNED : SCAN_SCREENS.rejected;
-  const hint = student ? SCAN_SCREENS.studentHint : !result.valid && result.reason === "student_only" ? T.studentOnlyHint : overlay === "expired" ? T.expiredHint : overlay === "duplicate" ? T.duplicateAgo : null;
+  const title = done ? T.confirmed : student ? SCAN_SCREENS.student : overlay === "valid" ? SCAN_SCREENS.resident : overlay === "duplicate" ? ALREADY_SCANNED : SCAN_SCREENS.rejected;
+  const hint = student ? SCAN_SCREENS.studentHint : !result.valid && result.reason === "student_only" ? T.studentOnlyHint : overlay === "duplicate" ? T.duplicateAgo : overlay === "valid" ? SCAN_SCREENS.residentHint : SCAN_SCREENS.rejectedHint;
   const pence = bill.trim() ? billToPence(bill) : null;
   const percent = full?.offer.percent ?? null;
 

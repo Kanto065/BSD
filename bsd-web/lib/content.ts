@@ -620,6 +620,12 @@ export const HOME_FAQ: { question: string; answer: string }[] = [
     answer:
       'If your business is already listed and you wish to update contact details, upload a logo, or claim ownership, simply click the "Claim This Listing" button on the business profile page or contact us with proof of ownership using the email address shown in the footer.',
   },
+  {
+    // The question is the client's (Directory document, section 2.9). CLIENT-REVIEW: the document gives no answer, this one is ours.
+    question: "How do I use my Privilege Card at local stores?",
+    answer:
+      "Open your free Privilege Pass at card.bsd.wales on your phone and show the live QR code at the till. The shop scans it and takes the discount off your bill. For phone or online orders, reveal a one time code on the offer and quote it when you order.",
+  },
 ];
 
 // ---------------------------------------------------------------------------

@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import type { PrismaClient } from "@prisma/client";
+import { approvedMinutes } from "../impact/impact.routes.js";
 import { SESSION_COOKIE } from "../../common/tokens.js";
 import { deviceHashOf, makePassToken, newCardSecret, passSecretConfigured, qrSeconds } from "../../common/pass-token.js";
 
@@ -10,6 +12,12 @@ import { deviceHashOf, makePassToken, newCardSecret, passSecretConfigured, qrSec
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const MAX_MOVES = 3;
 const MOVE_WINDOW_MS = 7 * DAY_MS;
+const VOLUNTEER_PASS_MINUTES = 10 * 60;
+/** Ten approved hours on the Impact Hub. */
+export const isVolunteer = async (prisma: PrismaClient, userId: string) => (await approvedMinutes(prisma, userId)) >= VOLUNTEER_PASS_MINUTES;
+/** The status word on the pass and at the till. A verified student stays STUDENT, because offers depend on it. */
+export const passBadge = (badges: { badge: string }[], volunteer: boolean) =>
+  badges.some((b) => b.badge === "STUDENT") ? ("STUDENT" as const) : volunteer ? ("VOLUNTEER" as const) : ("MEMBER" as const);
 export const DEVICE_ID = /^[A-Za-z0-9-]{16,64}$/;
 
 const cardNumber = () => `BC-${new Date().getUTCFullYear()}-${crypto.randomInt(100000, 1000000)}`;
@@ -22,7 +30,7 @@ const membersPassRoutes: FastifyPluginAsync = async (app) => {
     reply.header("Cache-Control", "no-store");
   });
 
-  const summary = (c: { cardNumber: string; level: number; status: string; createdAt: Date }, u: { name: string; postcodeDistrict: string; badges: { badge: string }[] }) => ({
+  const summary = (c: { cardNumber: string; level: number; status: string; createdAt: Date }, u: { name: string; postcodeDistrict: string; badges: { badge: string }[] }, volunteer: boolean) => ({
     name: u.name,
     initials: u.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join(""),
     cardNumber: c.cardNumber,
@@ -31,7 +39,7 @@ const membersPassRoutes: FastifyPluginAsync = async (app) => {
     status: c.status,
     joinedAt: c.createdAt,
     // X1. STUDENT only after the BSD team verified a student document (the STUDENT badge). The account type is a claim.
-    badge: u.badges.some((b) => b.badge === "STUDENT") ? ("STUDENT" as const) : ("MEMBER" as const),
+    badge: passBadge(u.badges, volunteer),
   });
 
   const loadUser = (id: string) => app.prisma.user.findUniqueOrThrow({ where: { id }, select: { name: true, postcodeDistrict: true, badges: { select: { badge: true } } } });
@@ -52,13 +60,13 @@ const membersPassRoutes: FastifyPluginAsync = async (app) => {
       }
     }
     if (!card) return reply.code(503).send({ error: "Could not create your pass. Please try again." });
-    return summary(card, await loadUser(userId));
+    return summary(card, await loadUser(userId), await isVolunteer(app.prisma, userId));
   });
 
   app.get("/me", guard, async (req, reply) => {
     const card = await cardOf(req.user!.id);
     if (!card) return reply.code(404).send({ error: "You have not claimed your pass yet." });
-    return summary(card, await loadUser(req.user!.id));
+    return summary(card, await loadUser(req.user!.id), await isVolunteer(app.prisma, req.user!.id));
   });
 
   /** Reads and checks the x-device header. Null means a reply has been sent. */

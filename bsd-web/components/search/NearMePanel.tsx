@@ -23,7 +23,7 @@ const chip = (on: boolean) => `${btn} border ${on ? "border-brand-blue bg-brand-
 
 // Rendered only in the browser after hydration, so the server HTML of the search page does not change. The
 // visitor's position is held in state only: not stored, not put in the page address.
-export default function NearMePanel({ apiBase, filters }: { apiBase: string; filters: NearFilters }) {
+export default function NearMePanel({ apiBase, filters, auto = false }: { apiBase: string; filters: NearFilters; auto?: boolean }) {
   const [mounted, setMounted] = useState(false);
   const [point, setPoint] = useState<Point | null>(null);
   const [source, setSource] = useState<Source>("gps");
@@ -35,7 +35,7 @@ export default function NearMePanel({ apiBase, filters }: { apiBase: string; fil
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [postcode, setPostcode] = useState("");
-  const { q, category, zone } = filters;
+  const { q, category, zone, offer } = filters;
 
   useEffect(() => setMounted(true), []);
 
@@ -44,7 +44,7 @@ export default function NearMePanel({ apiBase, filters }: { apiBase: string; fil
     const ctl = new AbortController();
     setBusy(true);
     setFailed(false);
-    fetch(`${apiBase}/${nearPath(point, miles, { q, category })}`, { signal: ctl.signal })
+    fetch(`${apiBase}/${nearPath(point, miles, { q, category, offer })}`, { signal: ctl.signal })
       .then(async (res) => {
         if (res.status === 400 && source !== "fallback") {
           // Outside the BSD area: use the SA1 point instead.
@@ -58,22 +58,25 @@ export default function NearMePanel({ apiBase, filters }: { apiBase: string; fil
       .catch((e) => { if (!ctl.signal.aborted) { setFailed(true); console.debug(e instanceof Error ? e.message : e); } })
       .finally(() => { if (!ctl.signal.aborted) setBusy(false); });
     return () => ctl.abort();
-  }, [apiBase, point, miles, q, category, source]);
+  }, [apiBase, point, miles, q, category, offer, source]);
 
   useEffect(() => {
     if (view !== "map") return;
     const ctl = new AbortController();
     setFailed(false);
-    fetch(`${apiBase}/${pinsPath({ q, category, zone })}`, { signal: ctl.signal })
+    fetch(`${apiBase}/${pinsPath({ q, category, zone, offer })}`, { signal: ctl.signal })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error("pins failed"))))
       .then((d: PinCollection) => setPins(d))
       .catch(() => { if (!ctl.signal.aborted) setFailed(true); });
     return () => ctl.abort();
-  }, [apiBase, view, q, category, zone]);
+  }, [apiBase, view, q, category, zone, offer]);
+
+  // Near Me on the home page opens this page with near=1, so the browser asks for the location straight away.
+  useEffect(() => { if (auto) locate(); }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!mounted) return null;
 
-  const useFallback = (why: string) => { setSource("fallback"); setNotice(why); setPoint(FALLBACK_POINT); };
+  function useFallback(why: string) { setSource("fallback"); setNotice(why); setPoint(FALLBACK_POINT); }
   function locate() {
     setNotice("");
     if (!("geolocation" in navigator)) return useFallback("Your browser cannot share its location. You can enter your postcode instead.");
@@ -183,7 +186,7 @@ export default function NearMePanel({ apiBase, filters }: { apiBase: string; fil
                       {distanceLabel(b.distanceMiles)} away
                     </p>
                   )}
-                  <BusinessCard business={b} />
+                  <BusinessCard business={b} apiBase={apiBase} />
                 </li>
               ))}
             </ul>

@@ -42,6 +42,11 @@ export type FormValues = {
   structure: string;
   languages: string[];
   hours: Record<string, { open: string; close: string }>;
+  paymentMethods: string[];
+  amenities: string[];
+  facebook: string;
+  instagram: string;
+  tiktok: string;
 };
 
 export const emptyValues: FormValues = {
@@ -70,6 +75,11 @@ export const emptyValues: FormValues = {
   structure: "",
   languages: [],
   hours: {},
+  paymentMethods: [],
+  amenities: [],
+  facebook: "",
+  instagram: "",
+  tiktok: "",
 };
 
 const str = (v: unknown) => (typeof v === "string" ? v : undefined);
@@ -173,7 +183,7 @@ const FIELD_STEP: Record<string, number> = {
   name: 0, category: 0, customCategory: 0, subcategory: 0, description: 0, servicesOffered: 0,
   ownerName: 1, phone: 1, whatsapp: 1, email: 1, websiteOrSocial: 1,
   address: 2, hideFullAddress: 2, postcode: 2, serveZones: 2, localities: 2, otherAreaText: 2,
-  openingHours: 3, specialNotes: 3,
+  openingHours: 3, specialNotes: 3, facebook: 3, instagram: 3, tiktok: 3,
 };
 
 /** The step to show for a set of errors: the first step that has one. Fields not listed (photos, consents) are on the last step. */

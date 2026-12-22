@@ -13,7 +13,8 @@ import { useLang } from "@/components/hub/LangProvider";
 
 const row = "flex min-h-12 items-center rounded-lg px-3 text-base font-semibold text-top-bar hover:bg-slate-100 dark:text-sky-300 dark:hover:bg-slate-800";
 
-export default function HubFab() {
+/** `origin` is set on the other sites, where the hub's own pages need their full address. */
+export default function HubFab({ origin = "" }: { origin?: string }) {
   const sheet = useRef<HTMLDialogElement>(null);
   const lang = useLang();
   const s = t(SHELL, lang);
@@ -45,10 +46,10 @@ export default function HubFab() {
           <ul role="list" className="mt-1">
             {FAB_ACTIONS.map((a) => (
               <li key={a.label}>
-                {a.href.startsWith("/") ? (
+                {!origin && a.href.startsWith("/") ? (
                   <Link href={a.href} onClick={() => sheet.current?.close()} className={row}>{tl(a.label, lang)}</Link>
                 ) : (
-                  <a href={a.href} className={row}>{tl(a.label, lang)}</a>
+                  <a href={a.href.startsWith("/") ? origin + a.href : a.href} className={row}>{tl(a.label, lang)}</a>
                 )}
               </li>
             ))}

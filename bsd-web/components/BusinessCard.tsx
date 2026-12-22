@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { MapPin, Phone, ShieldCheck } from "lucide-react";
+import { Clock, Crown, MapPin, MessageCircle, Phone, ShieldCheck } from "lucide-react";
 import VerificationBadge from "@/components/VerificationBadge";
-import { ArrowLink } from "@/components/ArrowLink";
-import type { ApiResult, Page, PublicListItem } from "@/lib/api";
+import { SaveIcon } from "@/components/BusinessActions";
+import { publicApiBase, whatsappLink, type ApiResult, type Page, type PublicListItem } from "@/lib/api";
+import { locationView } from "@/lib/business-profile";
+import { whatsappInquiryLink } from "@/lib/directory-actions";
 
 export function locationLine(b: Pick<PublicListItem, "postcode" | "postcodeDistrict" | "localities" | "areaLabel">): string {
   // A listing that hides its full address shows only the area (the label already names a single locality).
@@ -12,7 +14,13 @@ export function locationLine(b: Pick<PublicListItem, "postcode" | "postcodeDistr
   return where ? `${code} (${where})` : code;
 }
 
-export default function BusinessCard({ business: b }: { business: PublicListItem }) {
+const action = "press flex h-12 w-12 items-center justify-center rounded-full border border-slate-300 text-brand-navy hover:border-brand-blue hover:text-brand-blue";
+const tag = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset";
+
+// `apiBase` is passed by browser components (Near Me). On the server it is read from the environment.
+export default function BusinessCard({ business: b, apiBase = publicApiBase() }: { business: PublicListItem; apiBase?: string }) {
+  const wa = b.whatsapp ? whatsappLink(b.whatsapp) : null;
+  const map = locationView(b).mapUrl;
   return (
     <article className="card-lift flex flex-col rounded-2xl border border-slate-200 bg-white p-5">
       <div className="flex items-start justify-between gap-3">
@@ -21,7 +29,11 @@ export default function BusinessCard({ business: b }: { business: PublicListItem
           // eslint-disable-next-line @next/next/no-img-element
           <img src={b.logoUrl} alt="" loading="lazy" className="h-12 w-12 rounded-md border border-slate-200 object-contain" />
         ) : null}
-        <VerificationBadge status={b.verificationStatus} size="sm" className={b.logoUrl ? "ml-auto" : ""} />
+        <div className={`flex flex-wrap gap-1.5 ${b.logoUrl ? "ml-auto justify-end" : ""}`}>
+          <VerificationBadge status={b.verificationStatus} size="sm" />
+          {b.offer && <span className={`${tag} bg-amber-100 text-amber-950 ring-amber-700/30`}><Crown className="h-3.5 w-3.5" aria-hidden="true" />Privilege Partner</span>}
+          {b.recentlyAdded && <span className={`${tag} bg-slate-100 text-slate-800 ring-slate-500/30`}><Clock className="h-3.5 w-3.5" aria-hidden="true" />Recently Added</span>}
+        </div>
       </div>
       <h3 className="mt-3 text-lg font-bold text-brand-navy">
         <Link href={`/businesses/${b.slug}`} className="hover:text-brand-blue hover:underline">
@@ -36,25 +48,21 @@ export default function BusinessCard({ business: b }: { business: PublicListItem
         <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
         {locationLine(b)}
       </p>
-      <div className="mt-2 flex-1"><p className="line-clamp-3 text-sm text-slate-600">{b.summary}</p></div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-        {b.phone ? (
-          <a href={`tel:${b.phone.replace(/\s+/g, "")}`} className="-my-2 inline-flex items-center gap-1.5 py-2 text-sm font-semibold tabular-nums text-brand-navy hover:text-brand-blue">
-            <Phone className="h-4 w-4" aria-hidden="true" />
-            {b.phone}
-          </a>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+      <div className="mt-2 flex-1"><p className="line-clamp-2 text-sm text-slate-600">{b.summary}</p></div>
+      <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3">
+        {b.phone && <a href={`tel:${b.phone.replace(/\s+/g, "")}`} aria-label={`Call ${b.name}`} className={action}><Phone className="h-5 w-5" aria-hidden="true" /></a>}
+        {wa && <a href={whatsappInquiryLink(wa, b.name, b.slug, b.postcodeDistrict)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${b.name}`} className={action}><MessageCircle className="h-5 w-5" aria-hidden="true" /></a>}
+        {!b.phone && !wa && (
+          <Link href={`/businesses/${b.slug}`} className="press inline-flex min-h-12 items-center gap-2 rounded-full border border-slate-300 px-4 text-sm font-semibold text-brand-navy hover:border-brand-blue">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            Secure Privacy Mode
-          </span>
+            Secure Message
+          </Link>
         )}
+        {map && <a href={map} target="_blank" rel="noopener noreferrer" aria-label={`Map for ${b.name}`} className={action}><MapPin className="h-5 w-5" aria-hidden="true" /></a>}
+        <SaveIcon slug={b.slug} name={b.name} apiBase={apiBase} className={action} />
         {b.openNow !== undefined && b.openNow !== null && (
-          <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${b.openNow ? "bg-green-100 text-green-900" : "bg-slate-100 text-slate-800"}`}>{b.openNow ? "Open Now" : "Closed"}</span>
+          <span className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-semibold ${b.openNow ? "bg-green-100 text-green-900" : "bg-slate-100 text-slate-800"}`}>{b.openNow ? "Open Now" : "Closed"}</span>
         )}
-        <ArrowLink href={`/businesses/${b.slug}`} className="text-sm">
-          View Full Profile
-        </ArrowLink>
       </div>
     </article>
   );

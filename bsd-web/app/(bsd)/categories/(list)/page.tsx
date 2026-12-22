@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getCategories } from "@/lib/taxonomy";
+import { getCategories, listingCount } from "@/lib/taxonomy";
 
 // Categories come from the admin panel, fetched fresh on every visit.
 export const dynamic = "force-dynamic";
@@ -26,6 +26,7 @@ export default async function CategoriesPage() {
           >
             <c.icon className="h-7 w-7 text-brand-teal" aria-hidden="true" />
             <h2 className="mt-2 font-semibold text-brand-navy">{c.name}</h2>
+            {listingCount(c.count) && <p className="text-sm text-slate-700">{listingCount(c.count)}</p>}
             {c.subcategories.length > 0 && (
               <p className="mt-1 line-clamp-2 text-sm text-slate-500">{c.subcategories.map((s) => s.name).join(", ")}</p>
             )}

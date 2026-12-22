@@ -45,13 +45,14 @@ export function nearestDistrict(p: Point): string {
   return best;
 }
 
-export type NearFilters = { q?: string; category?: string; zone?: string };
+export type NearFilters = { q?: string; category?: string; zone?: string; offer?: string };
 
 /** Path (under the API root) for the near call. Coordinates are rounded to 3 decimals (about 100 m). */
 export function nearPath(p: Point, miles: Miles, f: NearFilters = {}): string {
   const qs = new URLSearchParams({ lat: p.lat.toFixed(3), lng: p.lng.toFixed(3), miles: String(miles), pageSize: "50" });
   if (f.q) qs.set("q", f.q);
   if (f.category) qs.set("category", f.category);
+  if (f.offer) qs.set("offer", f.offer);
   return `businesses/near?${qs.toString()}`;
 }
 
@@ -60,6 +61,7 @@ export function pinsPath(f: NearFilters = {}): string {
   if (f.zone) qs.set("zone", f.zone);
   if (f.category) qs.set("category", f.category);
   if (f.q) qs.set("q", f.q);
+  if (f.offer) qs.set("offer", f.offer);
   const s = qs.toString();
   return s ? `businesses/map-pins?${s}` : "businesses/map-pins";
 }

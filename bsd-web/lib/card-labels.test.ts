@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { describe, it, expect } from "vitest";
 import * as L from "./card-labels";
 import { ClaimPanel } from "@/components/card/PassPanels";
+import type { Deal } from "@/components/card/DealCard";
 import { OfferRow } from "@/components/card/PassOffers";
 
 // The client and spec strings below are locked. Do not edit one to make the test pass, ask the PM first.
@@ -12,7 +13,7 @@ describe("locked Pass wording", () => {
     expect(L.MOVE_PASS).toBe("Move my pass to this phone");
     expect(L.OFFLINE).toBe("You are offline. Go online to show your pass.");
     expect(L.CLOCK_DRIFT).toBe("Check your phone clock.");
-    expect(L.REVEAL).toBe("Reveal Instant Discount Code");
+    expect(L.REVEAL).toBe("Reveal Discount Code / QR");
     expect(L.COPIED).toBe("Copied to Clipboard!");
     expect(L.CONFLICT).toBe("Your pass is open on another device.");
     expect(L.RESET_ASK).toBe("Ask the BSD team to reset your pass.");
@@ -47,7 +48,7 @@ describe("locked Pass wording", () => {
 });
 
 describe("Reveal button", () => {
-  const p = (id?: string) => ({ slug: "s", name: "Shop", areaLabel: null, postcodeDistrict: "SA1", offer: { id, title: "10% off", percent: 10, terms: "Show your pass." } });
+  const p = (id?: string) => ({ slug: "s", name: "Shop", areaLabel: null, postcodeDistrict: "SA1", offer: { id, title: "10% off", percent: 10, terms: "Show your pass." } }) as unknown as Deal;
   const html = (id: string | undefined, canReveal = true) => renderToStaticMarkup(createElement(OfferRow, { p: p(id), apiBase: "x", device: "dddddddddddddddd", canReveal }));
   it("shows only when the offer has an id and the pass is ready", () => {
     expect(html("off1")).toContain(L.REVEAL);

@@ -6,6 +6,7 @@ import { sanitizeText, sanitizeTextArray } from "../../common/sanitize.js";
 import { refreshListingGeoSoon } from "../../common/geocode.js";
 import { BUSINESS_STRUCTURES, LANGUAGES } from "../../common/shield.js";
 import { hoursSchema, parseHours } from "../../common/hours.js";
+import { attrFields } from "../../common/listing-attrs.js";
 import { idParams, invalid } from "../admin/admin.service.js";
 import { ImageRejected, processImage } from "../../common/images.js";
 import { MAX_PHOTOS, MAX_UPLOAD_BYTES, descriptionProblem, fieldRules, putProcessedImage } from "../businesses/businesses.submit.js";
@@ -36,6 +37,8 @@ const editBody = z
     structure: z.union([z.enum(BUSINESS_STRUCTURES), z.null()]),
     languages: z.array(z.enum(LANGUAGES)).max(3),
     hoursJson: z.union([hoursSchema, z.null()]),
+    ...attrFields,
+    branchOf: z.union([z.string().max(64), z.null()]), // the id of another listing of the same owner
     specialNotes: clearable(500),
     otherAreaText: clearable(300),
     serveZones: z.array(slug).max(3),
@@ -66,6 +69,12 @@ const detailSelect = {
   structure: true,
   languages: true,
   hoursJson: true,
+  paymentMethods: true,
+  amenities: true,
+  facebook: true,
+  instagram: true,
+  tiktok: true,
+  parentId: true,
   specialNotes: true,
   otherAreaText: true,
   submittedAt: true,
@@ -81,8 +90,8 @@ const detailSelect = {
 type Detail = Prisma.BusinessGetPayload<{ select: typeof detailSelect }>;
 
 function toDetail(b: Detail) {
-  const { servedZones, localities, ...rest } = b;
-  return { ...rest, serveZones: servedZones.map((z) => z.zone.slug), localities: localities.map((l) => l.locality.slug) };
+  const { servedZones, localities, parentId, ...rest } = b;
+  return { ...rest, branchOf: parentId, serveZones: servedZones.map((z) => z.zone.slug), localities: localities.map((l) => l.locality.slug) };
 }
 
 const ownerListingsRoutes: FastifyPluginAsync = async (app) => {
@@ -168,6 +177,15 @@ const ownerListingsRoutes: FastifyPluginAsync = async (app) => {
     if (e.communicationMode !== undefined) data.communicationMode = e.communicationMode;
     if (e.structure !== undefined) data.structure = e.structure;
     if (e.languages !== undefined) data.languages = e.languages;
+    for (const key of ["paymentMethods", "amenities", "facebook", "instagram", "tiktok"] as const) if (e[key] !== undefined) Object.assign(data, { [key]: e[key] });
+    if (e.branchOf !== undefined && e.branchOf !== current.parentId) {
+      // One level only: a main listing cannot itself be a branch, and both must belong to this member.
+      const ok = e.branchOf === null || (e.branchOf !== current.id
+        && (await app.prisma.business.count({ where: { id: e.branchOf, ownerUserId: req.user!.id, parentId: null } })) === 1
+        && (await app.prisma.business.count({ where: { parentId: current.id } })) === 0);
+      if (!ok) errors.branchOf = "Choose one of your own main listings.";
+      data.parentId = e.branchOf;
+    }
     if (e.hoursJson !== undefined) data.hoursJson = parseHours(e.hoursJson) ?? Prisma.DbNull;
 
     const zones = await app.prisma.coverageZone.findMany({ select: { id: true, slug: true } });

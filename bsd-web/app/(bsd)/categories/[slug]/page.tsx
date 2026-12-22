@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLink } from "@/components/ArrowLink";
+import Crumbs from "@/components/Crumbs";
+import { SORT_OPTIONS, countLine, readFilters } from "@/lib/search-filters";
 import { ListingGrid } from "@/components/BusinessCard";
 import NearMePanel from "@/components/search/NearMePanel";
 import { listingsForCategory, publicApiBase, type ApiResult, type Page, type PublicListItem } from "@/lib/api";
@@ -43,27 +45,35 @@ export default async function CategoryDetailPage({ params }: { params: Params })
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
-      <ArrowLink href="/categories" direction="left" className="text-sm">
-        All Categories
-      </ArrowLink>
-      <h1 className="mt-4 flex items-center gap-3 text-3xl font-bold text-brand-navy">
-        <category.icon className="h-8 w-8 text-brand-teal" aria-hidden="true" />
-        {category.name}
+      <Crumbs items={[{ label: "Home", href: "/" }, { label: "Categories", href: "/categories" }, { label: category.name }]} />
+      <h1 className="mt-2 flex items-center gap-3 text-3xl font-bold text-brand-navy">
+        <category.icon className="h-8 w-8 shrink-0 text-brand-teal" aria-hidden="true" />
+        <span>{category.name} in South Wales</span>
       </h1>
 
       {category.subcategories.length > 0 && (
         <div className="mt-6 flex flex-wrap gap-2">
           {category.subcategories.map((sub) => (
-            <span key={sub.slug} className="rounded-full border border-slate-200 px-3 py-1 text-sm text-slate-600">
+            <Link key={sub.slug} href={`/search?category=${category.slug}&q=${encodeURIComponent(sub.name)}`} className="press inline-flex min-h-12 items-center rounded-full border border-slate-300 px-4 text-sm font-medium text-brand-navy hover:border-brand-blue">
               {sub.name}
-            </span>
+            </Link>
           ))}
         </div>
       )}
 
       <NearMePanel apiBase={publicApiBase()} filters={{ category: category.slug }} />
 
-      <div className="mt-12">
+      <div className="mt-10">
+        {page && page.total > 0 && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+            <h2 className="text-lg font-semibold text-brand-navy">{countLine(page.total, readFilters({}))}</h2>
+            <nav aria-label="Sort" className="flex flex-wrap gap-x-5 text-sm font-semibold text-brand-blue">
+              {SORT_OPTIONS.slice(1).map((s) => (
+                <Link key={s.value} href={`/search?category=${category.slug}&sort=${s.value}`} className="inline-flex min-h-12 items-center hover:underline">{s.label}</Link>
+              ))}
+            </nav>
+          </div>
+        )}
         <ListingGrid
           result={result}
           empty={<>Listings in this category will appear here once businesses are submitted and approved.</>}

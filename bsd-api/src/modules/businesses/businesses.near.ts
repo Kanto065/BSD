@@ -17,12 +17,13 @@ export const nearQuery = z.object({
   miles: z.coerce.number().pipe(z.union([z.literal(1), z.literal(5), z.literal(10)])).default(5),
   category: filterQuery.shape.category,
   q: filterQuery.shape.q,
+  offer: filterQuery.shape.offer,
   page: filterQuery.shape.page,
   pageSize: filterQuery.shape.pageSize,
 });
 export type NearQuery = z.infer<typeof nearQuery>;
 
-export const pinsQuery = z.object({ zone: filterQuery.shape.zone, category: filterQuery.shape.category, q: filterQuery.shape.q });
+export const pinsQuery = z.object({ zone: filterQuery.shape.zone, category: filterQuery.shape.category, q: filterQuery.shape.q, offer: filterQuery.shape.offer });
 export type PinsQuery = z.infer<typeof pinsQuery>;
 
 const select = { ...publicBusinessListSelect, lat: true, lng: true } as const;
@@ -30,7 +31,7 @@ const select = { ...publicBusinessListSelect, lat: true, lng: true } as const;
 /** Public listings within `miles` of the point, nearest first. Null when the point is outside the BSD area. */
 export async function nearBusinesses(prisma: PrismaClient, f: NearQuery) {
   if (!inWalesBox(f.lat, f.lng)) return null;
-  const conds = await filterConditions(prisma, { category: f.category, q: f.q });
+  const conds = await filterConditions(prisma, { category: f.category, q: f.q, offer: f.offer });
   // A box on the indexed columns for listings with a precise point, plus districts whose centre is in range for
   // listings without one (hidden, or not looked up yet). The exact radius is applied below.
   const dLat = f.miles / 69;

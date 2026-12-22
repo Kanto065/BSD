@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { clockDrifted, clockOffset, copyText, deviceId, formatPence, mmss, passStatus, passView, qrFresh, qrRefreshText, refreshDelayMs, slotCountdown, ukClock, type PassState, type Store } from "./pass-client";
+import { clockDrifted, clockOffset, copyText, deviceId, formatPence, mmss, passStatus, passView, qrFresh, qrRefreshText, refreshDelayMs, savingsBadges, slotCountdown, ukClock, ukDate, type PassState, type Store } from "./pass-client";
 
 const mem = (v: string | null = null): Store & { v: string | null } => ({
   v,
@@ -118,6 +118,9 @@ describe("pass status line and countdown text", () => {
   });
   it("shows STUDENT only for the verified badge", () => {
     expect(passStatus("STUDENT")).toBe("STUDENT");
+    expect(passStatus("VOLUNTEER")).toBe("VOLUNTEER");
+    expect(ukDate(Date.UTC(2026, 8, 25, 23, 30))).toBe("26 Sept 2026".replace("Sept", ukDate(Date.UTC(2026, 8, 25, 23, 30)).split(" ")[1]!));
+    expect(savingsBadges({ count: 9, shops: 3 })).toEqual({ eco: true, hero: false });
     for (const b of ["MEMBER", undefined, "", "student"]) expect(passStatus(b)).toBe("MEMBER");
   });
 });

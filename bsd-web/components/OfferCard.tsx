@@ -17,7 +17,7 @@ export default function OfferCard({ offer, apiBase, slug }: { offer: Offer; apiB
       </h2>
       <p className="mt-2 font-semibold text-slate-900">
         {offer.title}
-        {offer.percent !== null ? ` (${offer.percent}% off)` : ""}
+        {offer.percent !== null && !offer.title.includes(`${offer.percent}%`) ? ` (${offer.percent}% off)` : ""}
       </p>
       {offer.studentOnly && <p className="mt-1 inline-block rounded-full bg-blue-900 px-3 py-1 text-sm font-semibold text-white">Student-Only Tier Deal</p>}
       {offer.studentExtra && <p className="mt-2 text-sm font-semibold text-slate-900">Student Extra: {offer.studentExtra}</p>}

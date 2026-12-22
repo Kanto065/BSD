@@ -8,6 +8,8 @@ export const featuredQuery = z.object({
   zone: filterQuery.shape.zone,
 });
 
+export const suggestQuery = z.object({ q: z.string().trim().min(2).max(60) });
+
 export const slugParams = z.object({
   slug: z
     .string()

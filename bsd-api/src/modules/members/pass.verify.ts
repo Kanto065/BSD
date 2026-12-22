@@ -3,10 +3,10 @@ import type { FastifyPluginAsync, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { SESSION_COOKIE } from "../../common/tokens.js";
 import { deviceHashOf, passTokenCardId, qrSeconds, verifyPassToken } from "../../common/pass-token.js";
-import { badQuery, filterConditions, filterQuery, listPublicBusinesses } from "../../common/public.js";
+import { badQuery, filterConditions, filterQuery, listPublicBusinesses, publicWhere } from "../../common/public.js";
 import { idParams } from "../admin/admin.service.js";
 import { notify } from "../../common/notify.js";
-import { DEVICE_ID } from "./members.pass.js";
+import { DEVICE_ID, isVolunteer, passBadge } from "./members.pass.js";
 
 // M11-B, mounted at /pass. Public partner grid, member one time codes, merchant scan verification and confirm.
 // Who may scan (Q-M11-4): only the owner account of an APPROVED listing that has an ACTIVE offer. Anyone else gets 404.
@@ -15,6 +15,8 @@ import { DEVICE_ID } from "./members.pass.js";
 export const CODE_MINUTES = 10;
 export const DUPLICATE_SECONDS = 10;
 export const CONFIRM_MINUTES = 15;
+const MIN_CROWD = 5;
+const POPULAR_WEEK = 5;
 const WRONG_CODE_LIMIT = 5;
 const WRONG_CODE_WINDOW_MS = 10 * 60_000;
 
@@ -57,7 +59,64 @@ const passVerifyRoutes: FastifyPluginAsync = async (app) => {
     if (!q.success) return reply.code(400).send(badQuery(q.error));
     reply.header("Cache-Control", "public, max-age=60");
     const extra = [{ privilegeOffer: { status: "ACTIVE" as const } }, ...(await filterConditions(app.prisma, q.data))];
-    return listPublicBusinesses(app.prisma, extra, q.data);
+    const [list, week] = await Promise.all([
+      listPublicBusinesses(app.prisma, extra, q.data),
+      app.prisma.privilegeRedemption.groupBy({ by: ["offerId"], where: { confirmedAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60_000) } }, _count: { _all: true } }),
+    ]);
+    // Popular This Week: at least POPULAR_WEEK discounts confirmed at the till in the last 7 days.
+    const popular = new Set(week.filter((w) => w._count._all >= POPULAR_WEEK).map((w) => w.offerId));
+    return { ...list, items: list.items.map((i) => ({ ...i, popular: !!i.offer && popular.has(i.offer.id) })) };
+  });
+
+  // Real numbers for the trust counter. Never sample figures.
+  app.get("/stats", async (_req, reply) => {
+    reply.header("Cache-Control", "public, max-age=60");
+    const live = { status: "ACTIVE" as const, business: publicWhere() };
+    const [partners, studentDeals] = await app.prisma.$transaction([
+      app.prisma.privilegeOffer.count({ where: live }),
+      app.prisma.privilegeOffer.count({ where: { ...live, OR: [{ studentOnly: true }, { studentExtra: { not: null } }] } }),
+    ]);
+    return { partners, deals: partners, studentDeals };
+  });
+
+  // The live activity line on the Pass and Directory home pages: confirmed savings, new offers and new listings of the
+  // last 30 days. No names, member numbers or times. The member's district is given only when at least MIN_CROWD
+  // different members saved there, so a line can never point at one person.
+  app.get("/activity", async (_req, reply) => {
+    reply.header("Cache-Control", "public, max-age=60");
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60_000);
+    const [savings, offers, listings] = await Promise.all([
+      app.prisma.privilegeRedemption.findMany({
+        where: { confirmedAt: { gte: since }, savingPence: { gt: 0 } },
+        orderBy: { confirmedAt: "desc" }, take: 500,
+        select: { cardId: true, savingPence: true, businessId: true },
+      }),
+      app.prisma.privilegeOffer.findMany({
+        where: { status: "ACTIVE", decidedAt: { gte: since }, business: publicWhere() },
+        orderBy: { decidedAt: "desc" }, take: 5, select: { title: true, studentOnly: true, business: { select: { name: true } } },
+      }),
+      app.prisma.business.findMany({ where: publicWhere({ reviewedAt: { gte: since } }), orderBy: { reviewedAt: "desc" }, take: 5, select: { name: true, postcodeDistrict: true } }),
+    ]);
+    // Redemptions keep plain ids, so the shop and the member's district are looked up here.
+    const [cards, shops] = await Promise.all([
+      app.prisma.privilegeCard.findMany({ where: { id: { in: savings.map((s) => s.cardId) } }, select: { id: true, user: { select: { postcodeDistrict: true } } } }),
+      app.prisma.business.findMany({ where: publicWhere({ id: { in: savings.map((s) => s.businessId) } }), select: { id: true, name: true } }),
+    ]);
+    const crowd = new Map<string, number>();
+    for (const c of cards) crowd.set(c.user.postcodeDistrict, (crowd.get(c.user.postcodeDistrict) ?? 0) + 1);
+    const districtOf = new Map(cards.map((c) => [c.id, c.user.postcodeDistrict]));
+    const shopOf = new Map(shops.map((b) => [b.id, b.name]));
+    const area = (cardId: string) => {
+      const d = districtOf.get(cardId);
+      return d && crowd.get(d)! >= MIN_CROWD ? d : null;
+    };
+    return {
+      items: [
+        ...savings.filter((s) => shopOf.has(s.businessId)).slice(0, 5).map((s) => ({ kind: "saving" as const, shop: shopOf.get(s.businessId)!, pence: s.savingPence!, area: area(s.cardId) })),
+        ...offers.map((o) => ({ kind: "offer" as const, shop: o.business.name, title: o.title, student: o.studentOnly })),
+        ...listings.map((b) => ({ kind: "listing" as const, shop: b.name, area: b.postcodeDistrict })),
+      ],
+    };
   });
 
   // Everything below is personal or live, so nothing may be cached.
@@ -187,7 +246,7 @@ const passVerifyRoutes: FastifyPluginAsync = async (app) => {
       await notify(app.prisma, c.userId, { group: "PASS_DEALS", title: "Offer redeemed", body: `${offer.title} at ${biz.name}.`, href: "/me?tab=overview" }, req.log);
       return {
         valid: true,
-        member: { memberId: c.cardNumber, name: c.user.name, postcodeDistrict: c.user.postcodeDistrict, badge: c.user.badges.some((b) => b.badge === "STUDENT") ? ("STUDENT" as const) : ("MEMBER" as const) },
+        member: { memberId: c.cardNumber, name: c.user.name, postcodeDistrict: c.user.postcodeDistrict, badge: passBadge(c.user.badges, await isVolunteer(app.prisma, c.userId)) },
         offer: { title: offer.title, percent: offer.percent === null ? null : Number(offer.percent), terms: offer.terms, studentOnly: offer.studentOnly, studentExtra: offer.studentExtra },
         redemptionId: result.id,
         serverTime: now,

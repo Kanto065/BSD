@@ -2,7 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Clock, ExternalLink, Globe, Languages, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
-import { ArrowLink } from "@/components/ArrowLink";
+import { ArrowRight, Building2, Crown } from "lucide-react";
+import BusinessCard from "@/components/BusinessCard";
+import Crumbs from "@/components/Crumbs";
+import ProfileMap from "@/components/ProfileMap";
+import SnapRow from "@/components/SnapRow";
+import ShimmerImage from "@/components/market/ShimmerImage";
 import VerificationBadge from "@/components/VerificationBadge";
 import { businessBySlug, publicApiBase, safeExternalUrl, whatsappLink } from "@/lib/api";
 import ListingRequests from "@/components/ListingRequests";
@@ -53,8 +58,12 @@ export default async function BusinessPage({ params }: { params: Params }) {
   const secure = b.communicationMode === "PRIVACY_SECURE";
   const loc = locationView(b);
   const mapUrl = loc.mapUrl;
-  const quickAction =
-    "inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold";
+  // The first photo that is not the logo is the banner.
+  const photos = b.photos.filter((p) => !p.isLogo);
+  const cover = photos[0];
+  const socials = Object.entries(b.socials ?? {}).filter((s): s is [string, string] => !!s[1]);
+  const quickAction = "press inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold";
+  const quiet = `${quickAction} border border-slate-300 bg-white text-brand-navy hover:border-brand-blue`;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -73,7 +82,7 @@ export default async function BusinessPage({ params }: { params: Params }) {
       addressCountry: "GB",
     },
     areaServed: [...b.localities.map((l) => l.name), ...b.servedZones.map((z) => z.name)],
-    ...(website ? { sameAs: [website] } : {}),
+    ...(website || socials.length ? { sameAs: [...(website ? [website] : []), ...socials.map(([, u]) => u)] } : {}),
   };
 
   const contactLink = "inline-flex items-center gap-2 font-semibold text-brand-navy hover:text-brand-blue hover:underline";
@@ -85,9 +94,13 @@ export default async function BusinessPage({ params }: { params: Params }) {
         // "<" is escaped so no text in a listing can close the script tag.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
-      <ArrowLink href={`/categories/${b.category.slug}`} direction="left" className="text-sm">
-        {b.category.name}
-      </ArrowLink>
+      <Crumbs items={[{ label: "Home", href: "/" }, { label: "Categories", href: "/categories" }, { label: b.category.name, href: `/categories/${b.category.slug}` }, { label: b.name }]} />
+
+      {cover && (
+        <div className="relative mt-3 aspect-[5/2] overflow-hidden rounded-2xl bg-slate-100 sm:aspect-[4/1]">
+          <ShimmerImage src={cover.url} width={cover.width ?? undefined} height={cover.height ?? undefined} className="h-full w-full object-cover" />
+        </div>
+      )}
 
       <header className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-4">
@@ -103,40 +116,51 @@ export default async function BusinessPage({ params }: { params: Params }) {
           </p>
           </div>
         </div>
-        <VerificationBadge status={b.verificationStatus} />
+        <div className="flex flex-wrap gap-2">
+          <VerificationBadge status={b.verificationStatus} />
+          {b.offer && <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-950 ring-1 ring-inset ring-amber-700/30"><Crown className="h-4 w-4" aria-hidden="true" />Privilege Partner</span>}
+        </div>
       </header>
 
-      {/* Phones: the main ways to get in touch straight under the name, before the description and photos. On wider
-          screens the Contact box sits beside the content instead. */}
+      {/* One row of actions on every screen. A listing in Secure Privacy Mode gets the message buttons instead of numbers. */}
       {secure && (
-        <div className="mt-6 lg:hidden">
+        <div className="mt-6">
           <ShieldActions apiBase={publicApiBase()} target="directory" slug={b.slug} signInHref="/account" messagesHref="/account/messages" />
         </div>
       )}
-      <div className="mt-6 flex gap-2 lg:hidden">
+      <div className="mt-6 flex flex-wrap items-start gap-2">
         {b.phone && (
           <a href={`tel:${b.phone.replace(/\s+/g, "")}`} className={`${quickAction} bg-brand-blue text-white hover:bg-brand-navy`}>
             <Phone className="h-4 w-4" aria-hidden="true" />
-            Call
+            Call Now
           </a>
         )}
         {wa && (
           <a href={wa} target="_blank" rel="noopener noreferrer" className={`${quickAction} bg-green-700 text-white hover:bg-green-800`}>
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            WhatsApp
+            Direct WhatsApp
+          </a>
+        )}
+        {website && (
+          <a href={website} target="_blank" rel="nofollow noopener noreferrer" className={quiet}>
+            <Globe className="h-4 w-4" aria-hidden="true" />
+            Visit Website
           </a>
         )}
         {mapUrl && (
-          <a href={mapUrl} target="_blank" rel="noopener noreferrer" className={`${quickAction} border border-slate-300 text-brand-navy hover:bg-slate-50`}>
+          <a href={mapUrl} target="_blank" rel="noopener noreferrer" className={quiet}>
             <MapPin className="h-4 w-4" aria-hidden="true" />
-            Map
+            Get Directions
           </a>
         )}
-      </div>
-
-      <div className="mt-3">
         <SaveShare slug={b.slug} name={b.name} apiBase={publicApiBase()} />
       </div>
+
+      <a href="#claim" className="mt-2 inline-flex min-h-12 items-center gap-2 text-sm font-semibold text-brand-blue hover:underline">
+        <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+        Is this your business? Claim it now to edit details & add offers
+        <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </a>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-8">
@@ -150,9 +174,11 @@ export default async function BusinessPage({ params }: { params: Params }) {
           {b.servicesOffered.length > 0 && (
             <section>
               <h2 className="text-xl font-semibold text-brand-navy">Services Offered</h2>
-              <ul className="mt-3 list-disc space-y-1 pl-5 text-slate-600">
+              <ul role="list" className="mt-3 flex flex-wrap gap-2">
                 {b.servicesOffered.map((s) => (
-                  <li key={s}>{s}</li>
+                  <li key={s}>
+                    <Link href={`/search?q=${encodeURIComponent(s)}`} className="press inline-flex min-h-12 items-center rounded-full border border-slate-300 px-4 text-sm font-medium text-brand-navy hover:border-brand-blue">{s}</Link>
+                  </li>
                 ))}
               </ul>
             </section>
@@ -181,7 +207,7 @@ export default async function BusinessPage({ params }: { params: Params }) {
             </section>
           )}
 
-          {((b.languages && b.languages.length > 0) || b.structure) && (
+          {(b.languages?.length || b.structure || b.paymentMethods?.length || b.amenities?.length) ? (
             <section>
               <h2 className="flex items-center gap-2 text-xl font-semibold text-brand-navy">
                 <Languages className="h-5 w-5 text-brand-teal" aria-hidden="true" />
@@ -191,8 +217,10 @@ export default async function BusinessPage({ params }: { params: Params }) {
               {b.languages && b.languages.length > 0 && (
                 <p className="mt-1 text-slate-700">Languages spoken: {b.languages.join(", ")}</p>
               )}
+              {!!b.paymentMethods?.length && <p className="mt-1 text-slate-700">Payment methods: {b.paymentMethods.join(", ")}</p>}
+              {!!b.amenities?.length && <p className="mt-1 text-slate-700">Amenities: {b.amenities.join(", ")}</p>}
             </section>
-          )}
+          ) : null}
 
           {b.specialNotes && (
             <section>
@@ -201,22 +229,19 @@ export default async function BusinessPage({ params }: { params: Params }) {
             </section>
           )}
 
-          {b.photos.filter((p) => !p.isLogo).length > 0 && (
+          {photos.length > 1 && (
             <section>
               <h2 className="text-xl font-semibold text-brand-navy">Photos</h2>
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {b.photos
-                  .filter((p) => !p.isLogo)
+                {photos
                   .map((p) => (
-                    <a key={p.url} href={p.url} target="_blank" rel="noopener" className="block">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                    <a key={p.url} href={p.url} target="_blank" rel="noopener" className="relative block overflow-hidden rounded-lg border border-slate-200">
+                      <ShimmerImage
                         src={p.thumbUrl ?? p.url}
                         alt={b.name}
-                        loading="lazy"
                         width={p.width ?? undefined}
                         height={p.height ?? undefined}
-                        className="aspect-square w-full rounded-lg border border-slate-200 object-cover"
+                        className="aspect-square w-full object-cover"
                       />
                     </a>
                   ))}
@@ -235,11 +260,6 @@ export default async function BusinessPage({ params }: { params: Params }) {
                     <Phone className="h-4 w-4 text-brand-teal" aria-hidden="true" />
                     {b.phone}
                   </a>
-                </li>
-              )}
-              {secure && (
-                <li className="hidden lg:block">
-                  <ShieldActions apiBase={publicApiBase()} target="directory" slug={b.slug} signInHref="/account" messagesHref="/account/messages" />
                 </li>
               )}
               {wa && (
@@ -273,6 +293,15 @@ export default async function BusinessPage({ params }: { params: Params }) {
                   )}
                 </li>
               )}
+              {socials.map(([k, url]) => (
+                <li key={k}>
+                  <a href={url} target="_blank" rel="nofollow noopener noreferrer" className={contactLink}>
+                    <ExternalLink className="h-4 w-4 text-brand-teal" aria-hidden="true" />
+                    {{ facebook: "Facebook", instagram: "Instagram", tiktok: "TikTok" }[k]}
+                  </a>
+                </li>
+              ))}
+              {secure && <li className="text-slate-700">Contact details are private. Use Send Secure Message above.</li>}
             </ul>
           </section>
 
@@ -289,19 +318,8 @@ export default async function BusinessPage({ params }: { params: Params }) {
                 <CopyPostcode postcode={loc.postcode} />
               </>
             )}
-            {/* Map location (Website Structure doc). A plain link rather than an embedded map, so no third-party map
-                loads on the page; home-based listings have no public postcode and get no map link. */}
-            {mapUrl && (
-              <a
-                href={mapUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-brand-teal-dark hover:underline"
-              >
-                View on map
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            )}
+            {/* A home-based listing has no public postcode, so it gets no map at all. */}
+            {mapUrl && <ProfileMap apiBase={publicApiBase()} slug={b.slug} category={b.category.slug} />}
             {b.localities.length > 0 && <p className="mt-2 text-sm text-slate-600">{b.localities.map((l) => l.name).join(", ")}</p>}
             <p className="mt-2 text-sm">
               <Link href={`/${b.zone.slug}`} className="font-semibold text-brand-teal-dark hover:underline">
@@ -319,7 +337,26 @@ export default async function BusinessPage({ params }: { params: Params }) {
         </aside>
       </div>
 
-      <footer className="mt-12 rounded-xl bg-slate-50 p-5 text-sm text-slate-600">
+      {!!b.branches?.length && (
+        <section className="mt-12">
+          <h2 className="text-xl font-semibold text-brand-navy">Other branches</h2>
+          <ul role="list" className="mt-3 flex flex-wrap gap-2">
+            {b.branches.map((x) => (
+              <li key={x.slug}><Link href={`/businesses/${x.slug}`} className={quiet}><MapPin className="h-4 w-4" aria-hidden="true" />{x.name}{x.area ? `, ${x.area}` : ""}</Link></li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!!b.related?.length && (
+        <section className="mt-12">
+          <h2 className="text-xl font-semibold text-brand-navy">Related businesses</h2>
+          <div className="mt-4">
+            <SnapRow columns="sm:grid-cols-2">{b.related.map((x) => <BusinessCard key={x.slug} business={x} />)}</SnapRow>
+          </div>
+        </section>
+      )}
+
+      <footer id="claim" className="mt-12 scroll-mt-24 rounded-xl bg-slate-50 p-5 text-sm text-slate-600">
         <p className="font-medium text-slate-800">Information provided by business owner.</p>
         <p className="mt-2">
           The badge above shows the verification status of this listing.{" "}

@@ -6,7 +6,7 @@ export const CONSENT = "I agree that shops I show my pass to can see my name, me
 export const MOVE_PASS = "Move my pass to this phone";
 export const OFFLINE = "You are offline. Go online to show your pass.";
 export const CLOCK_DRIFT = "Check your phone clock.";
-export const REVEAL = "Reveal Instant Discount Code";
+export const REVEAL = "Reveal Discount Code / QR"; // Privilege Pass document, section 5
 export const COPIED = "Copied to Clipboard!";
 export const CONFLICT = "Your pass is open on another device.";
 export const RESET_ASK = "Ask the BSD team to reset your pass.";
@@ -61,7 +61,7 @@ export const OFFER_CHIPS = { PENDING: "Waiting for approval", ACTIVE: "Live", PA
 
 // Master Document v1.1 (Privilege Pass section 9): terminal header and the scan result screens, verbatim.
 export const TERMINAL = { title: "Terminal: Active POS", status: "Live & Ready" } as const;
-export const SCAN_SCREENS = { student: "VERIFIED STUDENT", studentHint: "Apply Student Tier Discount & Perks", rejected: "INVALID / EXPIRED PASS" } as const;
+export const SCAN_SCREENS = { student: "VERIFIED STUDENT", studentHint: "Apply Student Tier Discount & Perks", resident: "VERIFIED RESIDENT", residentHint: "Apply Standard Resident Discount", rejected: "INVALID / EXPIRED PASS", rejectedHint: "Single Device Lock Violation or Expired QR Code" } as const;
 
 // NEW, needs PM sign-off.
 export const MERCHANT_LABELS = {

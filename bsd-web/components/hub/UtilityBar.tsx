@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Sun, TriangleAlert, Zap } from "lucide-react";
+import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Contrast, Moon, Sun, TriangleAlert, Zap } from "lucide-react";
 import { THEME_COOKIE, UTILITY, applyDataSaver, readDataSaver, writeDataSaver } from "@/lib/hub";
 import { SHELL, tl } from "@/lib/hub-shell-i18n";
 import { t, type Lang } from "@/lib/i18n";
@@ -39,7 +39,13 @@ export default function UtilityBar({ weather = null, dark = false, lite = false 
   const s = t(SHELL, lang);
   const [saver, setSaver] = useState(false);
   const [isDark, setDark] = useState(dark);
+  const [contrast, setContrast] = useState(false);
+  const applyContrast = (on: boolean) => {
+    document.documentElement.classList.toggle("high-contrast", on);
+    setContrast(on);
+  };
   useEffect(() => {
+    try { applyContrast(localStorage.getItem("bc-contrast") === "1"); } catch { /* storage can be blocked */ }
     const on = readDataSaver();
     setSaver(on);
     applyDataSaver(on);
@@ -88,6 +94,11 @@ export default function UtilityBar({ weather = null, dark = false, lite = false 
                 {s.dataSaver}: <span className="font-bold">{saver ? s.on : s.off}</span>
               </span>
             </button>
+            {lite && (
+              <button type="button" role="switch" aria-checked={contrast} aria-label="High contrast" title="High contrast" className={cell} onClick={() => { applyContrast(!contrast); try { localStorage.setItem("bc-contrast", contrast ? "0" : "1"); } catch { /* as above */ } }}>
+                <Contrast className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
             {!lite && (
               <>
                 <button type="button" role="switch" aria-checked={isDark} aria-label={s.dark} title={isDark ? s.light : s.dark} className={cell} onClick={toggleTheme}>

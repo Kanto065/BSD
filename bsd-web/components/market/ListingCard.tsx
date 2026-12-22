@@ -8,12 +8,12 @@ import { mediaUrl, placeLabel, priceLabel, type MarketListItem } from "@/lib/mar
 // One product card: 4:3 image, title (2 lines), price or gold FREE badge, area tag, trust and discount badges.
 // A hidden address listing shows only its area label. No counters or tracking.
 
-export default function ListingCard({ item }: { item: MarketListItem }) {
+export default function ListingCard({ item, origin = "" }: { item: MarketListItem; origin?: string }) {
   const price = priceLabel(item);
   return (
     <li className="motion-safe:animate-rise">
       <Link
-        href={`/listing/${item.slug}`}
+        href={`${origin}/listing/${item.slug}`}
         className="card-lift group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white"
       >
         <div className="relative aspect-[4/3] bg-slate-100">

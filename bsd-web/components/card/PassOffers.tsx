@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getPartners, PassApiError, revealCode, type OfferCode, type Partner } from "@/lib/card-api";
+import DealCard, { type Deal } from "@/components/card/DealCard";
+import Qr from "@/components/card/Qr";
+import { getPartners, PassApiError, revealCode, type OfferCode } from "@/lib/card-api";
 import { COPIED, CONFLICT, NEW_LABELS as T, REVEAL } from "@/lib/card-labels";
 import { copyText, mmss } from "@/lib/pass-client";
+import { DEALS } from "@/lib/pass-doc";
 import { ErrorLine, outlineBtn, solidBtn } from "./PassPanels";
 
 // Partner offers under the pass. "Reveal Instant Discount Code" is for phone or online redemption: one single use
@@ -26,6 +29,7 @@ function Reveal({ apiBase, device, offerId }: { apiBase: string; device: string;
   }, [code]);
 
   async function reveal() {
+    navigator.vibrate?.(15);
     setBusy(true);
     setError(null);
     try {
@@ -49,11 +53,12 @@ function Reveal({ apiBase, device, offerId }: { apiBase: string; device: string;
 
   if (code && left > 0) {
     return (
-      <div className="mt-3 rounded-xl bg-white p-4 text-center text-slate-900 motion-safe:animate-swap-in">
+      <div className="mt-4 rounded-xl bg-slate-50 p-4 text-center text-slate-900 ring-1 ring-slate-200 motion-safe:animate-swap-in">
         <p className="select-all font-mono text-2xl font-bold tracking-wider">{code.code}</p>
         <p className="mt-1 text-sm text-slate-600">
           {T.codeValidFor} {mmss(left)}
         </p>
+        <div className="mt-3"><Qr text={code.code} label="Your one time code" /></div>
         <button type="button" onClick={copy} className={`${solidBtn} mt-3`}>
           {T.copyCode}
         </button>
@@ -64,66 +69,71 @@ function Reveal({ apiBase, device, offerId }: { apiBase: string; device: string;
     );
   }
   return (
-    <div className="mt-3">
-      <button type="button" onClick={reveal} disabled={busy} className={solidBtn}>
+    <div className="mt-4">
+      <button type="button" onClick={reveal} disabled={busy} className={`${solidBtn} min-h-12 w-full`}>
         {REVEAL}
       </button>
-      {error && <ErrorLine>{error}</ErrorLine>}
+      {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
     </div>
   );
 }
 
-export function OfferRow({ p, apiBase, device, canReveal }: { p: Partner; apiBase: string; device: string | null; canReveal: boolean }) {
-  const { name, areaLabel, postcodeDistrict, offer } = p;
+export function OfferRow({ p, apiBase, device, canReveal }: { p: Deal; apiBase: string; device: string | null; canReveal: boolean }) {
   return (
-    <li className="rounded-2xl bg-white/[0.06] px-4 py-4 ring-1 ring-white/15">
-      <p className="font-heading font-semibold text-white">{name}</p>
-      <p className="text-xs text-slate-300">{areaLabel ?? postcodeDistrict}</p>
-      {offer && (
-        <>
-          <p className="mt-2 text-sm font-semibold text-teal-200">
-            {offer.title}
-            {offer.percent !== null ? ` (${offer.percent}% off)` : ""}
-          </p>
-          {offer.studentOnly && <p className="mt-1 inline-block rounded-full bg-blue-200 px-3 py-0.5 text-xs font-bold text-blue-950">Student-Only Tier Deal</p>}
-          {offer.studentExtra && <p className="text-sm font-semibold text-white">Student Extra: {offer.studentExtra}</p>}
-          <p className="text-sm text-slate-300">{offer.terms}</p>
-          {canReveal && device && offer.id && <Reveal apiBase={apiBase} device={device} offerId={offer.id} />}
-        </>
-      )}
+    <li>
+      <DealCard deal={p} apiBase={apiBase} reveal={canReveal && device && p.offer?.id ? <Reveal apiBase={apiBase} device={device} offerId={p.offer.id} /> : <></>} />
     </li>
   );
 }
 
 export default function PassOffers({ apiBase, device, canReveal }: { apiBase: string; device: string | null; canReveal: boolean }) {
-  const [items, setItems] = useState<Partner[]>([]);
+  const [items, setItems] = useState<Deal[]>([]);
+  const [tab, setTab] = useState(0);
   const [page, setPage] = useState(0);
   const [pages, setPages] = useState(1);
   const [state, setState] = useState<"loading" | "ok" | "failed">("loading");
 
+  const query = DEALS.tabs[tab]!.query;
   async function more() {
     try {
-      const r = await getPartners(apiBase, page + 1);
-      setItems((x) => [...x, ...r.items.filter((i) => i.offer)]);
+      const r = await getPartners(apiBase, page + 1, query);
+      setItems((x) => [...x, ...r.items]);
       setPage(r.page);
-      setPages(r.totalPages);
-      setState("ok");
     } catch {
       setState("failed");
     }
   }
 
+  // First page of the chosen tab. An answer for a tab that is no longer open is dropped.
   useEffect(() => {
-    void more();
-    // Loads the first page once.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    let alive = true;
+    setState("loading");
+    setItems([]);
+    getPartners(apiBase, 1, query)
+      .then((r) => {
+        if (!alive) return;
+        setItems(r.items);
+        setPage(1);
+        setPages(r.totalPages);
+        setState("ok");
+      })
+      .catch(() => alive && setState("failed"));
+    return () => {
+      alive = false;
+    };
+  }, [apiBase, query]);
 
   return (
     <section aria-labelledby="offers-h" className="space-y-3">
       <h2 id="offers-h" className="font-heading text-lg font-semibold text-white">
-        {T.offersTitle}
+        {DEALS.title}
       </h2>
+      <p className="text-sm text-slate-300">{DEALS.tagline}</p>
+      <div role="group" aria-label="Deals to show" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+        {DEALS.tabs.map((t, i) => (
+          <button key={t.label} type="button" aria-pressed={tab === i} onClick={() => setTab(i)} className={`min-h-12 shrink-0 rounded-full px-4 text-sm font-semibold focus-visible:outline-white ${tab === i ? "bg-white text-slate-900" : "text-white ring-1 ring-white/30 hover:bg-white/10"}`}>{t.label}</button>
+        ))}
+      </div>
       {state === "loading" && <div className="h-20 motion-safe:animate-pulse rounded-2xl bg-white/10" aria-hidden="true" />}
       {state === "failed" && <ErrorLine>{T.loadFailed}</ErrorLine>}
       {state === "ok" && items.length === 0 && <p className="text-sm text-slate-300">{T.offersEmpty}</p>}

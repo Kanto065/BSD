@@ -96,6 +96,13 @@ export type OwnListing = Omit<OwnListingSummary, "_count"> & {
   structure?: string | null;
   languages?: string[];
   hoursJson?: Record<string, { open: string; close: string } | null> | null;
+  paymentMethods?: string[];
+  amenities?: string[];
+  facebook?: string | null;
+  instagram?: string | null;
+  tiktok?: string | null;
+  /** The id of the main listing when this one is a branch. */
+  branchOf?: string | null;
   otherAreaText: string | null;
   serveZones: string[];
   localities: string[];

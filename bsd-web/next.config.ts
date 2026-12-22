@@ -37,6 +37,17 @@ const nextConfig: NextConfig = {
       { source: "/transparency", destination: "/financial-transparency", permanent: true },
       // The v2 docs link to /coverage, the live page is /coverage-area.
       { source: "/coverage", destination: "/coverage-area", permanent: true },
+      // Addresses the Directory document uses for pages that live elsewhere. Only on bsd.wales: the Marketplace has its
+      // own /listing pages.
+      ...(
+        [
+          ["/category/:slug", "/categories/:slug"],
+          ["/biz/:slug", "/businesses/:slug"],
+          ["/listing/:slug", "/businesses/:slug"],
+          ["/admin/taxonomy", "/admin/categories"],
+          ["/add-business", "/submit"],
+        ] as const
+      ).map(([source, destination]) => ({ source, destination, permanent: true, has: [{ type: "host" as const, value: "(www\\.)?bsd\\.wales" }] })),
       ...RENAMED_CATEGORY_SLUGS.map(([from, to]) => ({
         source: `/categories/${from}`,
         destination: `/categories/${to}`,

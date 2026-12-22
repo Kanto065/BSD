@@ -170,6 +170,15 @@ model Business {
   structure          String? // Limited Company, Sole Trader, CIC, Charity and so on
   languages          String[]             @default([])
   hoursJson          Json? // { mon: { open: "09:00", close: "17:30" } | null, ... } in Europe/London local time
+  // Listing attributes (migration 40)
+  paymentMethods     String[]             @default([])
+  amenities          String[]             @default([])
+  facebook           String? // full https address on the network's own site, see socialUrl in common/listing-attrs.ts
+  instagram          String?
+  tiktok             String?
+  parentId           String? // a branch points at its main listing, one level only, set by the owner of both
+  parent             Business?            @relation("Branches", fields: [parentId], references: [id], onDelete: SetNull)
+  branches           Business[]           @relation("Branches")
   shieldMessages     ShieldMessage[]
   status             ListingStatus        @default(PENDING)
   verificationStatus VerificationStatus   @default(NEWLY_LISTED)
@@ -207,6 +216,7 @@ model Business {
   @@index([postcodeDistrict])
   @@index([categoryId])
   @@index([ownerUserId])
+  @@index([parentId])
   @@index([lat, lng])
 }
 

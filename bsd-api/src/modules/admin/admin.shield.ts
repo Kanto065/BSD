@@ -4,6 +4,7 @@ import { z } from "zod";
 import { rolesFrom } from "../../plugins/auth.js";
 import { BUSINESS_STRUCTURES, LANGUAGES } from "../../common/shield.js";
 import { hoursSchema, parseHours } from "../../common/hours.js";
+import { attrFields } from "../../common/listing-attrs.js";
 import { audit, diff, idParams, invalid, page, pageQuery } from "./admin.service.js";
 
 // Admin side of the Privacy Shield and the Directory model upgrade, mounted at /admin/shield. Moderators and above.
@@ -17,12 +18,13 @@ const businessBody = z
     structure: z.union([z.enum(BUSINESS_STRUCTURES), z.null()]),
     languages: z.array(z.enum(LANGUAGES)).max(3),
     hoursJson: z.union([hoursSchema, z.null()]),
+    ...attrFields,
   })
   .partial()
   .strict();
 const marketBody = z.object({ contactMode: z.enum(["COMMERCIAL_PUBLIC", "PRIVACY_SECURE"]) }).strict();
 
-const bizSelect = { id: true, slug: true, name: true, status: true, ownerUserId: true, communicationMode: true, structure: true, languages: true, hoursJson: true } as const;
+const bizSelect = { id: true, slug: true, name: true, status: true, ownerUserId: true, communicationMode: true, structure: true, languages: true, hoursJson: true, paymentMethods: true, amenities: true, facebook: true, instagram: true, tiktok: true } as const;
 
 const adminShieldRoutes: FastifyPluginAsync = async (app) => {
   const moderator = { preHandler: app.requireRole(...rolesFrom("MODERATOR")) };

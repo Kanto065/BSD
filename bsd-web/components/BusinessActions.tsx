@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bookmark, Copy, Share2 } from "lucide-react";
+import { Bookmark, Copy, Heart, Share2 } from "lucide-react";
 import { SAVED_KEY, parseSaved, toggleSavedSlug } from "@/lib/directory-actions";
 import { deleteSaved, directoryRows, getSaved, putSaved, syncSaved } from "@/lib/my-bayconnect";
 
@@ -129,6 +129,43 @@ export function SaveShare({ slug, name, apiBase }: { slug: string; name: string;
       </div>
       <Toast text={toast} />
     </div>
+  );
+}
+
+/**
+ * The heart on a listing card. ponytail: it shows this device's saves only and never asks the account first (a grid
+ * would send one request per card), so a listing saved on another phone starts as not saved here. The profile page knows.
+ */
+export function SaveIcon({ slug, name, apiBase, className }: { slug: string; name: string; apiBase: string; className: string }) {
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    try {
+      setSaved(parseSaved(localStorage.getItem(SAVED_KEY)).includes(slug));
+    } catch {
+      // Storage can be blocked.
+    }
+  }, [slug]);
+  async function toggle() {
+    buzz();
+    const next = !saved;
+    setSaved(next);
+    try {
+      if (next) await putSaved(apiBase, directoryRows([slug], { [slug]: name })[0]!);
+      else await deleteSaved(apiBase, "directory", slug);
+    } catch {
+      // Signed out: keep it on this device, the profile page moves it to the account at the next signed in visit.
+      try {
+        const list = parseSaved(localStorage.getItem(SAVED_KEY));
+        if (list.includes(slug) !== next) localStorage.setItem(SAVED_KEY, JSON.stringify(toggleSavedSlug(list, slug).list));
+      } catch {
+        // see above
+      }
+    }
+  }
+  return (
+    <button type="button" aria-pressed={saved} aria-label={`Save ${name}`} onClick={() => void toggle()} className={className}>
+      <Heart className="h-5 w-5" fill={saved ? "currentColor" : "none"} aria-hidden="true" />
+    </button>
   );
 }
 

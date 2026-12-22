@@ -74,11 +74,21 @@ async function purgeExpiredClaimProofs(prisma: PrismaClient, storage: ObjectStor
   return purged;
 }
 
+/** Student status is renewed every 12 months: the badge goes, and the member can send a new document. */
+export async function expireStudentBadges(prisma: PrismaClient, now = new Date()): Promise<number> {
+  const yearAgo = new Date(now);
+  yearAgo.setUTCFullYear(yearAgo.getUTCFullYear() - 1);
+  return (await prisma.userBadge.deleteMany({ where: { badge: "STUDENT", createdAt: { lt: yearAgo } } })).count;
+}
+
 const EVERY_MS = 15 * 60 * 1000;
 
 /** Runs the purge now and then every 15 minutes. ponytail: one API process only, move to cron if that ever changes. */
 export function startProofPurge(prisma: PrismaClient, storage: ObjectStorage, log: Log): NodeJS.Timeout {
-  const run = () => void purgeExpiredProofs(prisma, storage, new Date(), log).catch(() => log.error({}, "student proof purge run failed"));
+  const run = () => {
+    void purgeExpiredProofs(prisma, storage, new Date(), log).catch(() => log.error({}, "student proof purge run failed"));
+    void expireStudentBadges(prisma).catch(() => log.error({}, "student badge expiry run failed"));
+  };
   run();
   const timer = setInterval(run, EVERY_MS);
   timer.unref();

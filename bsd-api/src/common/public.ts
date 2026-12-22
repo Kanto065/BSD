@@ -3,6 +3,7 @@ import { z } from "zod";
 import { searchClause } from "./search.js";
 import { openNow, parseHours } from "./hours.js";
 import { maskIfSecure } from "./shield.js";
+import { PAYMENT_METHODS } from "./listing-attrs.js";
 
 // Everything the public API is allowed to show lives in this file, so the rule "only APPROVED listings, and
 // only these fields" has exactly one home. Every public query goes through publicWhere() and one of the
@@ -17,7 +18,7 @@ export function publicWhere(extra: Prisma.BusinessWhereInput = {}): Prisma.Busin
 const nameSlug = { select: { name: true, slug: true } } as const;
 
 // Deliberately absent from both selects: ownerName, the six consent flags, rejectionReason, reviewedById,
-// reviewedAt, verifiedById, submittedAt, and every id.
+// verifiedById, submittedAt, and every id. reviewedAt is read only to work out `recentlyAdded` and is never sent.
 export const publicBusinessListSelect = {
   slug: true,
   name: true,
@@ -42,7 +43,10 @@ export const publicBusinessListSelect = {
   structure: true,
   languages: true,
   hoursJson: true,
+  reviewedAt: true,
 } satisfies Prisma.BusinessSelect;
+
+const RECENT_MS = 14 * 24 * 60 * 60 * 1000;
 
 export const publicBusinessDetailSelect = {
   ...publicBusinessListSelect,
@@ -54,6 +58,11 @@ export const publicBusinessDetailSelect = {
   specialNotes: true,
   otherAreaText: true,
   servedZones: { select: { zone: nameSlug } },
+  paymentMethods: true,
+  amenities: true,
+  facebook: true,
+  instagram: true,
+  tiktok: true,
   photos: { select: { url: true, thumbUrl: true, isLogo: true, width: true, height: true }, orderBy: { uploadedAt: "asc" } },
 } satisfies Prisma.BusinessSelect;
 
@@ -111,6 +120,7 @@ export function toPublicListItem(row: ListRow) {
     openNow: openNow(row.hoursJson),
     verificationStatus: row.verificationStatus,
     verifiedAt: row.verifiedAt,
+    recentlyAdded: row.reviewedAt !== null && Date.now() - row.reviewedAt.getTime() < RECENT_MS,
     offer: row.privilegeOffer ? { ...row.privilegeOffer, percent: row.privilegeOffer.percent === null ? null : Number(row.privilegeOffer.percent) } : null,
     // Cards show the small version when there is one.
     logoUrl: row.photos[0] ? (row.photos[0].thumbUrl ?? row.photos[0].url) : null,
@@ -130,6 +140,9 @@ export function toPublicDetail(row: DetailRow) {
     specialNotes: row.specialNotes,
     otherAreaText: row.otherAreaText,
     servedZones: row.servedZones.map((z) => z.zone),
+    paymentMethods: row.paymentMethods,
+    amenities: row.amenities,
+    socials: { facebook: row.facebook, instagram: row.instagram, tiktok: row.tiktok },
     logoUrl: row.photos.find((p) => p.isLogo)?.url ?? null,
     photos: row.photos.map((p) => ({ url: p.url, thumbUrl: p.thumbUrl, isLogo: p.isLogo, width: p.width, height: p.height })),
   };
@@ -158,6 +171,11 @@ export const filterQuery = pageQuery.extend({
   locality: slug.optional(),
   lang: z.enum(["English", "Bengali", "Welsh"]).optional(),
   open: z.enum(["1"]).optional(), // Open Now filter, evaluated in Europe/London time
+  district: z.string().trim().toUpperCase().regex(/^SA\d{1,2}$/, "must be a postcode district").optional(),
+  verified: z.enum(["1"]).optional(), // the Trust Badge filter: Community Verified only
+  offer: z.enum(["1", "student"]).optional(), // has a live Privilege Pass offer, or one with something for students
+  payment: z.enum(PAYMENT_METHODS).optional(),
+  sort: z.enum(["recommended", "newest", "az"]).optional(),
 });
 
 export type Filters = z.infer<typeof filterQuery>;
@@ -174,6 +192,10 @@ export async function filterConditions(prisma: PrismaClient, f: Partial<Filters>
   if (f.subcategory) c.push({ subcategory: { slug: f.subcategory } });
   if (f.zone) c.push({ OR: [{ zone: { slug: f.zone } }, { servedZones: { some: { zone: { slug: f.zone } } } }] });
   if (f.locality) c.push({ localities: { some: { locality: { slug: f.locality } } } });
+  if (f.district) c.push({ postcodeDistrict: f.district });
+  if (f.verified) c.push({ verificationStatus: "COMMUNITY_VERIFIED" });
+  if (f.offer) c.push({ privilegeOffer: { status: "ACTIVE", ...(f.offer === "student" ? { OR: [{ studentOnly: true }, { studentExtra: { not: null } }] } : {}) } });
+  if (f.payment) c.push({ paymentMethods: { has: f.payment } });
   if (f.lang) c.push({ languages: { has: f.lang } });
   if (f.q) c.push(...(await searchClause(prisma, f.q)));
   return c;
@@ -183,12 +205,17 @@ export type Page<T> = { items: T[]; page: number; pageSize: number; total: numbe
 
 /** Verified listings first, then alphabetical, so the order is stable between pages. */
 const ORDER: Prisma.BusinessOrderByWithRelationInput[] = [{ verificationStatus: "desc" }, { name: "asc" }, { slug: "asc" }];
+const SORTS: Record<NonNullable<Filters["sort"]>, Prisma.BusinessOrderByWithRelationInput[]> = {
+  recommended: ORDER,
+  newest: [{ reviewedAt: { sort: "desc", nulls: "last" } }, { slug: "asc" }],
+  az: [{ name: "asc" }, { slug: "asc" }],
+};
 
 export async function listPublicBusinesses(
   prisma: PrismaClient,
   extra: Prisma.BusinessWhereInput[],
-  paging: { page: number; pageSize: number; open?: "1" },
-  orderBy: Prisma.BusinessOrderByWithRelationInput[] = ORDER
+  paging: { page: number; pageSize: number; open?: "1"; sort?: Filters["sort"] },
+  orderBy: Prisma.BusinessOrderByWithRelationInput[] = SORTS[paging.sort ?? "recommended"]
 ): Promise<Page<ReturnType<typeof toPublicListItem>>> {
   const where = publicWhere({ AND: extra });
   if (paging.open) {

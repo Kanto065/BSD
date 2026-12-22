@@ -11,6 +11,7 @@ import { publicUrl, type ObjectStorage } from "../../common/storage.js";
 import { slugify } from "../../common/slug.js";
 import { BUSINESS_STRUCTURES, LANGUAGES } from "../../common/shield.js";
 import { hoursField } from "../../common/hours.js";
+import { attrFields } from "../../common/listing-attrs.js";
 
 // Public submission of a new listing, per the client's Submission Form doc with the v2 changes: a required postcode
 // that decides the zone, an optional WhatsApp number, and "Areas you serve" (zones, localities and free text) in place
@@ -161,6 +162,11 @@ export const submissionSchema = z.object({
   structure: z.enum(BUSINESS_STRUCTURES).optional().or(z.literal("").transform(() => undefined)),
   languages: z.array(z.enum(LANGUAGES)).max(3).default([]),
   hoursJson: hoursField,
+  paymentMethods: attrFields.paymentMethods.default([]),
+  amenities: attrFields.amenities.default([]),
+  facebook: attrFields.facebook.optional(),
+  instagram: attrFields.instagram.optional(),
+  tiktok: attrFields.tiktok.optional(),
   consentAccurateInfo: accepted,
   consentPublishPermission: accepted,
   consentNoLiability: accepted,
@@ -171,7 +177,7 @@ export const submissionSchema = z.object({
 
 export type Submission = z.infer<typeof submissionSchema>;
 
-const ARRAY_FIELDS = new Set(["servicesOffered", "serveZones", "localities", "languages"]);
+const ARRAY_FIELDS = new Set(["servicesOffered", "serveZones", "localities", "languages", "paymentMethods", "amenities"]);
 
 /** Checks the fields on their own. Database checks (category, postcode, areas) come after. */
 export function parseFields(fields: Map<string, string[]>): Submission {
@@ -387,6 +393,11 @@ export async function saveSubmission(
         structure: s.structure ?? null,
         languages: s.languages,
         hoursJson: s.hoursJson ?? Prisma.DbNull,
+        paymentMethods: s.paymentMethods,
+        amenities: s.amenities,
+        facebook: s.facebook ?? null,
+        instagram: s.instagram ?? null,
+        tiktok: s.tiktok ?? null,
         ownerUserId: userId,
         status: "PENDING",
         verificationStatus: "NEWLY_LISTED",

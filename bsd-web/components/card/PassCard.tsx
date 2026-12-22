@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import QRCode from "qrcode";
+import Qr from "@/components/card/Qr";
 import { NEW_LABELS as T } from "@/lib/card-labels";
 import type { PassSummary } from "@/lib/card-api";
-import { passStatus, qrRefreshText, ukClock } from "@/lib/pass-client";
+import { passStatus, qrRefreshText, ukClock, ukDate } from "@/lib/pass-client";
+import { LIVE_PASS } from "@/lib/pass-doc";
 import { OFFLINE_NOTE, PASS_CHIPS } from "@/lib/pass-site-labels";
 
 // The pass itself: level badge, name, member ID, district, UK clock and the rotating QR. It only draws the QR when
@@ -34,52 +34,36 @@ function Ring({ left, total }: { left: number; total: number }) {
   );
 }
 
-function Qr({ token }: { token: string }) {
-  const [svg, setSvg] = useState<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    QRCode.toString(token, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#FFFFFF" } })
-      .then((s) => alive && setSvg(s))
-      .catch(() => alive && setSvg(null));
-    return () => {
-      alive = false;
-    };
-  }, [token]);
-  // The svg is made here by the qrcode library from our own token, never from user input.
-  return svg ? (
-    <div role="img" aria-label="Your pass QR code" className="mx-auto aspect-square w-full max-w-[260px] rounded-xl bg-white p-2 [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
-  ) : (
-    <div className="mx-auto aspect-square w-full max-w-[260px] rounded-xl bg-white" aria-hidden="true" />
-  );
-}
-
 export default function PassCard({ pass, now, token, secondsLeft, interval, offline }: Props) {
   const clock = ukClock(now);
   return (
     <article aria-label="Your BSD Privilege Pass" className="overflow-hidden rounded-3xl bg-gradient-to-br from-teal-600 to-teal-900 p-5 shadow-xl ring-1 ring-white/20 motion-safe:animate-rise">
       <div className="flex items-start justify-between gap-3">
-        <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/25">{pass.levelLabel}</span>
-        <p className="text-right font-mono text-sm tabular-nums text-teal-50">
-          <span className="sr-only">{T.clockLabel} </span>
-          <span aria-hidden={false}>{clock.time}</span> <span className="text-xs">{clock.zone}</span>
-        </p>
+        <p className="text-xs font-semibold leading-snug text-white">{LIVE_PASS.card}</p>
+        {token && <span className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-green-800">{LIVE_PASS.live}</span>}
       </div>
-      <h2 className="mt-5 font-heading text-2xl font-bold text-white">{pass.name}</h2>
-      <p className="mt-2 text-sm font-semibold text-white">Status: {passStatus(pass.badge)}</p>
+      <p className="mt-3 font-mono text-sm tabular-nums text-teal-50"><span className="sr-only">{T.clockLabel} </span>{ukDate(now)}, {clock.time} {clock.zone}</p>
+      <div className="mt-4 flex items-center gap-3">
+        <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20 font-heading font-bold text-white ring-1 ring-white/30">{pass.initials}</span>
+        <div className="min-w-0">
+          <h2 className="font-heading text-2xl font-bold leading-tight text-white">{pass.name}</h2>
+          <p className="text-sm font-semibold text-white">Status: {passStatus(pass.badge)} <span className="font-normal text-teal-50">({pass.levelLabel})</span></p>
+        </div>
+      </div>
       <dl className="mt-3 grid grid-cols-2 gap-3 text-teal-50">
         <div>
-          <dt className="text-xs uppercase tracking-wide text-teal-100">{T.memberId}</dt>
+          <dt className="text-xs text-teal-50">{T.memberId}</dt>
           <dd className="font-mono text-sm font-semibold text-white">{pass.cardNumber}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wide text-teal-100">{T.postcodeArea}</dt>
+          <dt className="text-xs text-teal-50">{T.postcodeArea}</dt>
           <dd className="font-mono text-sm font-semibold text-white">{pass.district}</dd>
         </div>
       </dl>
       <div className="mt-5">
         {token ? (
           <>
-            <Qr token={token} />
+            <Qr text={token} label="Your pass QR code" />
             <div className="mt-3 flex items-center justify-center gap-3 text-sm text-white">
               <Ring left={secondsLeft} total={interval} />
               <span aria-hidden="true">

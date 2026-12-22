@@ -1,6 +1,7 @@
 "use client";
 
-import { DAYS, LANGUAGE_OPTIONS, STRUCTURE_OPTIONS } from "@/lib/directory-actions";
+import { AMENITY_OPTIONS, PAYMENT_OPTIONS } from "@/lib/search-filters";
+import { DAYS, hoursPayload, LANGUAGE_OPTIONS, STRUCTURE_OPTIONS } from "@/lib/directory-actions";
 import { PRIVACY_MODE_A, PRIVACY_MODE_B, PRIVACY_MODE_LABEL_FIELD, PRIVACY_RULE_NOTE } from "@/lib/shield-api";
 
 // Directory model upgrade (Master Document, Directory section 5): business structure, communication and privacy mode,
@@ -11,15 +12,64 @@ export type PrivacyHours = {
   structure: string;
   languages: string[];
   hours: Record<string, { open: string; close: string }>;
+  paymentMethods: string[];
+  amenities: string[];
+  facebook: string;
+  instagram: string;
+  tiktok: string;
 };
 
-export const emptyPrivacyHours: PrivacyHours = { communicationMode: "COMMERCIAL_PUBLIC", structure: "", languages: [], hours: {} };
+/** The listing's own values from the API, as the form holds them. */
+export const toPrivacyHours = (l: {
+  communicationMode?: PrivacyHours["communicationMode"]; structure?: string | null; languages?: string[]; hours?: Record<string, { open: string; close: string } | null> | null;
+  paymentMethods?: string[]; amenities?: string[]; facebook?: string | null; instagram?: string | null; tiktok?: string | null;
+}): PrivacyHours => ({
+  communicationMode: l.communicationMode ?? "COMMERCIAL_PUBLIC",
+  structure: l.structure ?? "",
+  languages: l.languages ?? [],
+  hours: Object.fromEntries(Object.entries(l.hours ?? {}).filter((e): e is [string, { open: string; close: string }] => !!e[1])),
+  paymentMethods: l.paymentMethods ?? [],
+  amenities: l.amenities ?? [],
+  facebook: l.facebook ?? "",
+  instagram: l.instagram ?? "",
+  tiktok: l.tiktok ?? "",
+});
+
+/** The same values as the owner and admin edit calls expect them. */
+export const privacyHoursBody = (v: PrivacyHours) => ({
+  communicationMode: v.communicationMode,
+  structure: v.structure || null,
+  languages: v.languages,
+  hoursJson: hoursPayload(v.hours),
+  paymentMethods: v.paymentMethods,
+  amenities: v.amenities,
+  facebook: v.facebook.trim(),
+  instagram: v.instagram.trim(),
+  tiktok: v.tiktok.trim(),
+});
+
+export const emptyPrivacyHours: PrivacyHours = { communicationMode: "COMMERCIAL_PUBLIC", structure: "", languages: [], hours: {}, paymentMethods: [], amenities: [], facebook: "", instagram: "", tiktok: "" };
 
 const label = "block text-sm font-semibold text-slate-900";
 const input = "mt-1 min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900";
 
-export default function PrivacyHoursFields({ value, onChange }: { value: PrivacyHours; onChange: (patch: Partial<PrivacyHours>) => void }) {
-  const toggleLang = (l: string) => onChange({ languages: value.languages.includes(l) ? value.languages.filter((x) => x !== l) : [...value.languages, l] });
+const SOCIALS = [["facebook", "Facebook"], ["instagram", "Instagram"], ["tiktok", "TikTok"]] as const;
+
+export default function PrivacyHoursFields({ value, onChange, errors = {} }: { value: PrivacyHours; onChange: (patch: Partial<PrivacyHours>) => void; errors?: Record<string, string | undefined> }) {
+  const toggled = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const checks = (key: "languages" | "paymentMethods" | "amenities", title: string, options: readonly string[]) => (
+    <fieldset>
+      <legend className={label}>{title} <span className="font-normal text-slate-700">(optional)</span></legend>
+      <div className="mt-1 flex flex-wrap gap-x-5">
+        {options.map((o) => (
+          <label key={o} className="flex min-h-12 items-center gap-2 text-base text-slate-900">
+            <input type="checkbox" checked={value[key].includes(o)} onChange={() => onChange({ [key]: toggled(value[key], o) })} className="h-5 w-5" />
+            {o === "Bengali" ? "Bengali (বাংলা)" : o}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
   const setDay = (k: string, part: "open" | "close", v: string) => onChange({ hours: { ...value.hours, [k]: { open: value.hours[k]?.open ?? "", close: value.hours[k]?.close ?? "", [part]: v } } });
   return (
     <div className="space-y-6">
@@ -31,14 +81,19 @@ export default function PrivacyHoursFields({ value, onChange }: { value: Privacy
         </select>
       </div>
 
+      {checks("languages", "Languages spoken", LANGUAGE_OPTIONS)}
+      {checks("paymentMethods", "Payment methods", PAYMENT_OPTIONS)}
+      {checks("amenities", "Amenities", AMENITY_OPTIONS)}
+
       <fieldset>
-        <legend className={label}>Languages spoken <span className="font-normal text-slate-700">(optional)</span></legend>
-        <div className="mt-1 flex flex-wrap gap-4">
-          {LANGUAGE_OPTIONS.map((l) => (
-            <label key={l} className="flex min-h-12 items-center gap-2 text-base text-slate-900">
-              <input type="checkbox" checked={value.languages.includes(l)} onChange={() => toggleLang(l)} className="h-5 w-5" />
-              {l === "Bengali" ? "Bengali (বাংলা)" : l}
-            </label>
+        <legend className={label}>Social media <span className="font-normal text-slate-700">(optional, page name or full address)</span></legend>
+        <div className="mt-2 grid gap-3 sm:grid-cols-3">
+          {SOCIALS.map(([k, name]) => (
+            <div key={k}>
+              <label htmlFor={k} className="text-sm font-medium text-slate-900">{name}</label>
+              <input id={k} value={value[k]} onChange={(e) => onChange({ [k]: e.target.value })} maxLength={300} autoCapitalize="none" spellCheck={false} placeholder="@yourpage" aria-invalid={errors[k] ? true : undefined} aria-describedby={errors[k] ? `${k}-error` : undefined} className={input} />
+              {errors[k] && <p id={`${k}-error`} className="mt-1 text-sm text-red-700">{errors[k]}</p>}
+            </div>
           ))}
         </div>
       </fieldset>

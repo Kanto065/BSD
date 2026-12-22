@@ -36,7 +36,7 @@ export function billToPence(text: string): number | null {
 export type VerifyReply =
   | { valid: false; reason: "invalid" | "expired" | "used" | "student_only" }
   | { valid: true; duplicate: true; secondsAgo: number }
-  | { valid: true; member: { memberId: string; name: string; postcodeDistrict: string; badge?: "STUDENT" | "MEMBER" }; offer: { title: string; percent: number | null; terms: string; studentOnly?: boolean; studentExtra?: string | null }; redemptionId: string };
+  | { valid: true; member: { memberId: string; name: string; postcodeDistrict: string; badge?: "STUDENT" | "VOLUNTEER" | "MEMBER" }; offer: { title: string; percent: number | null; terms: string; studentOnly?: boolean; studentExtra?: string | null }; redemptionId: string };
 
 export type Overlay = "valid" | "expired" | "invalid" | "duplicate";
 

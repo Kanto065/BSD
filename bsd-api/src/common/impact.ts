@@ -32,6 +32,19 @@ export const referenceCode = (now = new Date()) => `BC-VOL-${now.getUTCFullYear(
 export const initials = (name: string) =>
   name.trim().split(/\s+/).filter(Boolean).slice(0, 4).map((p) => p[0]!.toUpperCase() + ".").join(" ") || "-";
 
+// The names are the client's (leaderboard sample rows). CLIENT-REVIEW: which role earns which badge, and "Digital Volunteer", are ours.
+const ROLE_BADGE: Record<string, string> = { dropin: "Field Captain", survey: "Data Verifier", mentor: "Welcome Mentor", logistics: "Care Driver", care: "Hadiya Dispatcher", digital: "Digital Volunteer" };
+/** Role badges for the kinds of task a volunteer has approved hours in. */
+export const badgesFor = (roles: Iterable<string>): string[] => [...new Set(roles)].flatMap((r) => ROLE_BADGE[r] ?? []).sort();
+
+export const GEOFENCE_METRES = 200; // CLIENT-REVIEW: the document gives no radius
+/** Metres between two points on the ground. */
+export function metresBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const r = Math.PI / 180;
+  const h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - a.lng) * r) / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+}
+
 export type GuardStatus = "SAFE" | "AMBER" | "LOCKED";
 
 /** Part-time work (Jobs hub) plus approved field volunteering in one London week. Applies to students only. */

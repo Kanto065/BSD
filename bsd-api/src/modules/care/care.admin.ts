@@ -4,6 +4,9 @@ import type { Prisma } from "@prisma/client";
 import { openJson, type CarePii } from "../../common/care-crypto.js";
 import { verifyPassword } from "../../common/passwords.js";
 import { audit, idParams, invalid, page, pageQuery } from "../admin/admin.service.js";
+import { notify } from "../../common/notify.js";
+import { usePledge } from "./care.rules.js";
+import { londonDate, londonInstant } from "../../common/ukvi.js";
 import { SCRUB_AFTER_DAYS } from "../../common/care-scrub.js";
 import { CARE_CATEGORIES } from "./care.routes.js";
 import careExtrasAdmin from "./care.extras.admin.js";
@@ -22,6 +25,7 @@ const listQuery = pageQuery.extend({
   status: z.enum(STATUSES).optional(),
   category: z.enum(CARE_CATEGORIES).optional(),
   sector: z.string().trim().max(10).optional(), // outward code, e.g. SA1
+  q: z.string().trim().max(20).optional(), // ticket (#HD-104, HD-104, 104) or postcode
 });
 const decryptBody = z.object({ password: z.string().min(1).max(200) }).strict();
 const statusBody = z.object({ status: z.enum(STATUSES) }).strict();
@@ -38,7 +42,9 @@ const careAdminRoutes: FastifyPluginAsync = async (app) => {
     const q = listQuery.safeParse(req.query);
     if (!q.success) return invalid(reply, q.error);
     const lead = (LEADS as readonly string[]).includes(req.admin!.role);
+    const ticket = /^#?(?:HD-)?(\d{1,9})$/i.exec(q.data.q ?? "");
     const where: Prisma.CareRequestWhereInput = {
+      ...(ticket ? { ticketNo: Number(ticket[1]) } : q.data.q ? { sector: { startsWith: q.data.q.toUpperCase() } } : {}),
       ...(q.data.status ? { status: q.data.status } : {}),
       ...(q.data.category ? { category: q.data.category } : {}),
       ...(q.data.sector ? { sector: { startsWith: q.data.sector.toUpperCase() } } : {}),
@@ -53,6 +59,18 @@ const careAdminRoutes: FastifyPluginAsync = async (app) => {
       return { ...base, zone: r.zone, fullSector: r.sector, householdSize: r.householdSize, dietary: r.dietary, contactMode: r.contactMode, contact: r.contactHint, createdAt: r.createdAt, scrubbed: r.scrubbedAt !== null };
     });
     return { total, page: q.data.page, items };
+  });
+
+  app.get("/counts", staff, async () => {
+    const [y, m] = londonDate(new Date()).split("-").map(Number);
+    // scrubAt is set to the delivery time plus the retention, and is the only delivery date every request has.
+    const since = new Date(londonInstant(y!, m!, 1).getTime() + SCRUB_AFTER_DAYS * DAY);
+    const [pending, enRoute, deliveredMonth] = await Promise.all([
+      app.prisma.careRequest.count({ where: { status: "RECEIVED" } }),
+      app.prisma.careRequest.count({ where: { status: "DISPATCHED" } }),
+      app.prisma.careRequest.count({ where: { status: "DELIVERED", scrubAt: { gte: since } } }),
+    ]);
+    return { pending, enRoute, deliveredMonth };
   });
 
   app.post("/requests/:id/decrypt", { ...leads, config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req, reply) => {
@@ -90,13 +108,15 @@ const careAdminRoutes: FastifyPluginAsync = async (app) => {
     const row = await app.prisma.careRequest.findUnique({ where: { id: p.data.id }, select: { id: true, status: true, ticketNo: true, scrubbedAt: true } });
     if (!row) return reply.code(404).send({ error: "Not found." });
     const closing = body.data.status === "DELIVERED" || body.data.status === "CANCELLED";
-    await app.prisma.$transaction(async (tx) => {
+    const pledge = await app.prisma.$transaction(async (tx) => {
       await tx.careRequest.update({
         where: { id: row.id },
         data: { status: body.data.status, scrubAt: closing ? new Date(Date.now() + SCRUB_AFTER_DAYS * DAY) : null },
       });
       await audit(tx, req.admin!.id, "CARE_STATUS", "CareRequest", row.id, { ticket: row.ticketNo, from: row.status, to: body.data.status });
+      return body.data.status === "DELIVERED" ? usePledge(tx, row.id) : null;
     });
+    if (pledge) await notify(app.prisma, pledge.userId, pledge.note, req.log);
     return { ok: true, status: body.data.status };
   });
 };

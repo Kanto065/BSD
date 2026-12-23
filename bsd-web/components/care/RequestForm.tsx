@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Shield } from "lucide-react";
 import { CARE_CATEGORIES, CONTACT_MODES, DIETARY, HOUSEHOLD_SIZES, REQUEST_BANNER } from "@/lib/care";
+import { ALL_DISTRICTS } from "@/lib/search-filters";
 import { enqueue, pending, replay, resumeOutbox, takeDone, watchOutbox, type OutboxResult } from "@/lib/outbox";
 import { primaryBtn } from "@/components/care/ui";
 
@@ -23,9 +24,10 @@ const STEP_OF: Record<string, number> = { category: 1, householdSize: 2, dietary
 const input = "mt-1 min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-top-bar focus:outline-none focus:ring-2 focus:ring-top-bar/20";
 const choice = "flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-slate-300 bg-white p-3 has-[:checked]:border-impact-teal has-[:checked]:bg-teal-50";
 
-export default function RequestForm({ apiBase, initialCategory }: { apiBase: string; initialCategory?: string }) {
+export default function RequestForm({ apiBase, initialCategory, initialContact }: { apiBase: string; initialCategory?: string; initialContact?: string }) {
   const [step, setStep] = useState(1);
-  const [f, setF] = useState<Form>({ ...EMPTY, category: CARE_CATEGORIES.some((c) => c.value === initialCategory) ? initialCategory! : "" });
+  const [f, setF] = useState<Form>({ ...EMPTY, category: CARE_CATEGORIES.some((c) => c.value === initialCategory) ? initialCategory! : "", contactMode: CONTACT_MODES.some((c) => c.value === initialContact) ? initialContact! : EMPTY.contactMode });
+  const [outward = "", digit = ""] = f.sector.toUpperCase().split(" ");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [queued, setQueued] = useState<null | "saved" | "unsaved">(null);
@@ -67,7 +69,7 @@ export default function RequestForm({ apiBase, initialCategory }: { apiBase: str
     if (step === 1 && !f.category) e["category"] = "Choose one package.";
     if (step === 2 && !f.householdSize) e["householdSize"] = "Choose your household size.";
     if (step === 3) {
-      if (!/^[A-Za-z]{1,2}\d[A-Za-z\d]?( \d)?$/.test(f.sector.trim())) e["sector"] = "Enter your postcode area only, for example SA1 or SA1 2.";
+      if (!/^[A-Za-z]{1,2}\d[A-Za-z\d]?( \d)?$/.test(f.sector.trim())) e["sector"] = "Choose your postcode zone.";
       if (f.name.trim().length < 2) e["name"] = "Enter your name.";
       if (!/^\+?[\d\s()-]{7,20}$/.test(f.phone.trim())) e["phone"] = "Enter a phone number we can reach you on.";
       if (f.address.trim().length < 5) e["address"] = "Enter your address so a volunteer can find you.";
@@ -167,10 +169,21 @@ export default function RequestForm({ apiBase, initialCategory }: { apiBase: str
         <div className="space-y-4">
           <h2 className="font-heading text-lg font-bold text-navy-shell">Location Zone &amp; Contact Mode</h2>
           <p className="text-sm text-slate-700">Only the postcode area is shared with volunteers. Your name, phone number and address stay with the Safeguarding Lead.</p>
-          <label className="block text-sm font-semibold">Postcode area (for example SA1 or SA1 2)
-            <input value={f.sector} onChange={(e) => set("sector", e.target.value)} autoComplete="off" className={input} />
-            {err("sector")}
-          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-sm font-semibold">Postcode Zone
+              <select value={outward} onChange={(e) => set("sector", [e.target.value, digit].filter(Boolean).join(" "))} className={input}>
+                <option value="">Select Postcode Zone</option>
+                {ALL_DISTRICTS.map((d) => <option key={d}>{d}</option>)}
+              </select>
+            </label>
+            <label className="block text-sm font-semibold">Next digit (optional)
+              <select value={digit} disabled={!outward} onChange={(e) => set("sector", [outward, e.target.value].filter(Boolean).join(" "))} className={input}>
+                <option value="">Not sure</option>
+                {["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => <option key={d} value={d}>{outward ? `${outward} ${d}` : d}</option>)}
+              </select>
+            </label>
+          </div>
+          {err("sector")}
           <fieldset>
             <legend className="text-sm font-semibold">Preferred Contact Method</legend>
             <div className="mt-2 space-y-2">

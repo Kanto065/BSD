@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FAQ, buildSearchItems, mapsLink, normaliseTicket, searchCare } from "@/lib/care";
+import { milesBetweenDistricts } from "@/lib/near-api";
+import { FAQ, buildSearchItems, filterCare, mapsLink, normaliseTicket, searchCare } from "@/lib/care";
 import { isRetryable } from "@/lib/outbox";
 
 const hubs = [{ name: "Manselton Community Drop-In", location: "Manselton Area", district: "SA5", services: "Local warm space, free tea/coffee" }];
@@ -14,6 +15,18 @@ describe("care search", () => {
   it("finds warm hubs and requires every word", () => {
     expect(searchCare(items, "manselton warm")[0]?.title).toMatch(/Manselton/);
     expect(searchCare(items, "iftar manselton")).toEqual([]);
+  });
+  it("narrows by pill, area and status", () => {
+    const f = (o: object) => filterCare(items, { group: "", districts: [], status: [], ...o }).map((i) => i.title);
+    expect(f({ group: "hubs", districts: ["SA5"] })).toEqual(["Manselton Community Drop-In"]);
+    expect(f({ group: "hubs", districts: ["SA1"] })).toEqual([]);
+    expect(f({ group: "hubs", status: ["now"] })).toEqual([]);
+    expect(f({ group: "student", districts: ["SA1"], status: ["now", "free"] })).toHaveLength(1);
+  });
+  it("measures miles between postcode areas", () => {
+    expect(milesBetweenDistricts("SA1", "SA1")).toBe(0);
+    expect(milesBetweenDistricts("SA1", "SA2")).toBeCloseTo(2.5, 0);
+    expect(milesBetweenDistricts("SA1", "CF10")).toBeNull();
   });
   it("returns nothing for empty input", () => expect(searchCare(items, "  ")).toEqual([]));
 });

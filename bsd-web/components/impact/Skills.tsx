@@ -6,22 +6,22 @@ import { ApiError } from "@/lib/admin-session";
 import { card, field, label } from "@/components/hub/ui";
 import { impact, type Session, type SkillPost } from "@/lib/impact";
 
-export default function Skills({ apiBase }: { apiBase: string }) {
+export default function Skills({ apiBase, title = "" }: { apiBase: string; title?: string }) {
   return (
     <HubGate apiBase={apiBase} title="Sign in to use the Time Bank">
-      {(m) => <Inner apiBase={apiBase} myName={m.name} />}
+      {(m) => <Inner apiBase={apiBase} myName={m.name} title={title} />}
     </HubGate>
   );
 }
 
 const btn = "press min-h-12 rounded-full px-5 text-sm font-semibold";
 
-function Inner({ apiBase }: { apiBase: string; myName: string }) {
+function Inner({ apiBase, title }: { apiBase: string; myName: string; title: string }) {
   const [posts, setPosts] = useState<SkillPost[] | null>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [balance, setBalance] = useState<number | null>(null);
   const [msg, setMsg] = useState("");
-  const [f, setF] = useState({ kind: "OFFER", title: "", description: "" });
+  const [f, setF] = useState({ kind: "OFFER", title, description: "" });
   const load = useCallback(async () => {
     try {
       const [p, s, me] = await Promise.all([impact.skills(apiBase), impact.sessions(apiBase), impact.me(apiBase)]);

@@ -97,9 +97,15 @@ export const MEGA_MENU: MenuItem[] = [
       ]),
       hub("", "Travel & Mobility Guide", "/travel", [
         ["First Bus & Rail", "/travel#transit"],
-        ["Ride-Share", "/travel/rides"],
-        ["Airport Helper", "/travel#journeys"],
-        ["NVR/Flight Helper", "/travel#bangladesh"],
+        ["DVLA Cap Airport Ride", "/travel/rides"],
+        ["Swansea Newcomer Settlement Kit (First 7 Days)", "/travel#settle"],
+        ["Gower, Mumbles & Wales Tourism Signposts", "/travel#wales"],
+        ["No Visa Required (NVR) Walkthrough & Fees", "/travel#bangladesh"],
+        ["Airport-to-Region Transit Safety (Dhaka/Sylhet)", "/travel#bangladesh"],
+        ["Download Offline PDF Kit", "/travel/cheat-sheet"],
+        ["Privilege Pass Discounts", SITES.card.origin],
+        ["Halal Dining Directory", bsd("/search?q=halal")],
+        ["Consular Emergency Hotline", "tel:+442075840081"],
       ]),
     ],
   },
@@ -172,7 +178,7 @@ export const FAB_ACTIONS = [
   { label: "Post Housing", href: "/housing/post" },
   { label: "Post Job", href: "/jobs/post" },
   { label: "Ask Community", href: "/community-voice" },
-  { label: "Request Care", href: "/care/request" },
+  { label: "Request Care / Hadiya", href: "/care/request" },
   // No story or blog form exists yet, so this opens Community Voice.
   { label: "Submit Story / Blog", href: "/community-voice" },
 ] as const;
@@ -225,7 +231,7 @@ export const FOOTER = {
   governance: [
     { label: "Legal & Privacy Hub", note: "Terms, GDPR, Cookie Policy, Legal Disclaimer", href: "/legal" },
     { label: "Community & Platform Terms Hub", note: "Marketplace, Housing, Ride Disclaimers, Privilege Pass", href: "/terms" },
-    { label: "Governance & Trust Hub", note: "CIC Roadmap, Merchant Rules, Safeguarding, Dispute Resolution", href: "/governance" },
+    { label: "Governance & Trust Hub", note: "CIC Roadmap, Merchant Rules, Safeguarding, Volunteering Rules, Dispute Resolution", href: "/governance" },
     { label: "Event & Ticketing Terms", note: "Event Terms, Ticketing Terms", href: "/terms#events" },
     { label: "Community Standards / Moderation Policy", note: "What you can post and how reports are handled", href: "/governance#standards" },
     { label: "Safeguarding & Volunteer Policy", note: "Safeguarding, Volunteering Rules", href: "/governance#safeguarding" },

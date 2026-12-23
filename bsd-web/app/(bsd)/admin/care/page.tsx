@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { useSession } from "@/lib/admin-session";
 import { CARE_CATEGORIES, HOUSEHOLD_SIZES, categoryLabel } from "@/lib/care";
@@ -24,13 +25,16 @@ const sizeLabel = (v?: string) => HOUSEHOLD_SIZES.find((h) => h.value === v)?.la
 
 export default function CareVaultPage() {
   const { api, admin } = useSession();
+  const router = useRouter();
   const lead = admin?.role === "SAFEGUARDING_LEAD" || admin?.role === "SUPER_ADMIN";
   const allowed = lead || admin?.role === "COORDINATOR";
   const [status, setStatus] = useState("");
   const [category, setCategory] = useState("");
   const [sector, setSector] = useState("");
+  const [q, setQ] = useState("");
+  const counts = useAdminData<{ pending: number; enRoute: number; deliveredMonth: number }>(allowed ? "/care/counts" : null);
   const [pageNo, setPageNo] = useState(1);
-  const qs = new URLSearchParams({ page: String(pageNo), ...(status ? { status } : {}), ...(category ? { category } : {}), ...(sector.trim() ? { sector: sector.trim() } : {}) });
+  const qs = new URLSearchParams({ page: String(pageNo), ...(status ? { status } : {}), ...(category ? { category } : {}), ...(sector.trim() ? { sector: sector.trim() } : {}), ...(q.trim() ? { q: q.trim() } : {}) });
   const { data, error, loading, reload } = useAdminData<{ items: Row[]; total: number }>(allowed ? `/care/requests?${qs}` : null);
   const [reviewId, setReviewId] = useState<string | null>(null);
   const review = data?.items.find((r) => r.id === reviewId) ?? null; // read from the list so a status change shows at once
@@ -42,7 +46,17 @@ export default function CareVaultPage() {
     setActionError(null);
     try {
       await api(`/care/requests/${id}/status`, { method: "PATCH", body: { status: next } });
-      await reload();
+      await Promise.all([reload(), counts.reload()]);
+    } catch (e) {
+      setActionError(e);
+    }
+  }
+
+  // The dispatch form lists reviewed and packed requests, so a new one is marked reviewed first.
+  async function dispatch(r: Row) {
+    try {
+      if (r.status === "RECEIVED") await api(`/care/requests/${r.id}/status`, { method: "PATCH", body: { status: "REVIEWED" } });
+      router.push(`/admin/care/delivery#${r.id}`);
     } catch (e) {
       setActionError(e);
     }
@@ -55,7 +69,20 @@ export default function CareVaultPage() {
       <PageTitle sub={lead ? "Contact details are masked. Open a request with your password to see the personal details for 60 seconds." : "You can see the ticket, postcode area, package and status. Personal details are not available to your role."}>
         Community Care vault
       </PageTitle>
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+      {counts.data && (
+        <dl className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {([["Pending Requests", counts.data.pending, "RECEIVED"], ["En Route", counts.data.enRoute, "DISPATCHED"], ["Delivered (Month)", counts.data.deliveredMonth, "DELIVERED"]] as const).map(([l, n, s]) => (
+            <div key={l} className="rounded-xl border border-slate-200 bg-white p-4">
+              <dt className="text-sm text-slate-600">{l}</dt>
+              <dd className="flex items-baseline justify-between"><span className="text-2xl font-bold tabular-nums text-brand-navy">{n}</span><button type="button" className="min-h-11 text-sm font-semibold text-brand-navy underline" onClick={() => { setStatus(s); setPageNo(1); }}>Show</button></dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <div className="mb-4 grid gap-3 sm:grid-cols-4">
+        <label className="text-sm font-semibold text-slate-700">Search Ticket/Postcode
+          <input value={q} onChange={(e) => { setQ(e.target.value); setPageNo(1); }} placeholder="#HD-104" className={inputClass} />
+        </label>
         <label className="text-sm font-semibold text-slate-700">Status
           <select value={status} onChange={(e) => { setStatus(e.target.value); setPageNo(1); }} className={inputClass}>
             <option value="">All</option>
@@ -102,6 +129,7 @@ export default function CareVaultPage() {
                 </td>
                 <td className="px-4 py-3 text-right">
                   {lead && !r.scrubbed && <button type="button" onClick={() => setReviewId(r.id)} className={`${buttonClass} min-h-[44px] border border-slate-300 bg-white text-brand-navy hover:bg-slate-50`}>Review</button>}
+                  {lead && !r.scrubbed && ["RECEIVED", "REVIEWED", "PACKED"].includes(r.status) && <button type="button" onClick={() => void dispatch(r)} className={`${buttonClass} ml-2 min-h-[44px] bg-brand-navy text-white`}>Approve &amp; Dispatch</button>}
                   {lead && r.scrubbed && <span className="text-xs text-slate-600">Details removed</span>}
                 </td>
               </tr>

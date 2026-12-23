@@ -8,9 +8,10 @@ import { ImageRejected } from "../../common/images.js";
 import { sanitizeText } from "../../common/sanitize.js";
 import { sensitiveFindings } from "../../common/voice.js";
 import { idParams, invalid } from "../admin/admin.service.js";
+import { notify } from "../../common/notify.js";
 import { issueReferences } from "../impact/impact.routes.js";
 import { MarketError, readMultipart } from "../market/market.listings.js";
-import { CARE_CATEGORY_LIST, DELIVERY_CREDITS, gratitudeBadge, pinVisible, type Recipient } from "./care.rules.js";
+import { CARE_CATEGORY_LIST, DELIVERY_CREDITS, gratitudeBadge, pinVisible, type Recipient, usePledge } from "./care.rules.js";
 
 // C4 blind delivery (volunteer side), the gratitude wall and sponsorship pledges. Registered inside care.routes.ts.
 // A volunteer sees a ticket, package, area, a masked contact hint and, only inside the delivery window, a map pin.
@@ -18,6 +19,9 @@ import { CARE_CATEGORY_LIST, DELIVERY_CREDITS, gratitudeBadge, pinVisible, type 
 
 const DAY = 86_400_000;
 const RECIPIENTS = ["STUDENT", "FAMILY", "NEWCOMER", "SPONSOR"] as const;
+
+const LISTENING_LANGUAGES = ["English", "Bangla", "Sylheti"] as const; // CLIENT-REVIEW
+const LISTENING_TIMES = ["Morning", "Afternoon", "Evening"] as const;
 
 const gratitudeBody = z.object({
   message: z.string().trim().min(20, "Write at least 20 characters.").max(300, "Keep this to 300 characters."),
@@ -87,6 +91,20 @@ const careExtras: FastifyPluginAsync = async (app) => {
   app.get("/care/pledges/mine", { preHandler: member }, async (req) => {
     const rows = await db.careSponsorship.findMany({ where: { userId: req.user!.id }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, quantity: true, confirmed: true, createdAt: true, pack: { select: { title: true, pricePence: true } } } });
     return { items: rows };
+  });
+
+  // ---- listening chat: a member asks for one, a lead gets in touch by email. No reason is asked for or stored. ----
+
+  app.get("/care/listening", { preHandler: member }, async (req) => ({ open: !!(await db.listeningRequest.findUnique({ where: { userId: req.user!.id }, select: { id: true } })) }));
+  app.post("/care/listening", { preHandler: member, config: { rateLimit: { max: 5, timeWindow: "1 hour" } } }, async (req, reply) => {
+    const b = z.object({ language: z.enum(LISTENING_LANGUAGES), bestTime: z.enum(LISTENING_TIMES) }).strict().safeParse(req.body);
+    if (!b.success) return invalid(reply, b.error);
+    await db.listeningRequest.upsert({ where: { userId: req.user!.id }, create: { userId: req.user!.id, ...b.data }, update: b.data });
+    return reply.code(201).send({ ok: true });
+  });
+  app.delete("/care/listening", { preHandler: member }, async (req) => {
+    await db.listeningRequest.deleteMany({ where: { userId: req.user!.id } });
+    return { ok: true };
   });
 
   // ---- C4 volunteer side ----
@@ -175,11 +193,13 @@ const careExtras: FastifyPluginAsync = async (app) => {
     if (!j) return nf(reply);
     if (j.status === "DELIVERED") return reply.code(409).send({ error: "Already marked as delivered." });
     const now = new Date();
-    await db.$transaction(async (tx) => {
+    const pledge = await db.$transaction(async (tx) => {
       const job = await tx.careJob.update({ where: { id: j.id }, data: { status: "DELIVERED", deliveredAt: now, pinExpiresAt: new Date(now.getTime() + 15 * 60_000) }, select: { requestId: true } });
       await tx.careRequest.update({ where: { id: job.requestId }, data: { status: "DELIVERED", scrubAt: new Date(now.getTime() + SCRUB_AFTER_DAYS * DAY) } });
       await tx.impactCreditLedger.createMany({ data: [{ userId: req.user!.id, credits: DELIVERY_CREDITS, reason: "CARE_DELIVERY", sourceId: j.id }], skipDuplicates: true });
+      return usePledge(tx, job.requestId);
     });
+    if (pledge) await notify(db, pledge.userId, pledge.note, req.log);
     await issueReferences(db, req.user!.id);
     return { ok: true, credits: DELIVERY_CREDITS, pinGoneAt: new Date(now.getTime() + 15 * 60_000) };
   });

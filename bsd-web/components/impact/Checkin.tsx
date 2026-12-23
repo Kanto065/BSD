@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import HubGate from "@/components/hub/HubGate";
 import { ApiError } from "@/lib/admin-session";
 import { card, field, label } from "@/components/hub/ui";
-import { impact } from "@/lib/impact";
+import { impact, visitText } from "@/lib/impact";
 
 // The poster QR opens /volunteer/checkin?t=TOKEN. One scan checks in, the next scan at the place checks out.
 
@@ -26,7 +26,7 @@ function Inner({ apiBase }: { apiBase: string }) {
     setBusy(true);
     try {
       const r = await impact.checkin(apiBase, token.trim());
-      setRes({ ok: true, text: r.action === "IN" ? `Checked in to ${r.title}. Scan the same code again when you finish.` : `Checked out of ${r.title}. ${r.minutes} minutes were added to your hours.` });
+      setRes({ ok: true, text: visitText(r) });
     } catch (e) {
       setRes({ ok: false, text: e instanceof ApiError ? e.message : "Could not check in." });
     } finally {

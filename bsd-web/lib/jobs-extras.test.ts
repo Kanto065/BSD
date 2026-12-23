@@ -11,6 +11,7 @@ describe("jobs extras", () => {
     expect(t).not.toContain("VOLUNTEERING");
     expect(cvText({ ...cv, includeVolunteering: true }, 3)).toContain("3 verified community volunteering hours");
     expect(cvText({ ...cv, includeVolunteering: true }, 0)).not.toContain("VOLUNTEERING");
+    expect(cvText({ ...cv, includeVolunteering: true }, 12, { badges: ["Field Captain"], references: [{ code: "BC-VOL-2026-1", tier: "BRONZE" }] })).toMatch(/Badges: Field Captain\nBronze reference BC-VOL-2026-1, check it at https?:.*\/verify\/BC-VOL-2026-1/);
   });
   it("builds a cover letter from the member's own words", () => {
     expect(letterErrors({ name: "", role: "", company: "", why: "", strengths: "", availability: "" })).toMatchObject({ name: expect.any(String), role: expect.any(String), company: expect.any(String) });

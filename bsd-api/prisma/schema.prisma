@@ -376,93 +376,94 @@ enum AccountType {
 }
 
 model User {
-  id                   String                @id @default(cuid())
-  name                 String
-  email                String                @unique
-  passwordHash         String
-  postcode             String
-  postcodeDistrict     String
-  createdAt            DateTime              @default(now())
-  lastLoginAt          DateTime?
-  failedLoginCount     Int                   @default(0)
-  lockedUntil          DateTime?
-  tokenVersion         Int                   @default(0) // bumped on password change, which ends every session
-  accountType          AccountType           @default(GENERAL)
-  phone                String? // optional contact number, never used to sign in
-  deletedAt            DateTime? // set when the member deletes the account, see DELETE /auth/me
-  modules              UserModule[]
-  badges               UserBadge[]
-  businessProfile      BusinessProfile?
-  businesses           Business[]            @relation("BusinessOwner")
-  categories           Category[]            @relation("CategorySubmitter")
-  studentVerifications StudentVerification[]
-  claimRequests        ListingClaimRequest[]
-  privilegeCard        PrivilegeCard?
-  marketListings       MarketListing[]
-  marketSaves          MarketSave[]
-  marketReports        MarketReport[]
-  supportTickets       SupportTicket[]
-  careJobs             CareJob[]
-  careSponsorships     CareSponsorship[]
-  persona              Persona? // MOD-004: Student, Newcomer or Family view, remembered across BayConnect
-  onboardRole          OnboardRole? // migration 38: the 3-question card on the hub homepage
-  onboardSector        String? // outward code picked on that card, SA1 to SA34
-  onboardNeed          OnboardNeed?
-  onboardedAt          DateTime? // set when the card is answered or skipped, so it shows only once
-  checklistProgress    ChecklistProgress[]
-  portalRefs           PortalRef[]
-  mentorRequests       MentorRequest[]
-  portalExtraRequests  PortalExtraRequest[]
-  welcomePackRequests  WelcomePackRequest[]
-  employerProfile      EmployerProfile?
-  jobApplications      JobApplication[]
-  jobSaves             JobSave[]
-  workHourLogs         WorkHourLog[]
-  housingListings      HousingListing[]
-  housingSaves         HousingSave[]
-  housingReports       HousingReport[]
-  housingMessagesSent  HousingMessage[]      @relation("HousingMessageFrom")
-  shieldSent           ShieldMessage[]       @relation("ShieldFrom")
-  shieldReceived       ShieldMessage[]       @relation("ShieldTo")
-  housingMessagesGot   HousingMessage[]      @relation("HousingMessageTo")
-  voicePosts           VoicePost[]           @relation("VoiceAuthor")
-  voiceAnswers         VoiceAnswer[]         @relation("VoiceAnswerAuthor")
-  voiceHelpful         VoiceHelpful[]
-  voiceSaves           VoiceSave[]
-  voiceReports         VoiceReport[]
-  voiceSignatures      VoiceSignature[]
-  voiceProfile         VoiceProfile?
-  creditLedger         ImpactCreditLedger[]
-  events               Event[]
-  eventTickets         EventTicket[]
-  travelRides          TravelRide[]
-  travelChecklist      TravelChecklist?
-  volunteerProfile     VolunteerProfile?
-  volLogs              VolLog[]
-  volReferences        VolReference[]
-  skillPosts           SkillPost[]
-  skillProvided        SkillSession[]        @relation("SkillProvider")
-  skillLearned         SkillSession[]        @relation("SkillLearner")
-  voiceClaims          VoiceClaim[]
-  voiceClaimMessages   VoiceClaimMessage[]
-  voiceSupports        VoiceSupport[]
+  id                    String                 @id @default(cuid())
+  name                  String
+  email                 String                 @unique
+  passwordHash          String
+  postcode              String
+  postcodeDistrict      String
+  createdAt             DateTime               @default(now())
+  lastLoginAt           DateTime?
+  failedLoginCount      Int                    @default(0)
+  lockedUntil           DateTime?
+  tokenVersion          Int                    @default(0) // bumped on password change, which ends every session
+  accountType           AccountType            @default(GENERAL)
+  phone                 String? // optional contact number, never used to sign in
+  deletedAt             DateTime? // set when the member deletes the account, see DELETE /auth/me
+  modules               UserModule[]
+  badges                UserBadge[]
+  businessProfile       BusinessProfile?
+  businesses            Business[]             @relation("BusinessOwner")
+  categories            Category[]             @relation("CategorySubmitter")
+  studentVerifications  StudentVerification[]
+  claimRequests         ListingClaimRequest[]
+  privilegeCard         PrivilegeCard?
+  marketListings        MarketListing[]
+  marketSaves           MarketSave[]
+  marketReports         MarketReport[]
+  supportTickets        SupportTicket[]
+  careJobs              CareJob[]
+  careSponsorships      CareSponsorship[]
+  persona               Persona? // MOD-004: Student, Newcomer or Family view, remembered across BayConnect
+  onboardRole           OnboardRole? // migration 38: the 3-question card on the hub homepage
+  onboardSector         String? // outward code picked on that card, SA1 to SA34
+  onboardNeed           OnboardNeed?
+  onboardedAt           DateTime? // set when the card is answered or skipped, so it shows only once
+  checklistProgress     ChecklistProgress[]
+  portalRefs            PortalRef[]
+  mentorRequests        MentorRequest[]
+  portalExtraRequests   PortalExtraRequest[]
+  welcomePackRequests   WelcomePackRequest[]
+  employerProfile       EmployerProfile?
+  jobApplications       JobApplication[]
+  jobSaves              JobSave[]
+  workHourLogs          WorkHourLog[]
+  housingListings       HousingListing[]
+  housingSaves          HousingSave[]
+  housingReports        HousingReport[]
+  housingMessagesSent   HousingMessage[]       @relation("HousingMessageFrom")
+  shieldSent            ShieldMessage[]        @relation("ShieldFrom")
+  shieldReceived        ShieldMessage[]        @relation("ShieldTo")
+  housingMessagesGot    HousingMessage[]       @relation("HousingMessageTo")
+  voicePosts            VoicePost[]            @relation("VoiceAuthor")
+  voiceAnswers          VoiceAnswer[]          @relation("VoiceAnswerAuthor")
+  voiceHelpful          VoiceHelpful[]
+  voiceSaves            VoiceSave[]
+  voiceReports          VoiceReport[]
+  voiceSignatures       VoiceSignature[]
+  voiceProfile          VoiceProfile?
+  creditLedger          ImpactCreditLedger[]
+  events                Event[]
+  eventTickets          EventTicket[]
+  travelRides           TravelRide[]
+  travelChecklist       TravelChecklist?
+  listeningRequest      ListeningRequest?
+  volunteerProfile      VolunteerProfile?
+  volLogs               VolLog[]
+  volReferences         VolReference[]
+  skillPosts            SkillPost[]
+  skillProvided         SkillSession[]         @relation("SkillProvider")
+  skillLearned          SkillSession[]         @relation("SkillLearner")
+  voiceClaims           VoiceClaim[]
+  voiceClaimMessages    VoiceClaimMessage[]
+  voiceSupports         VoiceSupport[]
   eventVolunteerSignups EventVolunteerSignup[]
-  eventMemberVoices    EventMemberVoice[]
-  housingVaults        HousingVault[]
-  roommateProfile      RoommateProfile?
-  subletConsents       SubletConsent[]
-  jobCv                JobCv?
-  jobVault             JobVault?
-  jobCoverApplies      JobCoverApply[]
-  jobCoverSaves        JobCoverSave[]
-  jobStaff             JobStaff[]
-  jobSwaps             JobSwap[]
-  jobChats             JobChat[]
-  jobChatMessages      JobChatMessage[]
-  notifications        Notification[]
-  savedItems           SavedItem[]
-  notifyEmail          NotificationGroup[]   @default([]) // My BayConnect settings: groups the member wants by email
-  notifyPush           NotificationGroup[]   @default([]) // and by push. Stored only: nothing sends email or push yet.
+  eventMemberVoices     EventMemberVoice[]
+  housingVaults         HousingVault[]
+  roommateProfile       RoommateProfile?
+  subletConsents        SubletConsent[]
+  jobCv                 JobCv?
+  jobVault              JobVault?
+  jobCoverApplies       JobCoverApply[]
+  jobCoverSaves         JobCoverSave[]
+  jobStaff              JobStaff[]
+  jobSwaps              JobSwap[]
+  jobChats              JobChat[]
+  jobChatMessages       JobChatMessage[]
+  notifications         Notification[]
+  savedItems            SavedItem[]
+  notifyEmail           NotificationGroup[]    @default([]) // My BayConnect settings: groups the member wants by email
+  notifyPush            NotificationGroup[]    @default([]) // and by push. Stored only: nothing sends email or push yet.
 }
 
 // The saved business details of one member, reused to prefill forms. Json until a field needs to be queried.
@@ -762,19 +763,19 @@ model MarketReport {
 }
 
 model SupportTicket {
-  id         String         @id @default(cuid())
-  number     String         @unique // "#BC-0001", from the support_ticket_seq sequence
-  userId     String
-  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category   String
-  message    String
-  listingId  String?
-  listing    MarketListing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
-  status     TicketStatus   @default(OPEN)
-  adminReply String?
+  id            String         @id @default(cuid())
+  number        String         @unique // "#BC-0001", from the support_ticket_seq sequence
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      String
+  message       String
+  listingId     String?
+  listing       MarketListing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  status        TicketStatus   @default(OPEN)
+  adminReply    String?
   screenshotKey String? // private storage, read only through the admin API
-  createdAt  DateTime       @default(now())
-  updatedAt  DateTime       @updatedAt
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   @@index([userId])
   @@index([status])
@@ -850,9 +851,12 @@ model CareRequest {
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
   job             CareJob?
+  sponsorshipId   String? // the confirmed pledge this delivery used, set on delivery
+  sponsorship     CareSponsorship?  @relation(fields: [sponsorshipId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
   @@index([scrubAt])
+  @@index([sponsorshipId])
 }
 
 // A blind delivery job. The volunteer sees the ticket, package, outward code and, during the window only, a map pin.
@@ -911,8 +915,20 @@ model CareSponsorship {
   confirmed   Boolean         @default(false)
   confirmedAt DateTime?
   createdAt   DateTime        @default(now())
+  requests    CareRequest[]
 
   @@index([packId, confirmed])
+}
+
+// "Request Listening Chat". Holds no reason and no message: only that a member wants a chat, in which language and when.
+// The row is deleted as soon as a lead marks the member as contacted.
+model ListeningRequest {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  language  String
+  bestTime  String
+  createdAt DateTime @default(now())
 }
 
 model GratitudeNote {
@@ -1511,38 +1527,38 @@ enum VoiceStatus {
 }
 
 model VoicePost {
-  id             String           @id @default(cuid())
-  ref            Int              @unique @default(autoincrement()) // shown as #BC-VOICE-<ref>
-  authorId       String
-  author         User             @relation("VoiceAuthor", fields: [authorId], references: [id], onDelete: Cascade)
-  type           VoiceType
-  category       VoiceCategory
-  sector         String // outward code, e.g. SA1
-  title          String
-  body           String
-  anonymous      Boolean          @default(false)
-  status         VoiceStatus      @default(PENDING)
-  pinned         Boolean          @default(false)
-  reportCount    Int              @default(0)
-  rejectReason   String?
-  bestAnswerId   String?
-  creditsAwarded Int              @default(0)
-  resolvedAt     DateTime?
-  convertedAt    DateTime?
-  closesAt       DateTime? // petitions only: signatures stop after this
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
-  answers        VoiceAnswer[]
-  saves          VoiceSave[]
-  reports        VoiceReport[]
-  signatures     VoiceSignature[]
+  id                String           @id @default(cuid())
+  ref               Int              @unique @default(autoincrement()) // shown as #BC-VOICE-<ref>
+  authorId          String
+  author            User             @relation("VoiceAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  type              VoiceType
+  category          VoiceCategory
+  sector            String // outward code, e.g. SA1
+  title             String
+  body              String
+  anonymous         Boolean          @default(false)
+  status            VoiceStatus      @default(PENDING)
+  pinned            Boolean          @default(false)
+  reportCount       Int              @default(0)
+  rejectReason      String?
+  bestAnswerId      String?
+  creditsAwarded    Int              @default(0)
+  resolvedAt        DateTime?
+  convertedAt       DateTime?
+  closesAt          DateTime? // petitions only: signatures stop after this
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  answers           VoiceAnswer[]
+  saves             VoiceSave[]
+  reports           VoiceReport[]
+  signatures        VoiceSignature[]
   challengeQuestion String?
   challengeHash     String?
   helpKind          String?
   draftFor          String?
-  claims        VoiceClaim[]
-  supports      VoiceSupport[]
-  viewCount     Int              @default(0)
+  claims            VoiceClaim[]
+  supports          VoiceSupport[]
+  viewCount         Int              @default(0)
 
   @@index([status, type, createdAt])
   @@index([authorId])
@@ -1725,10 +1741,10 @@ enum EventTicketStatus {
 }
 
 model Event {
-  id                String            @id @default(cuid())
-  ref               String            @unique // "BC-EVT-2026-8842", shown to the public and in the WhatsApp message
+  id                String               @id @default(cuid())
+  ref               String               @unique // "BC-EVT-2026-8842", shown to the public and in the WhatsApp message
   organiserId       String
-  organiser         User              @relation(fields: [organiserId], references: [id], onDelete: Cascade)
+  organiser         User                 @relation(fields: [organiserId], references: [id], onDelete: Cascade)
   title             String
   description       String
   category          EventCategory
@@ -1738,23 +1754,23 @@ model Event {
   postcode          String
   postcodeDistrict  String
   capacity          Int
-  prayerRoom        Boolean           @default(false)
-  halalCatering     Boolean           @default(false)
-  familyFriendly    Boolean           @default(false)
-  wheelchairAccess  Boolean           @default(false)
-  pramFriendly      Boolean           @default(false)
-  separateSeating   Boolean           @default(false)
-  newcomerFriendly  Boolean           @default(false)
-  studentFriendly   Boolean           @default(false)
+  prayerRoom        Boolean              @default(false)
+  halalCatering     Boolean              @default(false)
+  familyFriendly    Boolean              @default(false)
+  wheelchairAccess  Boolean              @default(false)
+  pramFriendly      Boolean              @default(false)
+  separateSeating   Boolean              @default(false)
+  newcomerFriendly  Boolean              @default(false)
+  studentFriendly   Boolean              @default(false)
   organiserName     String
   organiserWhatsapp String
   imageKey          String?
   imageThumbKey     String?
   imageWidth        Int?
   imageHeight       Int?
-  status            EventStatus       @default(PENDING)
+  status            EventStatus          @default(PENDING)
   decisionReason    String? // why it was declined or cancelled, shown to the organiser
-  createdAt         DateTime          @default(now())
+  createdAt         DateTime             @default(now())
   ticketTypes       EventTicketType[]
   tickets           EventTicket[]
   volunteerRoles    EventVolunteerRole[]
@@ -1881,6 +1897,7 @@ model TravelRide {
   originZone      String // postcode district only, e.g. SA1
   destinationKey  String
   destinationName String
+  inbound         Boolean     @default(false) // true: from the destination place back to originZone
   departureAt     DateTime
   totalSeats      Int
   seatsAvailable  Int
@@ -1963,6 +1980,7 @@ model VolunteerProfile {
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   zone        String // postcode district, the only place shown on the leaderboard
   leaderboard Boolean  @default(false) // appears on the monthly board only when the member opts in
+  publicName  Boolean  @default(false) // full name on the public verify page, opt in
   joinedAt    DateTime @default(now())
 }
 
@@ -1979,6 +1997,8 @@ model VolOpportunity {
   creditMinutes Int // the time one finished task is worth
   fieldTask     Boolean    @default(true) // counts for the UKVI lock
   buddy         Boolean    @default(false)
+  lat           Float? // set by an admin for the optional location check-in, never in a public response
+  lng           Float?
   qrToken       String     @unique // printed on the poster at the location
   open          Boolean    @default(true)
   createdAt     DateTime   @default(now())
@@ -2054,14 +2074,14 @@ model SkillSession {
 // ---------------------------------------------------------------------------------------------------------------
 
 model EventVolunteerRole {
-  id        String                  @id @default(cuid())
+  id        String                 @id @default(cuid())
   eventId   String
-  event     Event                   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event     Event                  @relation(fields: [eventId], references: [id], onDelete: Cascade)
   title     String
   details   String?
   slots     Int
   minutes   Int // time credited when the organiser checks the volunteer in
-  createdAt DateTime                @default(now())
+  createdAt DateTime               @default(now())
   signups   EventVolunteerSignup[]
 
   @@index([eventId])
@@ -2121,27 +2141,27 @@ model EventMilestone {
 // ---------------------------------------------------------------------------------------------------------------
 
 model HousingVault {
-  id        String               @id @default(cuid())
+  id        String              @id @default(cuid())
   userId    String
-  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   label     String
-  createdAt DateTime             @default(now())
+  createdAt DateTime            @default(now())
   photos    HousingVaultPhoto[]
 
   @@index([userId])
 }
 
 model HousingVaultPhoto {
-  id        String       @id @default(cuid())
-  vaultId   String
-  vault     HousingVault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
-  room      String
-  note      String?
-  key       String // private object storage key
-  sha256    String
-  width     Int
-  height    Int
-  takenAt   DateTime     @default(now())
+  id      String       @id @default(cuid())
+  vaultId String
+  vault   HousingVault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  room    String
+  note    String?
+  key     String // private object storage key
+  sha256  String
+  width   Int
+  height  Int
+  takenAt DateTime     @default(now())
 
   @@index([vaultId, takenAt])
 }
@@ -2244,20 +2264,20 @@ model JobVault {
 }
 
 model JobCover {
-  id               String           @id @default(cuid())
+  id               String          @id @default(cuid())
   employerId       String
-  employer         EmployerProfile  @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  employer         EmployerProfile @relation(fields: [employerId], references: [id], onDelete: Cascade)
   title            String
   note             String
   payPence         Int
   startsAt         DateTime
   postcodeDistrict String
-  status           String           @default("OPEN") // OPEN, FILLED or CLOSED
+  status           String          @default("OPEN") // OPEN, FILLED or CLOSED
   expiresAt        DateTime
-  createdAt        DateTime         @default(now())
+  createdAt        DateTime        @default(now())
   applies          JobCoverApply[]
   hours            Float? // length of the shift
-  rightToWork      Boolean          @default(true)
+  rightToWork      Boolean         @default(true)
   saves            JobCoverSave[]
   chats            JobChat[]
 

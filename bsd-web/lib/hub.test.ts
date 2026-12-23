@@ -69,7 +69,7 @@ describe("hub modules and stub routes", () => {
 
 describe("FAB sheet", () => {
   it("has the six actions of the document and WhatsApp Support only inside the sheet", () => {
-    expect(FAB_ACTIONS.map((a) => a.label)).toEqual(["Post Business", "Post Item", "Post Housing", "Post Job", "Ask Community", "Request Care", "Submit Story / Blog"]);
+    expect(FAB_ACTIONS.map((a) => a.label)).toEqual(["Post Business", "Post Item", "Post Housing", "Post Job", "Ask Community", "Request Care / Hadiya", "Submit Story / Blog"]);
     expect(FAB_WHATSAPP.label).toBe("WhatsApp Support");
     expect(fabActions("/events/new")[0]!.label).toBe("Host an Event");
     expect(fabActions("/community-voice")).toHaveLength(6);

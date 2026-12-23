@@ -82,8 +82,8 @@ export const WELLBEING = {
     { label: "Call Samaritans 116 123", tel: "tel:116123" },
   ],
 } as const;
-// CLIENT-REVIEW: Request Listening Chat is not built yet, so it opens the contact form.
-export const LISTENING_HREF = `${SITES.bsd.origin}/contact`;
+export const LISTENING_HREF = "/care/wellbeing#listening";
+export const LISTENING = { languages: ["English", "Bangla", "Sylheti"], times: ["Morning", "Afternoon", "Evening"] } as const; // same lists as the API. CLIENT-REVIEW
 
 export const NETWORK = {
   title: "Connected BayConnect Support Network",
@@ -128,10 +128,10 @@ export const SPONSOR = {
     "You will never see recipient identities, and recipients will never see yours. 100% dignified & confidential community sharing.",
   ],
   packs: [
-    { title: "Ramadan Iftar Pack", price: "£15.00", line: "Funds 1 full family Iftar" },
-    { title: "Eid Festivity Share", price: "£20.00", line: "Traditional Eid celebration" },
-    { title: "Winter Warmth Kit", price: "£25.00", line: "Thermal gear & blankets" },
-    { title: "Student Exam Care Kit", price: "£10.00", line: "Energy & study nutrition" },
+    { category: "RAMADAN_IFTAR", title: "Ramadan Iftar Pack", price: "£15.00", line: "Funds 1 full family Iftar" },
+    { category: "EID_FESTIVITY", title: "Eid Festivity Share", price: "£20.00", line: "Traditional Eid celebration" },
+    { category: "WINTER_WARMTH", title: "Winter Warmth Kit", price: "£25.00", line: "Thermal gear & blankets" },
+    { category: "STUDENT_EXAM", title: "Student Exam Care Kit", price: "£10.00", line: "Energy & study nutrition" },
   ],
   zeroFee: "100% Zero Admin Fees: Every single penny goes directly into purchasing care items for local South Wales residents.",
   dropOff: "Drop Off Unopened Groceries at Partner Merchant / Mosque",
@@ -141,10 +141,24 @@ export const SPONSOR = {
 export const mapsLink = (query: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 
 export type WarmHub = { name: string; location: string; district: string; services: string };
-export type Counters = { packsShared: number; studentKits: number; volunteers: number; packsFunded: number; packsTarget: number };
+export type Counters = { packsShared: number; studentKits: number; volunteers: number; packsFunded: number; packsTarget: number; sponsors?: number; householdsSupported?: number };
+/** The client's line under the funded bar, with the real number. */
+export const sponsorsLine = (n: number) => `Join ${n} local community sponsor${n === 1 ? "" : "s"} supporting neighbors in Swansea & South Wales this season.`;
 
 // Search over the services above and the warm hubs. Keywords include the English and Banglish words people type.
-export type SearchItem = { title: string; sub: string; href: string; badge: string; keywords: string };
+export type CareGroup = "student" | "newcomer" | "festivity" | "winter" | "wellbeing" | "hubs";
+export type CareStatus = "now" | "verified" | "confidential" | "free";
+/** `place` and `badge` are the two badges in the suggestion list. `district` is set for a warm hub, everything else covers every area. */
+export type SearchItem = { title: string; sub: string; href: string; badge: string; place: string; group?: CareGroup; district?: string; tags: CareStatus[]; keywords: string };
+export const CARE_PILLS: { value: "" | CareGroup; label: string }[] = [
+  { value: "", label: "All Care Services" }, { value: "student", label: "Student Care" }, { value: "newcomer", label: "Newcomer Kits" }, { value: "festivity", label: "Festivity Share" },
+  { value: "winter", label: "Winter Support" }, { value: "wellbeing", label: "Mental Wellbeing" }, { value: "hubs", label: "Local Warm Hubs" },
+];
+// Opening hours of a warm hub are not known, so "Available Now" never includes one.
+export const CARE_STATUSES: { value: CareStatus; label: string }[] = [
+  { value: "now", label: "Available Now" }, { value: "verified", label: "Community Verified" }, { value: "confidential", label: "100% Confidential" }, { value: "free", label: "Always 100% Free" },
+];
+const GROUP_OF: Record<string, CareGroup> = { RAMADAN_IFTAR: "festivity", EID_FESTIVITY: "festivity", STUDENT_EXAM: "student", WINTER_WARMTH: "winter", NEWCOMER_KITCHEN: "newcomer" };
 
 const SERVICE_KEYWORDS: Record<string, string> = {
   RAMADAN_IFTAR: "ramadan iftar grocery pack roza ramzan food",
@@ -157,10 +171,10 @@ const SERVICE_KEYWORDS: Record<string, string> = {
 
 export function buildSearchItems(hubs: WarmHub[]): SearchItem[] {
   return [
-    ...CARE_CATEGORIES.map((c) => ({ title: c.label, sub: c.line, href: `/care/request?category=${c.value}`, badge: "Request", keywords: `${c.label} ${c.line} ${SERVICE_KEYWORDS[c.value]}`.toLowerCase() })),
-    { title: "Mental Health & Samaritans Helpline", sub: "24/7 support, call 116 123", href: "/care/wellbeing", badge: "24/7", keywords: "mental health samaritans helpline emotional support wellbeing listening nhs 111 crisis" },
-    { title: "Sponsor a Hadiya Pack", sub: "Pledge a gift for a neighbour", href: "/care/sponsor", badge: "Sponsor", keywords: "sponsor donate give pledge hadiya pack help" },
-    ...hubs.map((h) => ({ title: h.name, sub: `${h.location} (${h.district}). ${h.services}`, href: "/care/warm-hubs", badge: h.district, keywords: `${h.name} ${h.location} ${h.district} ${h.services} warm hub drop-in drop in space foodbank`.toLowerCase() })),
+    ...CARE_CATEGORIES.map((c) => ({ title: c.label, sub: c.line, href: `/care/request?category=${c.value}`, badge: "100% Free", place: "SA1–SA34", group: GROUP_OF[c.value], tags: ["now", "confidential", "free"] as CareStatus[], keywords: `${c.label} ${c.line} ${SERVICE_KEYWORDS[c.value]}`.toLowerCase() })),
+    { title: "Mental Health & Samaritans Helpline", sub: "24/7 support, call 116 123", href: "/care/wellbeing", badge: "Confidential", place: "24/7 Support", group: "wellbeing", tags: ["now", "confidential", "free"], keywords: "mental health samaritans helpline emotional support wellbeing listening nhs 111 crisis" },
+    { title: "Sponsor a Hadiya Pack", sub: "Pledge a gift for a neighbour", href: "/care/sponsor", badge: "Sponsor", place: "SA1–SA34", tags: ["confidential"], keywords: "sponsor donate give pledge hadiya pack help" },
+    ...hubs.map((h) => ({ title: h.name, sub: `${h.location} (${h.district}). ${h.services}`, href: "/care/warm-hubs", badge: "Drop-in", place: h.district, group: "hubs" as const, district: h.district, tags: ["verified", "free"] as CareStatus[], keywords: `${h.name} ${h.location} ${h.district} ${h.services} warm hub drop-in drop in space foodbank`.toLowerCase() })),
   ];
 }
 
@@ -170,6 +184,11 @@ export function searchCare(items: SearchItem[], query: string, limit = 6): Searc
   if (words.length === 0) return [];
   return items.filter((i) => words.every((w) => i.keywords.includes(w))).slice(0, limit);
 }
+
+export type CareFilter = { group: "" | CareGroup; districts: string[]; status: CareStatus[] };
+/** Narrows the list by pill, area and status chips. An item without a district covers every area. */
+export const filterCare = (items: SearchItem[], f: CareFilter): SearchItem[] =>
+  items.filter((i) => (!f.group || i.group === f.group) && (f.districts.length === 0 || !i.district || f.districts.includes(i.district)) && f.status.every((s) => i.tags.includes(s)));
 
 /** "#HD-104", "hd-104" and "104" all mean ticket 104. Returns the display form or null. */
 export function normaliseTicket(raw: string): string | null {

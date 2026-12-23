@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
-import { SPONSOR, type Counters } from "@/lib/care";
+import { SPONSOR, sponsorsLine, type Counters } from "@/lib/care";
 import { SITES } from "@/lib/site";
 import { CarePage, card, outlineBtn, primaryBtn } from "@/components/care/ui";
 import { SponsorPacks } from "@/components/care/CareExtras";
@@ -26,6 +26,7 @@ export default async function Page() {
       {c && (
         <section className="mt-6" aria-label="Sponsorship progress">
           <p className="font-semibold text-navy-shell">{c.packsFunded} / {c.packsTarget} Festive Hadiya Packs Funded</p>
+          {!!c.sponsors && <p className="text-sm text-slate-700">{sponsorsLine(c.sponsors)}</p>}
           <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={c.packsTarget} aria-valuenow={Math.min(c.packsFunded, c.packsTarget)}>
             <div className="h-full rounded-full bg-impact-teal" style={{ width: `${Math.min(100, (c.packsFunded / c.packsTarget) * 100)}%` }} />
           </div>

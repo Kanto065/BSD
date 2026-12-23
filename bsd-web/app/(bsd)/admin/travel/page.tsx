@@ -7,7 +7,7 @@ import { Card, ErrorNote, PageTitle, Pager, buttonClass, fmtDate, inputClass, us
 
 // Travel (MOD-010): ride moderation, the coach and train timetable table, and the mileage rate. API: travel.routes.ts.
 
-type Ride = { id: string; ref: string; originZone: string; destinationName: string; departureAt: string; totalSeats: number; seatsAvailable: number; capPence: number; askedPence: number; status: string; hideReason: string | null; createdAt: string; driver: { name: string; email: string } };
+type Ride = { id: string; ref: string; inbound?: boolean; originZone: string; destinationName: string; departureAt: string; totalSeats: number; seatsAvailable: number; capPence: number; askedPence: number; status: string; hideReason: string | null; createdAt: string; driver: { name: string; email: string } };
 type Paged = { items: Ride[]; total: number; page: number; pageSize: number };
 const ghost = `${buttonClass} min-h-11 border border-slate-300 bg-white text-slate-700 hover:bg-slate-50`;
 const solid = `${buttonClass} min-h-11 bg-brand-navy text-white hover:bg-brand-navy/90`;
@@ -31,7 +31,7 @@ function Rides() {
         {data?.items.map((r) => (
           <Card key={r.id}>
             <p className="text-sm text-slate-600">{r.status} · {r.ref} · posted {fmtDate(r.createdAt)}</p>
-            <p className="font-semibold text-brand-navy">{r.originZone} to {r.destinationName} · {fmtDate(r.departureAt)}</p>
+            <p className="font-semibold text-brand-navy">{(r.inbound ? [r.destinationName, r.originZone] : [r.originZone, r.destinationName]).join(" to ")} · {fmtDate(r.departureAt)}</p>
             <p className="text-sm text-slate-600">{r.driver.name} · {r.driver.email} · seats {r.seatsAvailable}/{r.totalSeats} · asks {gbp(r.askedPence)} (cap {gbp(r.capPence)})</p>
             {r.hideReason && <p className="text-sm font-medium text-red-800">Reason: {r.hideReason}</p>}
             <div className="mt-2">

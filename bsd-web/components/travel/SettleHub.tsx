@@ -31,6 +31,14 @@ export default function SettleHub({ apiBase, destinations }: { apiBase: string; 
       .catch(() => {}); // signed out: the browser copy is enough
   }, [apiBase]);
 
+  // The Student Transit chip points at #student-transit, which opens the second tab.
+  useEffect(() => {
+    const go = () => window.location.hash === "#student-transit" && setTab("save");
+    go();
+    window.addEventListener("hashchange", go);
+    return () => window.removeEventListener("hashchange", go);
+  }, []);
+
   function toggle(day: number) {
     const next = days.includes(day) ? days.filter((d) => d !== day) : mergeDays(days, [day]);
     setDays(next);
@@ -40,7 +48,7 @@ export default function SettleHub({ apiBase, destinations }: { apiBase: string; 
 
   const tabBtn = (on: boolean) => `press min-h-12 flex-1 rounded-xl px-3 text-sm font-semibold ${on ? "bg-top-bar text-white" : "bg-slate-200 text-slate-800"}`;
   return (
-    <div>
+    <div id="student-transit" className="scroll-mt-28">
       <div role="tablist" aria-label="Settlement hub" className="flex gap-2">
         <button role="tab" id="t-list" aria-selected={tab === "list"} aria-controls="p-list" type="button" className={tabBtn(tab === "list")} onClick={() => setTab("list")}>7-Day Settlement Checklist</button>
         <button role="tab" id="t-save" aria-selected={tab === "save"} aria-controls="p-save" type="button" className={tabBtn(tab === "save")} onClick={() => setTab("save")}>Student Travel & Savings</button>

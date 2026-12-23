@@ -87,3 +87,11 @@ export const hiddenLine = (n: number) =>
 export const distanceLabel = (m: number | null) => (m === null ? null : `${m.toFixed(1)} mi`);
 
 export const PIN_COLOURS: Record<string, string> = { COMMUNITY_VERIFIED: "#15803d", PENDING_VERIFICATION: "#b45309", NEWLY_LISTED: "#2563eb" };
+
+/** Straight line miles between the centres of two postcode areas, or null for one we do not cover. */
+export function milesBetweenDistricts(a: string, b: string): number | null {
+  const p = DISTRICTS[a], q = DISTRICTS[b];
+  if (!p || !q) return null;
+  const r = Math.PI / 180;
+  return 3959 * Math.hypot((q[0] - p[0]) * r, (q[1] - p[1]) * r * Math.cos(p[0] * r));
+}

@@ -1,3 +1,4 @@
+import { cleanDistrict, districtOfArea } from "@/lib/areas";
 import { apiCall } from "@/lib/member-api";
 import { SITES } from "@/lib/site";
 
@@ -51,19 +52,19 @@ export type ChecklistDay = { day: number; title: string; summary: string; ctas: 
 // text, and the links are official pages where we know one, otherwise the Newcomer Portal.
 export const CHECKLIST: ChecklistDay[] = [
   { day: 1, title: "Transit to Swansea (LHR/CWL/LGW Swansea)", summary: "National Express coaches (508 / 201), GWR train services, travel time of 3.5 to 4 hours and a comparison of luggage limits.",
-    ctas: [{ label: "Open Day 1 Full Guide", href: "/portal/newcomers" }, { label: "View Terminal Maps", href: "#transit" }] },
+    ctas: [{ label: "Open Day 1 Full Guide", href: "/portal/newcomers" }, { label: "View Terminal Maps", href: "https://www.heathrow.com/at-the-airport/airport-maps" }] },
   { day: 2, title: "BRP Collection & Online eVisa Setup", summary: "How to collect a BRP from a Swansea Post Office, update the UK immigration dashboard and generate an online eVisa Share Code.",
-    ctas: [{ label: "BRP Post Office Locator", href: "/portal/newcomers" }, { label: "eVisa Setup Guide", href: "https://www.gov.uk/get-access-evisa" }] },
+    ctas: [{ label: "BRP Post Office Locator", href: "https://www.postoffice.co.uk/branch-finder" }, { label: "eVisa Setup Guide", href: "https://www.gov.uk/get-access-evisa" }] },
   { day: 3, title: "GP & NHS 111 Registration", summary: "Find the nearest NHS GP practice by postcode, fill in the online form and learn how to use the free helplines (111 / 999).",
     ctas: [{ label: "Find My Local GP", href: "https://www.nhs.uk/service-search/find-a-gp" }, { label: "How NHS Works", href: "https://www.nhs.uk/nhs-services/" }] },
   { day: 4, title: "Monzo / Starling / Lloyds Bank Account Opening", summary: "A short walkthrough for opening a digital bank account with your passport and proof of student status.",
-    ctas: [{ label: "Bank Comparison Chart", href: "/portal/newcomers" }, { label: "Student Status Letter Guide", href: "/portal/students" }] },
+    ctas: [{ label: "Bank Comparison Chart", href: "https://www.moneyhelper.org.uk/en/everyday-money/banking/how-to-open-a-bank-account" }, { label: "Student Status Letter Guide", href: "/portal/students" }] },
   { day: 5, title: "UK SIM Card & Mobile Network Setup", summary: "Affordable international data packages (giffgaff, VOXI, Lyca Mobile) and how to activate a free eSIM.",
-    ctas: [{ label: "Order Free SIM Card", href: "/portal/newcomers" }] },
+    ctas: [{ label: "Order Free SIM Card", href: "https://www.giffgaff.com/freesim" }] },
   { day: 6, title: "Student Council Tax Exemption Certificate", summary: "Full-time students can be exempt from council tax. Ask your university for the exemption certificate and send it to the council.",
     ctas: [{ label: "Apply Council Tax Exemption", href: "https://www.gov.uk/council-tax/discounts-for-full-time-students" }] },
   { day: 7, title: "Waste & Recycling Rules (Pink/Black/Green Bags)", summary: "Swansea Council's rules on waste, the colours of the recycling bags and how to put rubbish out correctly.",
-    ctas: [{ label: "Recycling Rules Guide", href: "https://www.swansea.gov.uk/recycling" }] },
+    ctas: [{ label: "Recycling Rules Guide", href: "https://www.swansea.gov.uk/recycling" }, { label: "Check My Bin Day", href: "/portal#bin-day" }] },
 ];
 
 export const STUDENT_CARDS = [
@@ -99,9 +100,9 @@ export const ATTRACTIONS = ["Gower Peninsula", "Mumbles Pier", "Swansea Castle &
 }));
 const dir = (q: string) => `${SITES.bsd.origin}/search?q=${encodeURIComponent(q)}`;
 export const DIRECTORY_FILTERS = [
-  { label: "Halal Food", href: dir("halal") },
-  { label: "Asian Grocery", href: dir("asian grocery") },
-  { label: "Local Taxi", href: dir("taxi") },
+  { label: "Halal Food", q: "halal", href: dir("halal") },
+  { label: "Asian Grocery", q: "asian grocery", href: dir("asian grocery") },
+  { label: "Local Taxi", q: "taxi", href: dir("taxi") },
 ] as const;
 
 export const FAQ = [
@@ -124,20 +125,41 @@ export const SERVICES = [
 ] as const;
 
 // Action chips and the search box. No AI: a plain keyword match over this small index, with a few Banglish words.
-export const SEARCH_INDEX: { label: string; href: string; words: string[] }[] = [
-  { label: "Newcomer Kit", href: "#settle", words: ["newcomer", "kit", "brp", "gp", "bank", "sim", "evisa", "settle", "council"] },
-  { label: "Ride Share", href: "/travel/rides", words: ["ride", "share", "carpool", "lift", "dvla", "airport"] },
-  { label: "NVR Guide", href: "#bangladesh", words: ["nvr", "visa", "bangladesh", "high", "commission", "consular", "dhaka", "sylhet"] },
-  { label: "Airport transit and coaches", href: "#transit", words: ["heathrow", "bus", "coach", "train", "lhr", "gatwick", "cardiff", "bristol", "transit", "kothay", "theke"] },
-  { label: "Student Transit", href: "#settle", words: ["student", "railcard", "coachcard", "savings", "discount"] },
-  { label: "Local Wales", href: "#wales", words: ["gower", "mumbles", "brecon", "tourism", "halal", "dining", "wales"] },
-  { label: "Emergency SOS", href: "#sos", words: ["emergency", "sos", "help", "police", "nhs", "999", "111"] },
+export type Scope = "in" | "out" | "ride" | "wales";
+export const SCOPES: { value: "" | Scope; label: string }[] = [
+  { value: "", label: "All Travel Guides" }, { value: "in", label: "Inbound To Wales" }, { value: "out", label: "Outbound To Bangladesh" },
+  { value: "ride", label: "Fuel-Cap Ride Share" }, { value: "wales", label: "Local Wales Tourism" },
+];
+export const TRACKS = [
+  { title: "Inbound to Wales", text: "Airport Transit, BRP, Bank, Accommodation Setup", href: "#settle" },
+  { title: "Outbound to Bangladesh", text: "Consular Helper, NVR Walkthrough, Local Transit", href: "#bangladesh" },
+  { title: "DVLA Fuel-Cap Ride Share", text: "Non-Commercial Cost-Sharing Carpooling", href: "/travel/rides" },
+] as const;
+type Entry = { label: string; href: string; words: string[]; scope: Scope; place: string; status: string; /** Destination keys whose open rides are counted. */ rides?: string[]; /** Shown as a chip. */ chip?: boolean };
+export const SEARCH_INDEX: Entry[] = [
+  { label: "Newcomer Kit", href: "#settle", scope: "in", place: "SA1–SA34", status: "Free guide", chip: true, words: ["newcomer", "kit", "brp", "gp", "bank", "sim", "evisa", "settle", "council"] },
+  { label: "Ride Share", href: "/travel/rides", scope: "ride", place: "SA1–SA34", status: "Fuel-cap protected", chip: true, words: ["ride", "share", "carpool", "lift", "dvla", "airport"] },
+  { label: "NVR Guide", href: "#bangladesh", scope: "out", place: "Bangladesh", status: "Official source linked", chip: true, words: ["nvr", "visa", "bangladesh", "high", "commission", "consular", "dhaka", "sylhet"] },
+  { label: "Airport transit and coaches", href: "#transit", scope: "in", place: "SA1 Central", status: "Timetable", words: ["heathrow", "bus", "coach", "train", "lhr", "gatwick", "cardiff", "bristol", "transit", "kothay", "theke"] },
+  { label: "Student Transit", href: "#student-transit", scope: "in", place: "SA1–SA34", status: "1/3 off guide", chip: true, words: ["student", "railcard", "coachcard", "savings", "discount"] },
+  { label: "Local Wales", href: "#wales", scope: "wales", place: "South Wales", status: "Open to all", chip: true, words: ["gower", "mumbles", "brecon", "tourism", "halal", "dining", "wales"] },
+  { label: "National Express Swansea", href: "#transit", scope: "in", place: "SA1 Central", status: "Timetable", words: ["national", "express", "coach", "bus", "swansea"] },
+  { label: "GWR Train to London", href: "#transit", scope: "in", place: "SA1 Central", status: "Timetable", words: ["gwr", "train", "rail", "paddington", "london"] },
+  { label: "Rides to London Heathrow", href: "/travel/rides?to=LHR_T5", scope: "ride", place: "LHR", status: "Fuel-cap protected", rides: ["LHR_T5", "LHR_T2_3"], words: ["heathrow", "lhr", "ride", "airport", "transfer"] },
+  { label: "Rides to Cardiff Airport", href: "/travel/rides?to=CWL", scope: "ride", place: "CWL", status: "Fuel-cap protected", rides: ["CWL"], words: ["cardiff", "cwl", "ride", "airport"] },
+  { label: "Gower Peninsula", href: "#wales", scope: "wales", place: "SA3", status: "Open to all", words: ["gower", "beach", "tourism"] },
+  { label: "Welcome Swansea Cheat-Sheet", href: "/travel/cheat-sheet", scope: "in", place: "Works offline", status: "Free PDF", words: ["pdf", "offline", "cheat", "sheet", "download"] },
+  { label: "Emergency SOS", href: "#sos", scope: "in", place: "UK", status: "24/7", words: ["emergency", "sos", "help", "police", "nhs", "999", "111"] },
 ];
 
-export function searchTravel(q: string): { label: string; href: string }[] {
+export type Hit = { label: string; href: string; place: string; status: string };
+export function searchTravel(q: string, scope: "" | Scope = "", rides: Record<string, number> = {}): Hit[] {
   const words = q.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1);
   if (words.length === 0) return [];
-  return SEARCH_INDEX.filter((e) => words.some((w) => e.words.some((x) => x.startsWith(w) || w.startsWith(x)))).map(({ label, href }) => ({ label, href }));
+  return SEARCH_INDEX.filter((e) => (!scope || e.scope === scope) && words.some((w) => e.words.some((x) => x.startsWith(w) || w.startsWith(x)))).map(({ label, href, place, status, rides: keys = [] }) => {
+    const n = keys.reduce((sum, k) => sum + (rides[k] ?? 0), 0);
+    return { label, href, place, status: n > 0 ? `${n} ${n === 1 ? "Ride" : "Rides"} Available` : status };
+  });
 }
 
 // ---- checklist progress (browser first, the account when signed in) ----
@@ -171,12 +193,12 @@ export type TravelSettings = {
   destinations: Destination[]; luggage: { value: string; label: string }[]; splitTicketOverPence: number;
 };
 export type Ride = {
-  ref: string; originZone: string; destinationKey: string; destinationName: string; departureAt: string; totalSeats: number; seatsAvailable: number; capPence: number; askedPence: number;
+  inbound?: boolean; ref: string; originZone: string; destinationKey: string; destinationName: string; departureAt: string; totalSeats: number; seatsAvailable: number; capPence: number; askedPence: number;
   luggageLabel: string; vehicle: string; status: string; hideReason?: string | null; driver: { name: string; student: boolean; volunteer: boolean; resident?: boolean };
 };
 export type RidePage = { total: number; page: number; pageSize: number; items: Ride[] };
 export type TransitRoute = { id: string; origin: string; destination: string; mode: string; operator: string; service: string; departures: string; durationMin: number; farePence: number | null; note: string | null; bookUrl: string | null };
-export type Summary = { activeRides: number; ridesPosted: number; guideDownloads: number };
+export type Summary = { activeRides: number; ridesPosted: number; guideDownloads: number; byDestination?: Record<string, number> };
 export type Option = { mode: string; label: string; pence: number; note: string };
 
 export const gbp = (pence: number) => `£${(pence / 100).toFixed(2)}`;
@@ -197,6 +219,9 @@ export const getChecklist = (apiBase: string) => apiCall<{ days: number[] }>(api
 export const putChecklist = (apiBase: string, days: number[]) => apiCall<{ days: number[] }>(apiBase, "travel/checklist", { method: "PUT", body: { days } });
 export const countDownload = (apiBase: string, slug: string) => apiCall<{ ok: true }>(apiBase, `resources/items/${slug}/download`, { method: "POST", body: {} });
 
+/** "SA1 to London Heathrow T5", or the other way round for a ride back to South Wales. */
+export const rideEnds = (r: Pick<Ride, "inbound" | "originZone" | "destinationName">): [string, string] => (r.inbound ? [r.destinationName, r.originZone] : [r.originZone, r.destinationName]);
+
 /** Used only when the API cannot be reached while the page renders. Same keys as the API list. */
 export const FALLBACK_SETTINGS: Pick<TravelSettings, "nvrVerified" | "nvrFeeNote" | "destinations"> = {
   nvrVerified: "October 2026",
@@ -211,4 +236,50 @@ export const FALLBACK_SETTINGS: Pick<TravelSettings, "nvrVerified" | "nvrFeeNote
 export function readTrip(sp: Record<string, string | string[] | undefined>): { at: string; place: string } | undefined {
   const { at, place } = sp;
   return typeof at === "string" && typeof place === "string" && place.trim() && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(at) ? { at, place: place.trim().slice(0, 80) } : undefined;
+}
+
+/** Filters carried to the ride list by the search drawer and the quick chips. Anything unknown is dropped. */
+export type RideFilters = { to: string; zone: string; region: string; dir: "" | "in" | "out"; verified: boolean };
+export function readRideFilters(sp: Record<string, string | string[] | undefined>): RideFilters {
+  const one = (k: string) => (typeof sp[k] === "string" ? sp[k] : "");
+  const dir = one("dir");
+  return {
+    to: FALLBACK_SETTINGS.destinations.some((d) => d.key === one("to")) ? one("to") : "",
+    zone: cleanDistrict(one("district")) || districtOfArea(one("area")),
+    region: /^zone-[1-3]$/.test(one("zone")) ? one("zone") : "",
+    dir: dir === "in" || dir === "out" ? dir : "",
+    verified: one("verified") === "true",
+  };
+}
+
+// ---- airport transit helper ----
+
+export const AIRPORT_CHIPS = [
+  { key: "LHR_T5", label: "LHR T5", match: /heathrow/i }, { key: "LHR_T2_3", label: "LHR T2/T3", match: /heathrow/i },
+  { key: "CWL", label: "Cardiff CWL", match: /cardiff airport/i }, { key: "BRS", label: "Bristol BRS", match: /bristol/i },
+] as const;
+export const TRANSIT_FROM = [{ label: "Swansea Central (SA1)", match: /swansea/i }, { label: "Neath (SA11)", match: /neath/i }, { label: "Cardiff Central (CF10)", match: /cardiff/i }] as const;
+export const routesFor = (list: TransitRoute[], from: number, to: string): TransitRoute[] => {
+  const dest = AIRPORT_CHIPS.find((c) => c.key === to);
+  return list.filter((r) => TRANSIT_FROM[from]!.match.test(r.origin) && (!dest || dest.match.test(r.destination)));
+};
+export const DELAY_REPAY = "https://www.gwr.com/help-and-support/refunds-and-compensation/delay-repay";
+export const TRAIN_FARES = "https://www.nationalrail.co.uk/";
+export const BUS_BAY_MAP = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Swansea Bus Station")}`;
+/** Client text for both modes. CLIENT-REVIEW: an operator can change its limits, so the page says to check. */
+export const BAGGAGE = { COACH: "1 large suitcase + 1 handbag", TRAIN: "Max 2x 23kg" } as const;
+export const AIRPORT_MAPS_NAME: Record<string, string> = { LHR_T5: "Heathrow Terminal 5", LHR_T2_3: "Heathrow Terminals 2 & 3", CWL: "Cardiff Airport", BRS: "Bristol Airport" };
+export const routeMapHref = (to: string) =>
+  `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(AIRPORT_MAPS_NAME[to] ?? "Heathrow Airport")}&destination=${encodeURIComponent("Swansea Bus Station")}&travelmode=transit`;
+
+/** The last timetable this browser saw, used when the list cannot be loaded. */
+const ROUTES_KEY = "bc-travel-routes";
+export function keepRoutes(list: TransitRoute[]): void {
+  try { localStorage.setItem(ROUTES_KEY, JSON.stringify(list)); } catch { /* storage can be blocked */ }
+}
+export function savedRoutes(): TransitRoute[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(ROUTES_KEY) ?? "[]");
+    return Array.isArray(v) ? v : [];
+  } catch { return []; }
 }

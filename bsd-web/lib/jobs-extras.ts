@@ -1,6 +1,8 @@
 // Jobs extras (MOD-006): CV builder helpers, cover letter template and wording. No model is used anywhere here.
 // CLIENT-REVIEW: all wording below is ours. The document calls these "AI" tools, we build plain templates instead.
 
+import { SITES } from "@/lib/site";
+
 export type CvExperience = { role: string; employer: string; from: string; to: string; bullets: string[] };
 export type CvEducation = { course: string; place: string; year: string };
 export type Cv = {
@@ -21,7 +23,8 @@ export const CV_COPY = {
 export const lines = (s: string): string[] => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
 /** The plain text version of the CV, used for the print view and for copying. */
-export function cvText(c: Cv, volunteerHours = 0): string {
+export type VolunteerProof = { badges: string[]; references: { code: string; tier: string }[] };
+export function cvText(c: Cv, volunteerHours = 0, proof: VolunteerProof = { badges: [], references: [] }): string {
   const out: string[] = [c.fullName.toUpperCase(), [c.area, c.email, c.phone].filter(Boolean).join(" | ")];
   if (c.summary) out.push("", "PROFILE", c.summary);
   if (c.skills.length) out.push("", "SKILLS", c.skills.join(", "));
@@ -32,7 +35,11 @@ export function cvText(c: Cv, volunteerHours = 0): string {
       for (const b of e.bullets) out.push(`- ${b}`);
     }
   }
-  if (c.includeVolunteering && volunteerHours > 0) out.push("", "VOLUNTEERING", `${volunteerHours} verified community volunteering hours with BayConnect.`);
+  if (c.includeVolunteering && volunteerHours > 0) {
+    out.push("", "VOLUNTEERING", `${volunteerHours} verified community volunteering hours with BayConnect.`);
+    if (proof.badges.length) out.push(`Badges: ${proof.badges.join(", ")}`);
+    for (const r of proof.references) out.push(`${r.tier.charAt(0)}${r.tier.slice(1).toLowerCase()} reference ${r.code}, check it at ${SITES.hub.origin}/verify/${r.code}`);
+  }
   if (c.education.length) out.push("", "EDUCATION", ...c.education.map((e) => `${e.course}, ${e.place}${e.year ? ` (${e.year})` : ""}`));
   if (c.languages.length) out.push("", "LANGUAGES", c.languages.join(", "));
   return out.join("\n");

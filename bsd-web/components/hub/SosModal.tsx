@@ -79,14 +79,15 @@ export function SosContent({ text, onNavigate }: { text: SosText; onNavigate?: (
   );
 }
 
-export default function SosModal({ triggerClass }: { triggerClass: string }) {
+/** `label` turns the trigger into a plain button with the caller's own style, for the "Emergency SOS" chip on a page. */
+export default function SosModal({ triggerClass, label }: { triggerClass: string; label?: string }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const text = t(SOS_TEXT, useLang());
   const close = () => dlg.current?.close();
   return (
     <>
-      <button type="button" aria-haspopup="dialog" onClick={() => dlg.current?.showModal()} className={`${triggerClass} font-bold underline underline-offset-2`}>
-        SOS
+      <button type="button" aria-haspopup="dialog" onClick={() => dlg.current?.showModal()} className={triggerClass}>
+        {label ?? <span className="rounded-full bg-red-700 px-2.5 py-1 font-bold leading-none text-white"><span className="hidden sm:inline">Emergency </span>SOS</span>}
       </button>
       <dialog
         ref={dlg}

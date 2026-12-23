@@ -1,7 +1,7 @@
 import { apiGet, publicApiBase } from "@/lib/api";
 import { SubPage, btnOutline, card } from "@/components/hub/ui";
 import { PrintButton } from "@/components/hub/DownloadLink";
-import { CHECKLIST, COPY, SOS_LINES, duration, type TransitRoute } from "@/lib/travel";
+import { BUS_BAY_MAP, CHECKLIST, COPY, SOS_LINES, duration, type TransitRoute } from "@/lib/travel";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Welcome Swansea Cheat-Sheet | BayConnect Travel" };
@@ -29,6 +29,12 @@ export default async function Page() {
           <h2 className="font-heading text-xl font-bold text-navy-shell">Coach and train from Swansea</h2>
           <ul className="mt-2 space-y-2 text-slate-800">
             {routes.map((x) => <li key={x.id}>{x.operator} {x.service}: {x.origin} to {x.destination}. Departures {x.departures}. About {duration(x.durationMin)}.</li>)}
+          </ul>
+          <ul className="mt-3 space-y-1 text-slate-800">
+            <li>GWR customer support: <a className="underline" href="tel:03457000125">03457 000 125</a></li>
+            <li>National Express help: <a className="underline" href="https://www.nationalexpress.com/en/help/contact">nationalexpress.com/en/help/contact</a></li>
+            <li>Bay map: <a className="underline" href={BUS_BAY_MAP}>Swansea Bus Station</a></li>
+            <li>Terminal maps: <a className="underline" href="https://www.heathrow.com/at-the-airport/airport-maps">heathrow.com/at-the-airport/airport-maps</a></li>
           </ul>
           <p className="mt-2 text-sm text-slate-700">Check the operator for today&apos;s times.</p>
         </section>

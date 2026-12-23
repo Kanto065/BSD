@@ -11,7 +11,7 @@ import { sanitizeText } from "../../common/sanitize.js";
 //   summary         counts for the homepage preview and the Overview tab
 //   settings        email and push notification groups (stored only, nothing sends them yet)
 
-export const SAVE_MODULES = ["directory", "events", "resources", "portal", "travel"] as const;
+export const SAVE_MODULES = ["directory", "events", "resources", "portal", "travel", "volunteer"] as const;
 export const GROUPS = ["CARE_SOS", "JOBS_VISAS", "HOUSING_MARKET", "PASS_DEALS"] as const;
 
 const saveBody = z

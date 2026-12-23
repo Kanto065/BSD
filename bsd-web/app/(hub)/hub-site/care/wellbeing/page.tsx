@@ -1,8 +1,11 @@
 import Link from "next/link";
-import { LISTENING_HREF, WELLBEING } from "@/lib/care";
+import { WELLBEING } from "@/lib/care";
+import { publicApiBase } from "@/lib/api";
+import { ListeningChat } from "@/components/care/CareExtras";
 import { SOS } from "@/lib/hub";
-import { CarePage, card, outlineBtn, primaryBtn } from "@/components/care/ui";
+import { CarePage, card, outlineBtn } from "@/components/care/ui";
 
+export const dynamic = "force-dynamic"; // the browser needs the API address of the running deployment
 export const metadata = { title: "Mental Wellbeing & Listening Support | BayConnect Care" };
 
 export default function Page() {
@@ -21,10 +24,10 @@ export default function Page() {
         </ul>
       </section>
       <ul role="list" className="mt-8 space-y-3">
-        <li className={card}>
+        <li id="listening" className={`${card} scroll-mt-24`}>
           <h2 className="font-heading text-lg font-bold text-navy-shell">{WELLBEING.cards[0].title}</h2>
           <p className="mt-1 text-slate-700">{WELLBEING.cards[0].line}</p>
-          <a href={LISTENING_HREF} className={`${primaryBtn} mt-3`}>{WELLBEING.cards[0].cta}</a>
+          <div className="mt-3"><ListeningChat apiBase={publicApiBase()} /></div>
         </li>
         <li className={card}>
           <h2 className="font-heading text-lg font-bold text-navy-shell">{WELLBEING.cards[2].title}</h2>

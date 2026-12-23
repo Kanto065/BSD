@@ -17,7 +17,7 @@ export type Application = { id: string; status: string; createdAt: string; jobId
 export type Summary = { saved: number; alerts: number; unread: number; applications: number; messages: number; pass: { cardNumber: string; level: number; status: string } | null };
 export type Settings = { notifyEmail: Group[]; notifyPush: Group[] };
 export type PassView = { name: string; initials: string; cardNumber: string; levelLabel: string; district: string; status: string; badge: "STUDENT" | "MEMBER" };
-export type ImpactMe = { joined: boolean; hours: number; tier: string | null; next: { tier: string; remainingHours: number } | null; references: { code: string; tier: string; hours: number; issuedAt: string }[] };
+export type ImpactMe = { badges?: string[]; joined: boolean; hours: number; tier: string | null; next: { tier: string; remainingHours: number } | null; references: { code: string; tier: string; hours: number; issuedAt: string }[] };
 
 export const getNotifications = (apiBase: string) => apiCall<{ items: Notification[]; unread: number }>(apiBase, "me/notifications");
 export const markRead = (apiBase: string, ids?: string[]) => apiCall<{ unread: number }>(apiBase, "me/notifications/read", { body: ids ? { ids } : {} });

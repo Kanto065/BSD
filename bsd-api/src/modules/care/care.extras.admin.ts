@@ -128,6 +128,18 @@ const careExtrasAdmin: FastifyPluginAsync = async (app) => {
     return { ok: true };
   });
 
+  // ---- listening chats ----
+
+  app.get("/listening", leads, async () => ({ items: await db.listeningRequest.findMany({ orderBy: { createdAt: "asc" }, take: 100, select: { id: true, language: true, bestTime: true, createdAt: true, user: { select: { name: true, email: true } } } }) }));
+  // Contacted: the row goes, so no list of people who asked for support builds up.
+  app.post("/listening/:id/done", leads, async (req, reply) => {
+    const p = idParams.safeParse(req.params);
+    const r = p.success ? await db.listeningRequest.deleteMany({ where: { id: p.data.id } }) : { count: 0 };
+    if (!r.count) return nf(reply);
+    await audit(db, req.admin!.id, "CARE_LISTENING_DONE", "ListeningRequest", p.data!.id);
+    return { ok: true };
+  });
+
   // ---- gratitude wall ----
 
   app.get("/gratitude", leads, async () => ({ items: await db.gratitudeNote.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 100 }) }));

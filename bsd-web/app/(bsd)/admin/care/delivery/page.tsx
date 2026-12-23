@@ -23,6 +23,7 @@ export default function Page() {
   const notes = useAdminData<{ items: { id: string; message: string; badge: string | null; packageName: string | null }[] }>(lead ? "/care/gratitude" : null);
   const pledges = useAdminData<{ items: { id: string; quantity: number; confirmed: boolean; createdAt: string; pack: { title: string; pricePence: number }; user: { name: string; email: string } | null }[] }>(lead ? "/care/pledges" : null);
   const packs = useAdminData<{ items: { id: string; category: string; title: string; pricePence: number; target: number; active: boolean; sortOrder: number }[] }>(lead ? "/care/packs" : null);
+  const chats = useAdminData<{ items: { id: string; language: string; bestTime: string; createdAt: string; user: { name: string; email: string } }[] }>(lead ? "/care/listening" : null);
   const [err, setErr] = useState<unknown>(null);
   const [form, setForm] = useState<Record<string, { email: string; start: string; end: string; lat: string; lng: string }>>({});
   if (!allowed) return <Card>You do not have permission to see this page.</Card>;
@@ -51,7 +52,7 @@ export default function Page() {
             const f = form[r.id] ?? { email: "", start: "", end: "", lat: "", lng: "" };
             const set = (patch: Partial<typeof f>) => setForm({ ...form, [r.id]: { ...f, ...patch } });
             return (
-              <Card key={r.id}>
+              <div key={r.id} id={r.id} className="scroll-mt-20 rounded-xl target:ring-2 target:ring-brand-navy"><Card>
                 <p className="font-semibold">{r.ticket} · {r.sector} · {r.category} · {r.status}</p>
                 <form className="mt-2 grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void run(`/care/requests/${r.id}/dispatch`, "POST", { volunteerEmail: f.email, windowStart: new Date(f.start).toISOString(), windowEnd: new Date(f.end).toISOString(), ...(f.lat && f.lng ? { lat: Number(f.lat), lng: Number(f.lng) } : {}) }, [reloadReqs]); }}>
                   <label className="text-sm font-medium sm:col-span-2">Volunteer email<input className={inputClass} type="email" required value={f.email} onChange={(e) => set({ email: e.target.value })} /></label>
@@ -61,7 +62,7 @@ export default function Page() {
                   <label className="text-sm font-medium">Pin longitude<input className={inputClass} inputMode="decimal" value={f.lng} onChange={(e) => set({ lng: e.target.value })} /></label>
                   <div><button type="submit" className={solid}>Approve and dispatch</button></div>
                 </form>
-              </Card>
+              </Card></div>
             );
           })}
           {ready.length === 0 && <Card>No reviewed or packed requests waiting.</Card>}
@@ -83,6 +84,20 @@ export default function Page() {
 
       {lead && (
         <>
+          <section className="space-y-3">
+            <h2 className="text-lg font-bold text-brand-navy">Listening chat requests</h2>
+            <p className="text-sm text-slate-600">Write to the member, then mark it done. The request is deleted at that moment, so no list of people who asked builds up.</p>
+            {chats.data?.items.map((c) => (
+              <Card key={c.id}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p>{c.user.name}, {c.user.email} · {c.language} · {c.bestTime} · {fmtDate(c.createdAt)}</p>
+                  <button type="button" className={solid} onClick={() => run(`/care/listening/${c.id}/done`, "POST", {}, [chats.reload])}>Contacted, delete</button>
+                </div>
+              </Card>
+            ))}
+            {chats.data && chats.data.items.length === 0 && <Card>Nobody is waiting.</Card>}
+          </section>
+
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-brand-navy">Gratitude notes to review</h2>
             {notes.data?.items.map((n) => (

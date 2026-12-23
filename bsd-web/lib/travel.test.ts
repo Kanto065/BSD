@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { capPreview, mergeDays, progressLine, readDays, searchTravel, writeDays } from "./travel";
+import { FALLBACK_SETTINGS, capPreview, readRideFilters, rideEnds, routesFor, type TransitRoute, mergeDays, progressLine, readDays, searchTravel, writeDays } from "./travel";
 import { LEGAL_HUB, TERMS_HUB, GOVERNANCE_HUB } from "./legal";
 
 const mem = () => {
@@ -17,6 +17,23 @@ describe("travel helpers", () => {
     expect(searchTravel("Heathrow theke Swansea bus kothay pabo").map((r) => r.label)).toContain("Airport transit and coaches");
     expect(searchTravel("nvr form")[0]?.href).toBe("#bangladesh");
     expect(searchTravel("zzz")).toEqual([]);
+  });
+  it("limits hits to the chosen pill and counts open rides", () => {
+    expect(searchTravel("heathrow", "ride", { LHR_T5: 2, LHR_T2_3: 1 }).map((h) => h.status)).toEqual(["3 Rides Available"]);
+    expect(searchTravel("nvr", "wales")).toEqual([]);
+  });
+  it("reads ride filters from the address and drops what it does not know", () => {
+    expect(readRideFilters({ to: "LHR_T5", zone: "zone-2", area: "uplands", dir: "in", verified: "true" })).toEqual({ to: "LHR_T5", zone: "SA2", region: "zone-2", dir: "in", verified: true });
+    expect(readRideFilters({ to: "MARS", zone: "x", district: "CF10", dir: ["in"] })).toEqual({ to: "", zone: "", region: "", dir: "", verified: false });
+    expect(rideEnds({ inbound: true, originZone: "SA1", destinationName: "Cardiff Central" })).toEqual(["Cardiff Central", "SA1"]);
+  });
+  it("matches timetables to the airport chips", () => {
+    const r = (origin: string, destination: string) => ({ origin, destination }) as TransitRoute;
+    const list = [r("Swansea Central (SA1)", "London Heathrow Airport (T2, T3, T5)"), r("Swansea (SA1)", "Bristol Airport")];
+    expect(routesFor(list, 0, "LHR_T5")).toEqual([list[0]]);
+    expect(routesFor(list, 0, "CWL")).toEqual([]);
+    expect(routesFor(list, 0, "")).toHaveLength(2);
+    expect(FALLBACK_SETTINGS.destinations.length).toBe(7);
   });
   it("keeps checklist ticks in storage and merges account ticks", () => {
     const s = mem();

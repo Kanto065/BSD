@@ -7,7 +7,7 @@ import { rolesFrom } from "../../plugins/auth.js";
 import { sanitizeText } from "../../common/sanitize.js";
 import { LOCKED_MESSAGE, londonDate, londonInstant, londonWeek, workedAtForDate } from "../../common/ukvi.js";
 import {
-  DEFAULT_STARTER_CREDITS, IMPACT_KEY, MAX_LOG_MINUTES, MAX_OPEN_TASKS, MIN_CHECKOUT_MINUTES, MONTH_TOP, TIERS, creditBalance, guardStatus, hoursOf, initials, nextTier,
+  DEFAULT_STARTER_CREDITS, GEOFENCE_METRES, IMPACT_KEY, MAX_LOG_MINUTES, MAX_OPEN_TASKS, MIN_CHECKOUT_MINUTES, MONTH_TOP, TIERS, badgesFor, creditBalance, guardStatus, hoursOf, initials, metresBetween, nextTier,
   referenceCode, teamOf, tiersEarned, topTier,
 } from "../../common/impact.js";
 import { memberWeek } from "../jobs/jobs.shared.js";
@@ -43,6 +43,20 @@ export async function approvedMinutes(db: Db, userId: string): Promise<number> {
   ]);
   return (r0(logs._sum.minutes) + Math.round(r0(ledger._sum.credits) * 0.6)); // 100 credits = 1 hour
 }
+
+/** Role badges per member, from approved tasks and Care deliveries. */
+async function roleBadges(db: Db, userIds: string[]): Promise<Map<string, string[]>> {
+  const [logs, care] = await Promise.all([
+    db.volLog.findMany({ where: { userId: { in: userIds }, status: "APPROVED", opportunityId: { not: null } }, distinct: ["userId", "opportunityId"], select: { userId: true, opportunity: { select: { role: true } } } }),
+    db.impactCreditLedger.findMany({ where: { userId: { in: userIds }, reason: "CARE_DELIVERY" }, distinct: ["userId"], select: { userId: true } }),
+  ]);
+  return new Map(userIds.map((id) => [id, badgesFor([...logs.filter((l) => l.userId === id).map((l) => l.opportunity?.role ?? ""), ...(care.some((c) => c.userId === id) ? ["care"] : [])])]));
+}
+
+const monthStart = (now = new Date()) => {
+  const [y, m] = londonDate(now).split("-").map(Number);
+  return { start: londonInstant(y!, m!, 1), month: `${y}-${String(m).padStart(2, "0")}` };
+};
 
 /** Makes sure every reference tier the member has reached exists, and gives the VOLUNTEER badge from the first approved hour. */
 export async function issueReferences(db: PrismaClient, userId: string): Promise<void> {
@@ -91,7 +105,7 @@ async function skillBalance(db: PrismaClient, userId: string) {
 const zoneRule = z.string().trim().toUpperCase().regex(/^SA\d{1,2}$/, "Use a postcode sector such as SA1.");
 const refParams = z.object({ code: z.string().trim().toUpperCase().regex(/^BC-VOL-\d{4}-\d{4}$/) });
 const oppSelect = {
-  id: true, title: true, pathway: true, role: true, microTask: true, zone: true, organisation: true, task: true, requirements: true, creditMinutes: true, fieldTask: true, buddy: true, createdAt: true,
+  id: true, title: true, pathway: true, role: true, microTask: true, zone: true, organisation: true, task: true, requirements: true, creditMinutes: true, fieldTask: true, buddy: true, createdAt: true, lat: true,
 } as const;
 
 const impactRoutes: FastifyPluginAsync = async (app) => {
@@ -120,15 +134,16 @@ const impactRoutes: FastifyPluginAsync = async (app) => {
   // Real numbers from the database. Care packs come from delivered Care requests (a count, nothing else).
   app.get("/metrics", async () => {
     const since = new Date(Date.now() - 90 * 86_400_000);
-    const [mins, packs, businesses, refs, students, active] = await Promise.all([
+    const [mins, packs, businesses, refs, students, active, openFieldTasks] = await Promise.all([
       app.prisma.volLog.aggregate({ where: { status: "APPROVED" }, _sum: { minutes: true } }),
       app.prisma.careRequest.count({ where: { status: "DELIVERED" } }),
       app.prisma.business.count({ where: { status: "APPROVED" } }),
       app.prisma.volReference.count({ where: { revokedAt: null } }),
       app.prisma.userBadge.count({ where: { badge: "STUDENT" } }),
       app.prisma.volLog.findMany({ where: { status: "APPROVED", createdAt: { gte: since } }, distinct: ["userId"], select: { userId: true } }),
+      app.prisma.volOpportunity.count({ where: { open: true, fieldTask: true } }),
     ]);
-    return { hours: hoursOf(mins._sum.minutes ?? 0), carePacks: packs, businesses, references: refs, students, activeVolunteers: active.length };
+    return { openFieldTasks, hours: hoursOf(mins._sum.minutes ?? 0), carePacks: packs, businesses, references: refs, students, activeVolunteers: active.length };
   });
 
   app.get("/opportunities", async (req, reply) => {
@@ -147,26 +162,26 @@ const impactRoutes: FastifyPluginAsync = async (app) => {
       },
       select: oppSelect, orderBy: { createdAt: "desc" }, take: 60,
     });
-    return { items: rows };
+    return { items: rows.map(({ lat, ...o }) => ({ ...o, geo: lat !== null })) };
   });
 
   // Monthly board: only members who opted in, shown as zone and hours, never a name.
   app.get("/leaderboard", async () => {
-    const [y, m] = londonDate(new Date()).split("-").map(Number);
-    const start = londonInstant(y!, m!, 1);
+    const { start, month } = monthStart();
     const grouped = await app.prisma.volLog.groupBy({
       by: ["userId"], where: { status: "APPROVED", endedAt: { gte: start }, user: { volunteerProfile: { leaderboard: true }, deletedAt: null } }, _sum: { minutes: true },
       orderBy: { _sum: { minutes: "desc" } }, take: MONTH_TOP,
     });
     const profiles = await app.prisma.volunteerProfile.findMany({ where: { userId: { in: grouped.map((g) => g.userId) } }, select: { userId: true, zone: true } });
     const zoneOf = new Map(profiles.map((p) => [p.userId, p.zone]));
+    const badges = await roleBadges(app.prisma, grouped.map((g) => g.userId));
     const teams = await app.prisma.volunteerProfile.findMany({ select: { zone: true } });
     const counts = { SA1: 0, SA8: 0, SA14: 0 };
     for (const t of teams) {
       const k = teamOf(t.zone);
       if (k) counts[k]++;
     }
-    return { month: `${y}-${String(m).padStart(2, "0")}`, top: grouped.map((g, i) => ({ rank: i + 1, label: `${zoneOf.get(g.userId) ?? "SA"} Volunteer`, hours: hoursOf(g._sum.minutes ?? 0) })), teams: counts };
+    return { month, top: grouped.map((g, i) => ({ rank: i + 1, label: `${zoneOf.get(g.userId) ?? "SA"} Volunteer`, hours: hoursOf(g._sum.minutes ?? 0), badges: badges.get(g.userId) ?? [] })), teams: counts };
   });
 
   // Care sync: approved, moderated thank you notes. No names, set by the Care module.
@@ -174,13 +189,32 @@ const impactRoutes: FastifyPluginAsync = async (app) => {
     items: await app.prisma.gratitudeNote.findMany({ where: { status: "APPROVED" }, orderBy: { decidedAt: "desc" }, take: 6, select: { id: true, message: true, badge: true, packageName: true } }),
   }));
 
+  // Live Small Community Impact Wall: what happened, never who. A welcome pack names the outward code,
+  // everything else is one general line. Entries wait a day, so a neighbour cannot match one to a delivery they just saw.
+  app.get("/wall", async () => {
+    const window = { gte: new Date(Date.now() - 60 * 86_400_000), lte: new Date(Date.now() - 86_400_000) };
+    const [jobs, mentors] = await Promise.all([
+      app.prisma.careJob.findMany({ where: { status: "DELIVERED", deliveredAt: window }, orderBy: { deliveredAt: "desc" }, take: 6, select: { deliveredAt: true, request: { select: { category: true, sector: true } } } }),
+      app.prisma.mentorRequest.findMany({ where: { status: { in: ["ASSIGNED", "COMPLETED"] }, updatedAt: window }, orderBy: { updatedAt: "desc" }, take: 3, select: { updatedAt: true } }),
+    ]);
+    const lines = [
+      ...jobs.map((j) => ({
+        at: j.deliveredAt!, text: j.request.category === "NEWCOMER_KITCHEN"
+          ? `Welcome Pack Delivered to ${j.request.sector.split(" ")[0]} Newcomer` : "Community Care Package Shared",
+      })),
+      ...mentors.map((m) => ({ at: m.updatedAt, text: "Newcomer Mentor Assigned" })), // CLIENT-REVIEW: the document says "Academic Mentor", ours help newcomers
+    ].sort((a, b) => b.at.getTime() - a.at.getTime());
+    return { items: lines.map((l) => l.text) };
+  });
+
   app.get("/verify/:code", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (req, reply) => {
     const p = refParams.safeParse(req.params);
     const ref = p.success
-      ? await app.prisma.volReference.findUnique({ where: { code: p.data.code }, select: { code: true, tier: true, minutes: true, issuedAt: true, revokedAt: true, user: { select: { name: true } } } })
+      ? await app.prisma.volReference.findUnique({ where: { code: p.data.code }, select: { code: true, tier: true, minutes: true, issuedAt: true, revokedAt: true, userId: true, user: { select: { name: true, volunteerProfile: { select: { publicName: true } } } } } })
       : null;
     if (!ref) return reply.code(404).send({ error: "No credential with that ID was found." });
-    return { code: ref.code, valid: !ref.revokedAt, tier: ref.tier, hours: hoursOf(ref.minutes), issuedAt: ref.issuedAt, initials: initials(ref.user.name), issuer: "BayConnect Management Panel" };
+    const badges = (await roleBadges(app.prisma, [ref.userId])).get(ref.userId) ?? [];
+    return { badges, name: ref.user.volunteerProfile?.publicName ? ref.user.name : null, code: ref.code, valid: !ref.revokedAt, tier: ref.tier, hours: hoursOf(ref.minutes), issuedAt: ref.issuedAt, initials: initials(ref.user.name), issuer: "BayConnect Management Panel" };
   });
 
   app.get("/skills", async (req) => {
@@ -196,7 +230,8 @@ const impactRoutes: FastifyPluginAsync = async (app) => {
 
   app.get("/me", { preHandler: member }, async (req) => {
     const uid = req.user!.id;
-    const [profile, minutes, guard, refs, bal, logs] = await Promise.all([
+    const { start } = monthStart();
+    const [profile, minutes, guard, refs, bal, logs, badges, month] = await Promise.all([
       app.prisma.volunteerProfile.findUnique({ where: { userId: uid } }),
       approvedMinutes(app.prisma, uid),
       weekGuard(app.prisma, uid),
@@ -204,14 +239,20 @@ const impactRoutes: FastifyPluginAsync = async (app) => {
       skillBalance(app.prisma, uid),
       app.prisma.volLog.findMany({
         where: { userId: uid }, orderBy: { createdAt: "desc" }, take: 30,
-        select: { id: true, status: true, source: true, startedAt: true, endedAt: true, minutes: true, note: true, decisionNote: true, createdAt: true, opportunity: { select: { id: true, title: true } } },
+        select: { id: true, status: true, source: true, startedAt: true, endedAt: true, minutes: true, note: true, decisionNote: true, createdAt: true, opportunity: { select: { id: true, title: true, lat: true } } },
       }),
+      roleBadges(app.prisma, [uid]),
+      app.prisma.volLog.aggregate({ where: { userId: uid, status: "APPROVED", endedAt: { gte: start } }, _sum: { minutes: true } }),
     ]);
+    // The member's own place this month, for their eyes only. Same rule as the board: approved time by its end date.
+    const mine = month._sum.minutes ?? 0;
+    const ahead = mine ? await app.prisma.volLog.groupBy({ by: ["userId"], where: { status: "APPROVED", endedAt: { gte: start }, user: { deletedAt: null } }, _sum: { minutes: true }, having: { minutes: { _sum: { gt: mine } } } }) : [];
+    const items = logs.map(({ opportunity: o, ...l }) => ({ ...l, opportunity: o && { id: o.id, title: o.title, geo: o.lat !== null } }));
     const nt = nextTier(minutes);
     return {
-      joined: !!profile, zone: profile?.zone ?? null, leaderboard: profile?.leaderboard ?? false, minutes, hours: hoursOf(minutes), tier: topTier(minutes),
+      joined: !!profile, zone: profile?.zone ?? null, leaderboard: profile?.leaderboard ?? false, publicName: profile?.publicName ?? false, badges: badges.get(uid) ?? [], month: { hours: hoursOf(mine), rank: mine ? ahead.length + 1 : null }, minutes, hours: hoursOf(minutes), tier: topTier(minutes),
       next: nt ? { tier: nt.tier, remainingHours: hoursOf(nt.remainingMinutes) } : null, guard, references: refs.map((r) => ({ ...r, hours: hoursOf(r.minutes) })), timeBank: bal,
-      openSession: logs.find((l) => l.startedAt && !l.endedAt && l.status === "ACCEPTED") ?? null, logs,
+      openSession: items.find((l) => l.startedAt && !l.endedAt && l.status === "ACCEPTED") ?? null, logs: items,
     };
   });
 
@@ -225,7 +266,7 @@ const impactRoutes: FastifyPluginAsync = async (app) => {
   });
 
   app.patch("/me", { preHandler: member }, async (req, reply) => {
-    const b = z.object({ leaderboard: z.boolean().optional(), zone: zoneRule.optional() }).strict().safeParse(req.body);
+    const b = z.object({ leaderboard: z.boolean().optional(), publicName: z.boolean().optional(), zone: zoneRule.optional() }).strict().safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: "Check the details." });
     try {
       await joined(req.user!.id);
@@ -254,30 +295,54 @@ const impactRoutes: FastifyPluginAsync = async (app) => {
     }
   });
 
-  // One scan starts the visit, the next scan at the location ends it and logs the time. The scan is the verification.
-  app.post("/checkin", { preHandler: member, config: { rateLimit: { max: 20, timeWindow: "1 minute", ...perSession } } }, async (req, reply) => {
+  // One check-in starts the visit, the next one ends it and logs the time. A QR scan at both ends is the verification.
+  // A phone can report any location, so a visit that used the location at either end waits for an admin like a manual claim.
+  async function visit(uid: string, opp: { id: string; title: string; fieldTask: boolean }, via: "QR" | "MANUAL") {
+    const now = new Date();
+    const running = await app.prisma.volLog.findFirst({ where: { userId: uid, opportunityId: opp.id, status: "ACCEPTED", startedAt: { not: null }, endedAt: null } });
+    if (running && now.getTime() - running.startedAt!.getTime() <= MAX_LOG_MINUTES * 60_000) {
+      const mins = Math.floor((now.getTime() - running.startedAt!.getTime()) / 60_000);
+      if (mins < MIN_CHECKOUT_MINUTES) throw new ImpactError(409, `You checked in ${mins} minute${mins === 1 ? "" : "s"} ago. Scan again to finish after at least ${MIN_CHECKOUT_MINUTES} minutes.`);
+      const approved = via === "QR" && running.source === "QR";
+      await app.prisma.volLog.update({ where: { id: running.id }, data: { endedAt: now, minutes: mins, status: approved ? "APPROVED" : "PENDING", source: approved ? "QR" : "MANUAL", ...(approved ? {} : { note: "Location check-in" }) } });
+      if (approved) await issueReferences(app.prisma, uid);
+      return { ok: true, action: "OUT", minutes: mins, title: opp.title, pending: !approved };
+    }
+    if (running) await app.prisma.volLog.update({ where: { id: running.id }, data: { status: "REJECTED", decisionNote: "Never checked out." } }); // stale visit
+    await assertNotLocked(uid, opp.fieldTask);
+    const fresh = await app.prisma.volLog.findFirst({ where: { userId: uid, opportunityId: opp.id, status: "ACCEPTED", startedAt: null }, select: { id: true } });
+    if (fresh) await app.prisma.volLog.update({ where: { id: fresh.id }, data: { startedAt: now, source: via } });
+    else await app.prisma.volLog.create({ data: { userId: uid, opportunityId: opp.id, status: "ACCEPTED", source: via, startedAt: now } });
+    return { ok: true, action: "IN", title: opp.title };
+  }
+  const checkinLimit = { preHandler: member, config: { rateLimit: { max: 20, timeWindow: "1 minute", ...perSession } } };
+
+  app.post("/checkin", checkinLimit, async (req, reply) => {
     const b = z.object({ token: z.string().trim().min(8).max(80) }).strict().safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: "That QR code is not valid." });
     try {
-      const uid = req.user!.id;
-      await joined(uid);
+      await joined(req.user!.id);
       const opp = await app.prisma.volOpportunity.findFirst({ where: { qrToken: b.data.token, open: true }, select: { id: true, title: true, fieldTask: true } });
       if (!opp) throw new ImpactError(404, "That QR code is not valid or the task is closed.");
-      const now = new Date();
-      const running = await app.prisma.volLog.findFirst({ where: { userId: uid, opportunityId: opp.id, status: "ACCEPTED", startedAt: { not: null }, endedAt: null } });
-      if (running && now.getTime() - running.startedAt!.getTime() <= MAX_LOG_MINUTES * 60_000) {
-        const mins = Math.floor((now.getTime() - running.startedAt!.getTime()) / 60_000);
-        if (mins < MIN_CHECKOUT_MINUTES) throw new ImpactError(409, `You checked in ${mins} minute${mins === 1 ? "" : "s"} ago. Scan again to finish after at least ${MIN_CHECKOUT_MINUTES} minutes.`);
-        await app.prisma.volLog.update({ where: { id: running.id }, data: { endedAt: now, minutes: mins, status: "APPROVED", source: "QR" } });
-        await issueReferences(app.prisma, uid);
-        return { ok: true, action: "OUT", minutes: mins, title: opp.title };
-      }
-      if (running) await app.prisma.volLog.update({ where: { id: running.id }, data: { status: "REJECTED", decisionNote: "Never checked out." } }); // stale visit
-      await assertNotLocked(uid, opp.fieldTask);
-      const fresh = await app.prisma.volLog.findFirst({ where: { userId: uid, opportunityId: opp.id, status: "ACCEPTED", startedAt: null }, select: { id: true } });
-      if (fresh) await app.prisma.volLog.update({ where: { id: fresh.id }, data: { startedAt: now, source: "QR" } });
-      else await app.prisma.volLog.create({ data: { userId: uid, opportunityId: opp.id, status: "ACCEPTED", source: "QR", startedAt: now } });
-      return { ok: true, action: "IN", title: opp.title };
+      return await visit(req.user!.id, opp, "QR");
+    } catch (e) {
+      return fail(reply, e);
+    }
+  });
+
+  // 1-Tap Geo-fencing: only for a task the volunteer already accepted. The point is compared here and never stored or logged.
+  app.post("/checkin/location", checkinLimit, async (req, reply) => {
+    const b = z.object({ opportunityId: z.string().min(1).max(64), lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).strict().safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: "We could not read your location." });
+    try {
+      const uid = req.user!.id;
+      await joined(uid);
+      const opp = await app.prisma.volOpportunity.findFirst({
+        where: { id: b.data.opportunityId, open: true, lat: { not: null }, lng: { not: null }, logs: { some: { userId: uid, status: "ACCEPTED" } } }, select: { id: true, title: true, fieldTask: true, lat: true, lng: true },
+      });
+      if (!opp) throw new ImpactError(404, "Accept the task first, or scan the QR code at the location.");
+      if (metresBetween(b.data, { lat: opp.lat!, lng: opp.lng! }) > GEOFENCE_METRES) throw new ImpactError(409, `You need to be within ${GEOFENCE_METRES} metres of the task location. You can scan the QR code there instead.`);
+      return await visit(uid, opp, "MANUAL");
     } catch (e) {
       return fail(reply, e);
     }
@@ -415,7 +480,9 @@ const oppBody = z.object({
   fieldTask: z.boolean().default(true),
   buddy: z.boolean().default(false),
   open: z.boolean().default(true),
-}).strict();
+  lat: z.number().min(49).max(61).nullish().transform((v) => v ?? null), // the UK
+  lng: z.number().min(-9).max(3).nullish().transform((v) => v ?? null),
+}).strict().refine((v) => (v.lat === null) === (v.lng === null), { message: "Enter both latitude and longitude, or neither.", path: ["lat"] });
 
 const reason = z.string().trim().min(3, "Give a reason the volunteer can read.").max(300);
 const newToken = () => randomBytes(18).toString("base64url");

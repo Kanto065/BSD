@@ -135,6 +135,8 @@ export default function Page() {
               { key: "organisation", label: "Organisation" }, { key: "creditMinutes", label: "Credit in minutes", type: "number" }, { key: "task", label: "Task", type: "textarea" },
               { key: "requirements", label: "Requirements" }, { key: "microTask", label: "30 minute micro task", type: "checkbox" }, { key: "fieldTask", label: "Field task (counts for the UKVI lock)", type: "checkbox" },
               { key: "buddy", label: "Buddy friendly", type: "checkbox" }, { key: "open", label: "Open", type: "checkbox" },
+              { key: "lat", label: "Latitude", type: "number", nullable: true, hint: "Optional. With both filled in, volunteers can check in by location within 200 m, and you approve the hours" },
+              { key: "lng", label: "Longitude", type: "number", nullable: true, hint: "Optional, for example -3.9404" },
             ]} />
         </>
       )}

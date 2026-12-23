@@ -7,8 +7,8 @@
 self.HUB_SW = true;
 importScripts("/outbox-sw.js");
 
-const CACHE = "bc-hub-v1";
-const PRECACHE = ["/offline", "/", "/portal/newcomers", "/portal/checklist", "/travel/cheat-sheet", "/travel", "/care/warm-hubs", "/care/request"];
+const CACHE = "bc-hub-v2";
+const PRECACHE = ["/offline", "/", "/portal/newcomers", "/portal/checklist", "/travel/cheat-sheet", "/travel", "/care", "/care/wellbeing", "/care/warm-hubs", "/care/request"];
 const PRIVATE = ["/me", "/verify", "/search", "/care/status", "/events/manage", "/housing/sublet-consent"];
 const isPrivate = (p) => PRIVATE.some((x) => p === x || p.startsWith(x + "/"));
 

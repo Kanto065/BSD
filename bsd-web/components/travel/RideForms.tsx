@@ -23,7 +23,7 @@ export function PostRide({ apiBase, trip }: { apiBase: string; trip?: Trip }) {
 
 function Form({ apiBase, trip }: { apiBase: string; trip?: Trip }) {
   const [s, setS] = useState<TravelSettings | null>(null);
-  const [f, setF] = useState({ destinationKey: trip ? "OTHER" : "LHR_T5", destinationName: trip?.place ?? "", miles: "", originZone: "SA1", departureAt: trip?.at ?? "", totalSeats: "3", toll: "", asked: "", luggage: "MEDIUM_SUITCASE", vehicle: "Car", whatsapp: "", consent: false });
+  const [f, setF] = useState({ inbound: false, destinationKey: trip ? "OTHER" : "LHR_T5", destinationName: trip?.place ?? "", miles: "", originZone: "SA1", departureAt: trip?.at ?? "", totalSeats: "3", toll: "", asked: "", luggage: "MEDIUM_SUITCASE", vehicle: "Car", whatsapp: "", consent: false });
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ ref: string; cap: number } | null>(null);
@@ -52,7 +52,7 @@ function Form({ apiBase, trip }: { apiBase: string; trip?: Trip }) {
     setErrs({});
     try {
       const r = await postRide(apiBase, {
-        destinationKey: f.destinationKey,
+        inbound: f.inbound, destinationKey: f.destinationKey,
         ...(f.destinationKey === "OTHER" ? { destinationName: f.destinationName, miles: parseInt(f.miles || "0", 10) || undefined } : {}),
         originZone: f.originZone, departureAt: f.departureAt ? new Date(f.departureAt).toISOString() : "", totalSeats: parseInt(f.totalSeats, 10) || 0,
         tollsPence: Math.round(parseFloat(f.toll || "0") * 100) || 0, askedPence: Math.round(parseFloat(f.asked || "0") * 100) || 0, luggage: f.luggage, vehicle: f.vehicle, whatsapp: f.whatsapp, consent: f.consent,
@@ -69,19 +69,25 @@ function Form({ apiBase, trip }: { apiBase: string; trip?: Trip }) {
     <form onSubmit={submit} className={`${card} space-y-4`} noValidate>
       <p className="text-slate-800">{COPY.rideTag} Drivers may share fuel and tolls only. You cannot make a profit.</p>
       <div>
-        <label className={label} htmlFor="p-dest">Destination</label>
+        <label className={label} htmlFor="p-dir">Direction</label>
+        <select id="p-dir" className={input} value={f.inbound ? "in" : "out"} onChange={(e) => set("inbound", e.target.value === "in")}>
+          <option value="out">From South Wales</option><option value="in">To South Wales</option>
+        </select>
+      </div>
+      <div>
+        <label className={label} htmlFor="p-dest">{f.inbound ? "Leaving from" : "Destination"}</label>
         <select id="p-dest" className={input} value={f.destinationKey} onChange={(e) => set("destinationKey", e.target.value)}>
           {s.destinations.map((d) => <option key={d.key} value={d.key}>{d.name}</option>)}
         </select>
       </div>
       {f.destinationKey === "OTHER" && (
         <>
-          <div><label className={label} htmlFor="p-dn">Destination name</label><input id="p-dn" className={input} value={f.destinationName} onChange={(e) => set("destinationName", e.target.value)} aria-describedby="e-destinationName" />{err("destinationName")}</div>
+          <div><label className={label} htmlFor="p-dn">{f.inbound ? "Name of the place" : "Destination name"}</label><input id="p-dn" className={input} value={f.destinationName} onChange={(e) => set("destinationName", e.target.value)} aria-describedby="e-destinationName" />{err("destinationName")}</div>
           <div><label className={label} htmlFor="p-mi">Road miles</label><input id="p-mi" inputMode="numeric" className={input} value={f.miles} onChange={(e) => set("miles", e.target.value.replace(/\D/g, ""))} /></div>
         </>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <div><label className={label} htmlFor="p-zone">Leaving from (postcode sector)</label><input id="p-zone" className={input} value={f.originZone} maxLength={5} onChange={(e) => set("originZone", e.target.value.toUpperCase())} aria-describedby="e-originZone" />{err("originZone")}</div>
+        <div><label className={label} htmlFor="p-zone">{f.inbound ? "Going to" : "Leaving from"} (postcode sector)</label><input id="p-zone" className={input} value={f.originZone} maxLength={5} onChange={(e) => set("originZone", e.target.value.toUpperCase())} aria-describedby="e-originZone" />{err("originZone")}</div>
         <div><label className={label} htmlFor="p-when">Departure date and time</label><input id="p-when" type="datetime-local" className={input} value={f.departureAt} onChange={(e) => set("departureAt", e.target.value)} aria-describedby="e-departureAt" />{err("departureAt")}</div>
         <div><label className={label} htmlFor="p-seats">Seats offered</label><input id="p-seats" inputMode="numeric" className={input} value={f.totalSeats} onChange={(e) => set("totalSeats", e.target.value.replace(/\D/g, ""))} aria-describedby="e-totalSeats" />{err("totalSeats")}</div>
         <div><label className={label} htmlFor="p-toll">Tolls in pounds (if any)</label><input id="p-toll" inputMode="decimal" className={input} value={f.toll} onChange={(e) => set("toll", e.target.value)} /></div>

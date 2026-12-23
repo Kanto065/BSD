@@ -25,16 +25,16 @@ export const PATHWAYS = [
 ] as const;
 
 export const WAYS = [
-  { title: "Community Action & Field Radar", text: "Local field initiatives, BAME business verification, and spot check-ins." },
-  { title: "Peer-to-Peer Skill Exchange", text: "1 Hour = 1 Time Bank Credit. Share skills and learn from others with zero monetary cost." },
-  { title: "Official UK Career References", text: "Build verified, employment-ready credentials and reference letters." },
-  { title: "Student Safe Volunteering", text: "100% Flexible, non-contractual, with built-in safeguards to protect UKVI student visa limits." },
+  { title: "Community Action & Field Radar", text: "Local field initiatives, BAME business verification, and spot check-ins.", chip: "SA1–SA34 Live Radar Indicator", href: "#tasks" },
+  { title: "Peer-to-Peer Skill Exchange", text: "1 Hour = 1 Time Bank Credit. Share skills and learn from others with zero monetary cost.", chip: "1 Hour = 1 Time Bank Credit", href: "#skills" },
+  { title: "Official UK Career References", text: "Build verified, employment-ready credentials and reference letters.", chip: "Verified ATS CV Badge Engine", href: "#references" },
+  { title: "Student Safe Volunteering", text: "100% Flexible, non-contractual, with built-in safeguards to protect UKVI student visa limits.", chip: "100% Flexible, Non-Contractual", href: "#ukvi" },
 ] as const;
 
 export const STEPS = [
   { title: "1-Minute Registration", text: "Use your .ac.uk student email or standard email address." },
   { title: "Choose Flexible Micro-Tasks", text: "Select field, digital, or micro-volunteering roles that fit your schedule." },
-  { title: "Track Time Easily", text: "Event QR check-in for hassle-free hour logging." }, // CLIENT-REVIEW: 1-tap geo-fencing is not built, QR only
+  { title: "Track Time Easily", text: "1-Tap Geo-fencing or event QR check-in for hassle-free hour logging." },
   { title: "Get Certificates & References", text: "Unlock verified PDF certificates, ATS CV badges, and official reference letters." },
 ] as const;
 
@@ -42,6 +42,11 @@ export const TIER_TEXT = [
   { icon: "", title: "Bronze Tier (10–24 Hours)", text: "Basic Volunteer Service Certificate." },
   { icon: "", title: "Silver Tier (25–49 Hours)", text: "Detailed Career Skill Transcript & Digital Badge (ATS CV Compatible)." },
   { icon: "", title: "Gold Tier (50+ Hours)", text: "Official UK Reference Letter on BayConnect CIC letterhead with QR verification code and signature." }, // CLIENT-REVIEW: digital signature not built, letter is printed with the verify code
+] as const;
+
+/** The document's sample matches. Each opens the Time Bank with the title filled in, none is shown as a real person's post. */
+export const BARTERS = [
+  ["CV Review", "Academic Proofreading"], ["Canva Design", "Conversational Welsh/English"], ["Web Setup", "Career Coaching"],
 ] as const;
 
 export const ROLE_CHIPS = [
@@ -73,14 +78,14 @@ export const ECOSYSTEM = [
   { icon: "", title: "Impact & Volunteer Hub [ACTIVE]", text: "Verified time-bank & volunteering platform.", href: "/volunteer" },
 ] as const;
 
-export type Metrics = { hours: number; carePacks: number; businesses: number; references: number; students: number; activeVolunteers: number };
-export type Opp = { id: string; title: string; pathway: string; role: string; microTask: boolean; zone: string; organisation: string; task: string; requirements: string | null; creditMinutes: number; fieldTask: boolean; buddy: boolean };
-export type Board = { month: string; top: { rank: number; label: string; hours: number }[]; teams: { SA1: number; SA8: number; SA14: number } };
+export type Metrics = { openFieldTasks?: number;  hours: number; carePacks: number; businesses: number; references: number; students: number; activeVolunteers: number };
+export type Opp = { id: string; title: string; pathway: string; role: string; microTask: boolean; zone: string; organisation: string; task: string; requirements: string | null; creditMinutes: number; fieldTask: boolean; buddy: boolean; geo?: boolean };
+export type Board = { month: string; top: { rank: number; label: string; hours: number; badges?: string[] }[]; teams: { SA1: number; SA8: number; SA14: number } };
 export type Gratitude = { id: string; message: string; badge: string | null; packageName: string | null };
-export type Verified = { code: string; valid: boolean; tier: string; hours: number; issuedAt: string; initials: string; issuer: string };
-export type Log = { id: string; status: string; source: string; startedAt: string | null; endedAt: string | null; minutes: number; note: string | null; decisionNote: string | null; createdAt: string; opportunity: { id: string; title: string } | null };
+export type Verified = { code: string; valid: boolean; tier: string; hours: number; issuedAt: string; initials: string; issuer: string; name?: string | null; badges?: string[] };
+export type Log = { id: string; status: string; source: string; startedAt: string | null; endedAt: string | null; minutes: number; note: string | null; decisionNote: string | null; createdAt: string; opportunity: { id: string; title: string; geo?: boolean } | null };
 export type Me = {
-  joined: boolean; zone: string | null; leaderboard: boolean; minutes: number; hours: number; tier: string | null; next: { tier: string; remainingHours: number } | null;
+  joined: boolean; zone: string | null; leaderboard: boolean; publicName?: boolean; badges?: string[]; month?: { hours: number; rank: number | null }; minutes: number; hours: number; tier: string | null; next: { tier: string; remainingHours: number } | null;
   guard: { status: "SAFE" | "AMBER" | "LOCKED"; hours: number; tracked: boolean; jobHours: number; volunteerHours: number; limit: number };
   references: { code: string; tier: string; hours: number; issuedAt: string }[];
   timeBank: { balance: number; held: number; available: number; given: number; received: number };
@@ -95,6 +100,11 @@ export const creditLabel = (min: number) => `${(min / 60).toFixed(1)} Hours Cred
 export const GUARD_TEXT = { SAFE: "Within your weekly limit.", AMBER: "Amber warning: you are close to the 20 hour UKVI limit.", LOCKED: "UKVI Weekly Hour Limit Reached. New field tasks are locked until next week." } as const;
 export const verifyUrl = (code: string) => `${SITES.hub.origin}/verify/${code}`;
 
+export type Visit = { ok: true; action: "IN" | "OUT"; minutes?: number; title: string; pending?: boolean };
+export const visitText = (r: Visit) =>
+  r.action === "IN" ? `Checked in to ${r.title}. Check in again when you finish.`
+  : `Checked out of ${r.title}. ${r.minutes} minutes ${r.pending ? "were sent to an admin to approve" : "were added to your hours"}.`;
+
 type P = string;
 export const impact = {
   me: (b: P) => apiCall<Me>(b, "impact/me"),
@@ -102,7 +112,8 @@ export const impact = {
   patch: (b: P, body: object) => apiCall<{ ok: true }>(b, "impact/me", { method: "PATCH", body }),
   opps: (b: P, qs: string) => apiCall<{ items: Opp[] }>(b, `impact/opportunities${qs}`),
   accept: (b: P, id: string) => apiCall<{ ok: true }>(b, `impact/opportunities/${id}/accept`, { method: "POST", body: {} }),
-  checkin: (b: P, token: string) => apiCall<{ ok: true; action: "IN" | "OUT"; minutes?: number; title: string }>(b, "impact/checkin", { method: "POST", body: { token } }),
+  checkin: (b: P, token: string) => apiCall<Visit>(b, "impact/checkin", { method: "POST", body: { token } }),
+  checkinHere: (b: P, body: { opportunityId: string; lat: number; lng: number }) => apiCall<Visit>(b, "impact/checkin/location", { method: "POST", body }),
   claim: (b: P, body: object) => apiCall<{ ok: true }>(b, "impact/logs", { method: "POST", body }),
   dropLog: (b: P, id: string) => apiCall<{ ok: true }>(b, `impact/logs/${id}`, { method: "DELETE" }),
   letter: (b: P, code: string) => apiCall<Letter>(b, `impact/references/${code}/letter`),

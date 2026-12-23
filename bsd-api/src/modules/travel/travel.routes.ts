@@ -39,6 +39,9 @@ const listQuery = z.object({
   to: z.enum(DESTINATION_KEYS).optional(),
   zone: z.string().trim().toUpperCase().regex(/^SA\d{1,2}$/).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  dir: z.enum(["out", "in"]).optional(), // from South Wales, or back to it
+  region: z.enum(["zone-1", "zone-2", "zone-3"]).optional(),
+  verified: z.literal("true").optional(), // Community Verified Driver: holds a Resident or Student badge
   page: z.coerce.number().int().min(1).max(500).default(1),
 });
 
@@ -46,6 +49,7 @@ const rideBody = z.object({
   destinationKey: z.enum(DESTINATION_KEYS),
   destinationName: z.string().trim().max(80).optional(),
   miles: z.number().int().min(1).max(MAX_MILES).optional(),
+  inbound: z.boolean().default(false), // true: from the destination place to originZone
   originZone: z.string().trim().toUpperCase().regex(/^SA\d{1,2}$/, "Use your postcode sector such as SA1."),
   departureAt: z.coerce.date({ errorMap: () => ({ message: "Choose a departure date and time." }) }),
   totalSeats: z.number().int().min(1, "Offer at least one seat.").max(MAX_SEATS),
@@ -57,8 +61,8 @@ const rideBody = z.object({
   consent: z.literal(true, { errorMap: () => ({ message: "Please tick this box to continue." }) }),
 }).strict();
 
-const publicRide = (r: { ref: string; originZone: string; destinationKey: string; destinationName: string; departureAt: Date; totalSeats: number; seatsAvailable: number; capPence: number; askedPence: number; luggage: string; vehicle: string; status: string; driver: { name: string; badges: { badge: string }[] } }) => ({
-  ref: r.ref, originZone: r.originZone, destinationKey: r.destinationKey, destinationName: r.destinationName, departureAt: r.departureAt, totalSeats: r.totalSeats,
+const publicRide = (r: { ref: string; inbound: boolean; originZone: string; destinationKey: string; destinationName: string; departureAt: Date; totalSeats: number; seatsAvailable: number; capPence: number; askedPence: number; luggage: string; vehicle: string; status: string; driver: { name: string; badges: { badge: string }[] } }) => ({
+  ref: r.ref, inbound: r.inbound, originZone: r.originZone, destinationKey: r.destinationKey, destinationName: r.destinationName, departureAt: r.departureAt, totalSeats: r.totalSeats,
   seatsAvailable: r.seatsAvailable, capPence: r.capPence, askedPence: r.askedPence, luggage: r.luggage, luggageLabel: LUGGAGE_LABEL[r.luggage as keyof typeof LUGGAGE_LABEL],
   vehicle: r.vehicle, status: r.status,
   // First name and initial only, and the badges the driver holds. Never a phone number or an email.
@@ -66,7 +70,7 @@ const publicRide = (r: { ref: string; originZone: string; destinationKey: string
   driver: { name: shortName(r.driver.name), student: r.driver.badges.some((b) => b.badge === "STUDENT"), volunteer: r.driver.badges.some((b) => b.badge === "VOLUNTEER"), resident: r.driver.badges.some((b) => b.badge === "MEMBER") },
 });
 const rideSelect = {
-  ref: true, originZone: true, destinationKey: true, destinationName: true, departureAt: true, totalSeats: true, seatsAvailable: true, capPence: true, askedPence: true, luggage: true, vehicle: true, status: true,
+  ref: true, inbound: true, originZone: true, destinationKey: true, destinationName: true, departureAt: true, totalSeats: true, seatsAvailable: true, capPence: true, askedPence: true, luggage: true, vehicle: true, status: true,
   driver: { select: { name: true, badges: { select: { badge: true } } } },
 } as const;
 
@@ -95,20 +99,25 @@ const travelRoutes: FastifyPluginAsync = async (app) => {
 
   // Real counts only. Downloads are the opens of the downloadable guides in Resources.
   app.get("/summary", async () => {
-    const [rides, posted, downloads] = await Promise.all([
+    const [rides, posted, downloads, byDest] = await Promise.all([
       app.prisma.travelRide.count({ where: upcoming() }),
       app.prisma.travelRide.count({ where: { status: { not: "HIDDEN" } } }),
       app.prisma.resourceItem.aggregate({ where: { published: true, kind: "DOWNLOAD" }, _sum: { downloads: true } }),
+      app.prisma.travelRide.groupBy({ by: ["destinationKey"], where: upcoming(), _count: { _all: true } }),
     ]);
-    return { activeRides: rides, ridesPosted: posted, guideDownloads: downloads._sum.downloads ?? 0 };
+    return { activeRides: rides, ridesPosted: posted, guideDownloads: downloads._sum.downloads ?? 0, byDestination: Object.fromEntries(byDest.map((d) => [d.destinationKey, d._count._all])) };
   });
 
   app.get("/rides", async (req, reply) => {
     const q = listQuery.safeParse(req.query);
     if (!q.success) return reply.code(400).send({ error: "Check the filters and try again." });
     const f = q.data;
+    const region = f.region && !f.zone ? await app.prisma.coverageZone.findUnique({ where: { slug: f.region }, select: { postcodeDistricts: true } }) : null;
     const where = {
       ...upcoming(),
+      ...(f.dir ? { inbound: f.dir === "in" } : {}),
+      ...(region ? { originZone: { in: region.postcodeDistricts } } : {}),
+      ...(f.verified ? { driver: { deletedAt: null, badges: { some: { badge: { in: ["MEMBER" as const, "STUDENT" as const] } } } } } : {}),
       ...(f.to ? { destinationKey: f.to } : {}),
       ...(f.zone ? { originZone: f.zone } : {}),
       ...(f.date ? { departureAt: { gte: new Date(`${f.date}T00:00:00Z`), lt: new Date(new Date(`${f.date}T00:00:00Z`).getTime() + 86_400_000 * 1.2) } } : {}),
@@ -185,7 +194,7 @@ const travelRoutes: FastifyPluginAsync = async (app) => {
     const name = d.destinationKey === "OTHER" ? sanitizeText(d.destinationName!) : DESTINATIONS.find((x) => x.key === d.destinationKey)!.name;
     const ride = await app.prisma.travelRide.create({
       data: {
-        ref: rideRef(now), driverId: req.user!.id, originZone: d.originZone, destinationKey: d.destinationKey, destinationName: name, departureAt: d.departureAt,
+        ref: rideRef(now), driverId: req.user!.id, inbound: d.inbound, originZone: d.originZone, destinationKey: d.destinationKey, destinationName: name, departureAt: d.departureAt,
         totalSeats: d.totalSeats, seatsAvailable: d.totalSeats, miles, tollsPence: d.tollsPence, capPence: cap, askedPence: d.askedPence, luggage: d.luggage,
         vehicle: sanitizeText(d.vehicle), whatsapp: d.whatsapp, consentAt: now,
       },
@@ -210,7 +219,7 @@ const travelRoutes: FastifyPluginAsync = async (app) => {
   // The only place a phone number leaves the server, and only to a signed in member. Logged by rate limit, not stored.
   app.get("/rides/:ref/contact", { preHandler: member, config: { rateLimit: { max: 30, timeWindow: "1 hour", ...perSession } } }, async (req, reply) => {
     const p = refParams.safeParse(req.params);
-    const ride = p.success ? await app.prisma.travelRide.findFirst({ where: { ref: p.data.ref, ...upcoming() }, select: { ref: true, whatsapp: true, originZone: true, destinationName: true, driverId: true } }) : null;
+    const ride = p.success ? await app.prisma.travelRide.findFirst({ where: { ref: p.data.ref, ...upcoming() }, select: { ref: true, whatsapp: true, inbound: true, originZone: true, destinationName: true, driverId: true } }) : null;
     if (!ride) return reply.code(404).send({ error: "Not found." });
     if (ride.driverId === req.user!.id) return reply.code(400).send({ error: "This is your own ride." });
     const link = whatsappRideLink(ride, req.user!.name.split(/\s+/)[0] ?? "a member");
@@ -257,7 +266,7 @@ export const travelAdminRoutes: FastifyPluginAsync = async (app) => {
       app.prisma.travelRide.count({ where }),
       app.prisma.travelRide.findMany({
         where, orderBy: { createdAt: "desc" }, ...page(q.data),
-        select: { id: true, ref: true, originZone: true, destinationName: true, departureAt: true, totalSeats: true, seatsAvailable: true, capPence: true, askedPence: true, status: true, hideReason: true, createdAt: true, driver: { select: { name: true, email: true } } },
+        select: { id: true, ref: true, inbound: true, originZone: true, destinationName: true, departureAt: true, totalSeats: true, seatsAvailable: true, capPence: true, askedPence: true, status: true, hideReason: true, createdAt: true, driver: { select: { name: true, email: true } } },
       }),
     ]);
     return { items, total, page: q.data.page, pageSize: q.data.pageSize };

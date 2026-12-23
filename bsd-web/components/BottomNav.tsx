@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Briefcase, ClipboardCheck, Home, MessagesSquare, Plus, Search, Store, Ticket, User } from "lucide-react";
-import { activeKey, navHref, navKeys, showBottomNav, type NavKey } from "@/lib/bottom-nav";
+import { Briefcase, Car, ClipboardCheck, Home, MessagesSquare, Plus, Search, Store, Ticket, User } from "lucide-react";
+import { activeKey, inTravel, navHref, navKeys, showBottomNav, type NavKey } from "@/lib/bottom-nav";
 import type { SiteKey } from "@/lib/site";
 import { SHELL } from "@/lib/hub-shell-i18n";
 import { t } from "@/lib/i18n";
@@ -55,7 +55,10 @@ export default function BottomNav({ site }: { site: SiteKey }) {
               </>
             );
             return (
-              <li key={key} className="flex flex-1">
+              <li key={key} className="relative flex flex-1">
+                {key === "pass" && site === "hub" && inTravel(pathname) && (
+                  <Link href="/travel" className="press absolute bottom-full left-1/2 mb-2 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-navy-shell px-4 text-xs font-semibold text-white shadow-md"><Car className="h-4 w-4" aria-hidden="true" />Travel Guide</Link>
+                )}
                 {href.startsWith("/") ? (
                   <Link href={href} aria-current={isActive ? "page" : undefined} className={cls}>
                     {inner}

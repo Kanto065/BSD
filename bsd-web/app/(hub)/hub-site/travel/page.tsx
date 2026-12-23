@@ -1,27 +1,34 @@
 import type { Metadata } from "next";
-import { Check, ChevronRight } from "lucide-react";
-import { apiGet, publicApiBase } from "@/lib/api";
+import { ChevronRight } from "lucide-react";
+import { apiGet, publicApiBase, type Page as ListPage, type PublicListItem } from "@/lib/api";
 import { tile } from "@/components/care/ui";
 import HeroScene from "@/components/hub/HeroScene";
-import { A, Block, Faq, btnGhostDark, btnLight, btnOutline } from "@/components/hub/ui";
+import { A, Block, Faq, Ribbon, Swipe, btnGhostDark, btnLight, btnOutline } from "@/components/hub/ui";
+import TransitHelper from "@/components/travel/TransitHelper";
+import TravelSearch from "@/components/travel/TravelSearch";
 import SettleHub from "@/components/travel/SettleHub";
 import NvrTabs from "@/components/travel/NvrTabs";
+import { SITES } from "@/lib/site";
 import {
-  ATTRACTIONS, COPY, DIRECTORY_FILTERS, FALLBACK_SETTINGS, FAQ, JOURNEYS, SERVICES, SOS_LINES, duration, gbp, whenLabel,
-  type RidePage, type TransitRoute, type TravelSettings,
+  ATTRACTIONS, COPY, DIRECTORY_FILTERS, FALLBACK_SETTINGS, FAQ, JOURNEYS, SERVICES, SOS_LINES, TRACKS, gbp, rideEnds, whenLabel,
+  type RidePage, type Summary, type TransitRoute, type TravelSettings,
 } from "@/lib/travel";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Travel & Mobility Guide | BayConnect", description: COPY.sub };
 
 export default async function Page() {
-  const [settings, routes, rides] = await Promise.all([
+  const [settings, routes, rides, summary, ...places] = await Promise.all([
     apiGet<TravelSettings>("/travel/settings"),
     apiGet<{ items: TransitRoute[] }>("/travel/routes"),
     apiGet<RidePage>("/travel/rides"),
+    apiGet<Summary>("/travel/summary"),
+    ...DIRECTORY_FILTERS.map((d) => apiGet<ListPage<PublicListItem>>(`/businesses/search?q=${encodeURIComponent(d.q)}&pageSize=3`)),
   ]);
   const s = settings.ok ? settings.data : FALLBACK_SETTINGS;
   const list = routes.ok ? routes.data.items : [];
+  const sum = summary.ok ? summary.data : null;
+  const counts = sum ? [[sum.ridesPosted, "Shared Rides"], [sum.guideDownloads, "Guide Downloads"]].filter(([n]) => Number(n) > 0).map(([n, l]) => `${n} ${l}`) : [];
   const next = rides.ok ? rides.data.items.slice(0, 3) : [];
 
   return (
@@ -34,6 +41,18 @@ export default async function Page() {
             <A href="#journeys" className={btnLight}>Explore Travel Guides</A>
             <A href="/travel/rides" className={btnGhostDark}>Find a Ride</A>
           </div>
+          <ul role="list" className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {TRACKS.map((x) => (
+              <li key={x.href} className="min-w-0">
+                <A href={x.href} className="press block h-full rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/20 hover:bg-white/15">
+                  <span className="block font-semibold">{x.title}</span>
+                  <span className="block text-sm text-slate-300">{x.text}</span>
+                </A>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-6"><TravelSearch rides={sum?.byDestination} /></div>
+          <Ribbon items={[...COPY.ribbon, ...counts]} />
         </div>
       </section>
 
@@ -63,7 +82,7 @@ export default async function Page() {
           <ul role="list" className="mt-4 flex flex-wrap gap-2">
             {next.map((r) => (
               <li key={r.ref} className="rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-navy-shell">
-                {r.originZone} → {r.destinationName} · {whenLabel(r.departureAt)} · {r.seatsAvailable} / {r.totalSeats} seats · {gbp(r.askedPence)} per seat
+                {rideEnds(r).join(" → ")} · {whenLabel(r.departureAt)} · {r.seatsAvailable} / {r.totalSeats} seats · {gbp(r.askedPence)} per seat
               </li>
             ))}
           </ul>
@@ -72,27 +91,7 @@ export default async function Page() {
       </Block>
 
       <Block id="transit" title="Airport Transit & Express Bus Timetables" tint>
-        {list.length === 0 ? <p className="text-slate-700">No timetables are listed right now.</p> : (
-          <ul role="list" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {list.map((r) => {
-              const title = `${r.operator} ${r.service}`;
-              const line = `${r.origin} → ${r.destination} · ${r.departures} · ${duration(r.durationMin)}${r.farePence == null ? "" : ` · ${gbp(r.farePence)}`}`;
-              return (
-                <li key={r.id} className="min-w-0">
-                  {r.bookUrl ? <TravelRow href={r.bookUrl} title={title} line={line} /> : (
-                    <div className="flex items-start gap-2 px-4 py-3">
-                      <Check className="mt-0.5 size-5 shrink-0 text-teal-700" aria-hidden="true" />
-                      <span>
-                        <span className="block font-semibold text-navy-shell">{title}</span>
-                        <span className="block text-sm text-slate-600">{line}</span>
-                      </span>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        <TransitHelper routes={list} />
       </Block>
 
       <Block id="bangladesh" title={COPY.bdTitle} tint>
@@ -102,9 +101,23 @@ export default async function Page() {
 
       <Block id="wales" title={COPY.walesTitle}>
         <ul role="list" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          {DIRECTORY_FILTERS.map((d) => <li key={d.href}><TravelRow href={d.href} title={d.label} /></li>)}
-          {ATTRACTIONS.map((a) => <li key={a.href}><TravelRow href={a.href} title={a.name} /></li>)}
+          {DIRECTORY_FILTERS.map((d, i) => {
+            const r = places[i];
+            const found = r?.ok ? r.data.items : [];
+            return (
+              <li key={d.href} className="min-w-0 space-y-2">
+                <TravelRow href={d.href} title={d.label} />
+                {found.map((b) => (
+                  <A key={b.slug} href={`${SITES.bsd.origin}/businesses/${b.slug}`} className="press flex min-h-12 items-center justify-between gap-2 rounded-xl px-4 text-sm hover:bg-slate-100">
+                    <span className="min-w-0 truncate font-semibold text-navy-shell">{b.name} <span className="font-normal text-slate-600">{b.postcodeDistrict}</span></span>
+                    {b.offer && <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">Privilege Pass {b.offer.percent ? `${b.offer.percent}% off` : "offer"}</span>}
+                  </A>
+                ))}
+              </li>
+            );
+          })}
         </ul>
+        <div className="mt-4"><Swipe cols="sm:grid-cols-3">{ATTRACTIONS.map((a) => <li key={a.href}><TravelRow href={a.href} title={a.name} /></li>)}</Swipe></div>
       </Block>
 
       <Block id="faq" title={COPY.faqTitle} tint><Faq items={FAQ} /></Block>

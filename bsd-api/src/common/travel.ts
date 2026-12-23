@@ -51,12 +51,13 @@ export function milesFor(key: DestinationKey, entered?: number | null): number {
 export const rideRef = (now = new Date()) => `BC-RIDE-${now.getUTCFullYear()}-${randomInt(1000, 10000)}`;
 
 /** The WhatsApp link a signed in member opens, with a prefilled message. Null when the number has no usable digits. */
-export function whatsappRideLink(r: { whatsapp: string; ref: string; originZone: string; destinationName: string }, who: string): string | null {
+export function whatsappRideLink(r: { whatsapp: string; ref: string; originZone: string; destinationName: string; inbound?: boolean }, who: string): string | null {
   let digits = r.whatsapp.replace(/[^\d]/g, "");
   if (digits.startsWith("00")) digits = digits.slice(2);
   else if (digits.startsWith("0")) digits = "44" + digits.slice(1);
   if (digits.length < 10) return null;
-  const text = `Hi, I am ${who} from BayConnect. Is there a seat on ride ${r.ref} (${r.originZone} to ${r.destinationName})?`;
+  const [from, to] = r.inbound ? [r.destinationName, r.originZone] : [r.originZone, r.destinationName];
+  const text = `Hi, I am ${who} from BayConnect. Is there a seat on ride ${r.ref} (${from} to ${to})?`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 

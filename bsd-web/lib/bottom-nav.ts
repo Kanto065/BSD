@@ -5,10 +5,13 @@ export type NavKey = "home" | "search" | "pass" | "market" | "profile" | "add" |
 export const NAV_KEYS: NavKey[] = ["home", "search", "pass", "market", "profile"];
 
 const inPortal = (pathname: string) => under(pathname, "/portal");
+/** The Travel pages show a "Travel Guide" pill above the Pass icon. */
+export const inTravel = (pathname: string) => under(pathname, "/travel");
 /** The hub has the + in the middle of the bar (Housing document). The Portal has its own five (Portal document). */
 export function navKeys(site: SiteKey, pathname: string): NavKey[] {
   if (site !== "hub") return NAV_KEYS;
   if (inPortal(pathname)) return ["home", "checklist", "pass", "community", "profile"];
+  if (inTravel(pathname)) return ["home", "search", "add", "pass", "profile"]; // Travel document: the pill sits above Pass
   return ["home", "search", "add", under(pathname, "/jobs") ? "jobs" : "market", "profile"]; // Jobs document: Jobs takes the 4th place
 }
 /** Whether the + floats above the bar. On the hub it sits in the bar, except in the Portal. */

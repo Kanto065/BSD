@@ -92,9 +92,10 @@ const careRoutes: FastifyPluginAsync = async (app) => {
     const m = q.success ? /^#?(?:HD-)?(\d{1,9})$/i.exec(q.data.ticket) : null;
     const notFound = () => reply.code(404).send({ error: "We could not find that request. Check the reference and token." });
     if (!q.success || !m) return notFound();
-    const row = await app.prisma.careRequest.findUnique({ where: { ticketNo: Number(m[1]) }, select: { status: true, statusTokenHash: true } });
+    const row = await app.prisma.careRequest.findUnique({ where: { ticketNo: Number(m[1]) }, select: { status: true, statusTokenHash: true, sector: true } });
     if (!row || !sameHash(row.statusTokenHash, hashStatusToken(q.data.token)) || row.status === "CANCELLED") return notFound();
-    return STAGES[STAGE_OF[row.status]];
+    const s = STAGES[STAGE_OF[row.status]]!;
+    return s.stage === 3 ? { ...s, zone: row.sector.split(" ")[0] } : s; // the outward code only
   });
 
   app.get("/care/warm-hubs", async () => {
@@ -104,14 +105,16 @@ const careRoutes: FastifyPluginAsync = async (app) => {
 
   // Real counts only. Aggregate numbers, no personal data, no per-request detail.
   app.get("/care/counters", async () => {
-    const [delivered, studentKits, volunteers, funded, target] = await Promise.all([
+    const [delivered, studentKits, volunteers, funded, target, sponsors] = await Promise.all([
       app.prisma.careRequest.count({ where: { status: "DELIVERED" } }),
       app.prisma.careRequest.count({ where: { status: "DELIVERED", category: "STUDENT_EXAM" } }),
       app.prisma.careJob.findMany({ where: { status: "DELIVERED", volunteerId: { not: null } }, distinct: ["volunteerId"], select: { volunteerId: true } }),
       app.prisma.careSponsorship.aggregate({ where: { confirmed: true }, _sum: { quantity: true } }),
       app.prisma.careSponsorPack.aggregate({ where: { active: true }, _sum: { target: true } }),
+      app.prisma.careSponsorship.findMany({ where: { confirmed: true, userId: { not: null } }, distinct: ["userId"], select: { userId: true } }),
     ]);
-    return { packsShared: delivered, studentKits, volunteers: volunteers.length, packsFunded: funded._sum.quantity ?? 0, packsTarget: target._sum.target ?? 0 };
+    // One delivered request is one household, so the two client counters come from the same count.
+    return { sponsors: sponsors.length, householdsSupported: delivered, packsShared: delivered, studentKits, volunteers: volunteers.length, packsFunded: funded._sum.quantity ?? 0, packsTarget: target._sum.target ?? 0 };
   });
 };
 

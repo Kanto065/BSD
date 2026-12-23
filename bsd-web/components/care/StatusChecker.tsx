@@ -13,6 +13,7 @@ export default function StatusChecker({ apiBase }: { apiBase: string }) {
   const [ticket, setTicket] = useState("");
   const [token, setToken] = useState("");
   const [stage, setStage] = useState<number | null>(null);
+  const [zone, setZone] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -26,7 +27,7 @@ export default function StatusChecker({ apiBase }: { apiBase: string }) {
     try {
       const res = await fetch(`${apiBase}/hadiya/status?ticket=${encodeURIComponent(t)}&token=${encodeURIComponent(token.trim())}`);
       const data = await res.json().catch(() => ({}));
-      if (res.ok) setStage(data.stage);
+      if (res.ok) { setStage(data.stage); setZone(data.zone ?? ""); }
       else setError(data.error ?? "We could not check that right now. Please try again.");
     } catch {
       setError("We could not reach the service. Check your connection and try again.");
@@ -51,6 +52,7 @@ export default function StatusChecker({ apiBase }: { apiBase: string }) {
               <span className={`mr-2 inline-block h-3 w-3 rounded-full align-middle ${i + 1 <= stage ? DOT[i] : "bg-slate-300"}`} aria-hidden="true" />
               <span className="font-semibold">{l}</span>
               {i + 1 === stage && <span className="ml-1 text-sm">(now)</span>}
+              {stage === 3 && i === 2 && zone && <span className="mt-1 block text-sm">{normaliseTicket(ticket)} is with a volunteer in {zone} Zone. They see this ticket, never your name.</span>}
             </li>
           ))}
         </ol>

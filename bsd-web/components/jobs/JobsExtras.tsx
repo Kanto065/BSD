@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import HubGate from "@/components/hub/HubGate";
 import { ApiError } from "@/lib/admin-session";
 import { apiCall } from "@/lib/member-api";
-import { CV_COPY, VAULT_COPY, coverLetter, cvText, emptyCv, letterErrors, lines, type Cv, type LetterInput } from "@/lib/jobs-extras";
+import { getImpact } from "@/lib/my-bayconnect";
+import { CV_COPY, VAULT_COPY, coverLetter, cvText, emptyCv, letterErrors, lines, type Cv, type LetterInput, type VolunteerProof } from "@/lib/jobs-extras";
 
 const field = "mt-1 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900";
 const btn = "press min-h-12 rounded-full bg-top-bar px-6 font-semibold text-white hover:bg-navy-shell disabled:opacity-60";
@@ -24,9 +25,11 @@ function Builder({ apiBase, name }: { apiBase: string; name: string }) {
   const [step, setStep] = useState(0);
   const [score, setScore] = useState<{ score: number; tips: string[] }>({ score: 0, tips: [] });
   const [hours, setHours] = useState(0);
+  const [proof, setProof] = useState<VolunteerProof>({ badges: [], references: [] });
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
+    void getImpact(apiBase).then((r) => setProof({ badges: r.badges ?? [], references: r.references })).catch(() => undefined);
     void apiCall<{ data: Cv | null; score: number; tips: string[]; volunteerHours: number }>(apiBase, "jobs/cv").then((r) => {
       setHours(r.volunteerHours);
       setScore({ score: r.score, tips: r.tips });
@@ -85,12 +88,12 @@ function Builder({ apiBase, name }: { apiBase: string; name: string }) {
           <label className="block text-sm font-semibold">Work history. First line: Role | Employer | From | To. Then one bullet per line. Leave a blank line between jobs.<textarea className={field} rows={7} value={expText} onChange={(e) => setExpText(e.target.value)} placeholder={"Waiter | Bengal Spice | 2025 | 2026\nServed up to 40 covers a night\nHandled cash and card payments"} /></label>
           <label className="block text-sm font-semibold">Education (Course | Place | Year, one per line)<textarea className={field} rows={3} value={eduText} onChange={(e) => setEduText(e.target.value)} /></label>
           <label className="block text-sm font-semibold">Languages (one per line)<textarea className={field} rows={2} value={cv.languages.join("\n")} onChange={(e) => set("languages", lines(e.target.value))} /></label>
-          <label className="flex min-h-12 items-center gap-3 text-sm font-semibold"><input type="checkbox" className="h-5 w-5" checked={cv.includeVolunteering} onChange={(e) => set("includeVolunteering", e.target.checked)} />Add my verified volunteer hours ({hours} h)</label>
+          <label className="flex min-h-12 items-center gap-3 text-sm font-semibold"><input type="checkbox" className="h-5 w-5" checked={cv.includeVolunteering} onChange={(e) => set("includeVolunteering", e.target.checked)} />Sync My Verified Volunteer Badges ({hours} h, {proof.references.length} reference{proof.references.length === 1 ? "" : "s"})</label>
         </div>
       )}
       {step === 2 && (
         <div>
-          <pre className="cv-print whitespace-pre-wrap rounded-xl border border-slate-300 bg-white p-4 text-sm text-slate-900">{cvText(full, hours)}</pre>
+          <pre className="cv-print whitespace-pre-wrap rounded-xl border border-slate-300 bg-white p-4 text-sm text-slate-900">{cvText(full, hours, proof)}</pre>
           <p className="mt-2 text-sm text-slate-700">{CV_COPY.pdfNote}</p>
           <button type="button" className={`${ghost} mt-2`} onClick={() => window.print()}>Print / Save as PDF</button>
         </div>

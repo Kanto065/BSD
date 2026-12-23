@@ -3,27 +3,29 @@ import Link from "next/link";
 import { Check, ChevronRight, Shield } from "lucide-react";
 import { Faq } from "@/components/hub/ui";
 import { apiGet } from "@/lib/api";
-import { COST_STRIP, FAQ, HERO, NETWORK, PARTNERS, PRIVACY_RIBBON, SERVICES, WELLBEING, type Counters, type WarmHub } from "@/lib/care";
+import { COST_STRIP, FAQ, HERO, LISTENING_HREF, NETWORK, PARTNERS, PRIVACY_RIBBON, SERVICES, WELLBEING, type Counters, type WarmHub } from "@/lib/care";
 import { SOS } from "@/lib/hub";
 import CareSearch from "@/components/care/CareSearch";
-import { Section, primaryBtn, tile } from "@/components/care/ui";
+import { Section, card, outlineBtn, primaryBtn, tile } from "@/components/care/ui";
 import { GratitudeWall } from "@/components/care/CareExtras";
-import { GRATITUDE, type GratitudeItem } from "@/lib/care-extras";
+import HadiyaTabs from "@/components/care/HadiyaTabs";
+import { GRATITUDE, type GratitudeItem, type PackView } from "@/lib/care-extras";
 import { publicApiBase } from "@/lib/api";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic"; // the request form needs the API address of the running deployment
 export const metadata = { title: "Community Care & Support Hub | BayConnect" };
 
 // Static copy of the SOS hubs, used only if the API cannot be reached.
 const FALLBACK_HUBS: WarmHub[] = SOS.hubs.map((h) => ({ name: h.name, location: h.where, district: /\((SA\d+)\)/.exec(h.where)?.[1] ?? "", services: h.services }));
 
 export default async function CareHome() {
-  const [hubsRes, countRes, noteRes] = await Promise.all([apiGet<{ hubs: WarmHub[] }>("/care/warm-hubs", { revalidate: 60 }), apiGet<Counters>("/care/counters", { revalidate: 60 }), apiGet<{ items: GratitudeItem[] }>("/care/gratitude", { revalidate: 60 })]);
+  const [hubsRes, countRes, noteRes, packsRes] = await Promise.all([apiGet<{ hubs: WarmHub[] }>("/care/warm-hubs", { revalidate: 60 }), apiGet<Counters>("/care/counters", { revalidate: 60 }), apiGet<{ items: GratitudeItem[] }>("/care/gratitude", { revalidate: 60 }), apiGet<{ items: PackView[] }>("/care/packs", { revalidate: 60 })]);
   const hubs = hubsRes.ok && hubsRes.data.hubs.length > 0 ? hubsRes.data.hubs : FALLBACK_HUBS;
   const counters = countRes.ok ? countRes.data : null;
   const stats = counters
     ? [
         { n: counters.packsShared, l: "Care Packs Shared" },
+        { n: counters.householdsSupported ?? counters.packsShared, l: "Families & Students Supported" },
         { n: counters.studentKits, l: "Student Exam Care Kits" },
         { n: counters.volunteers, l: "Active Discreet Volunteers" },
       ]
@@ -42,6 +44,7 @@ export default async function CareHome() {
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link href="/care/request" className={primaryBtn}>Request Confidential Support</Link>
             <Link href="/care/sponsor" className="press inline-flex min-h-12 items-center justify-center rounded-full bg-white px-6 text-base font-semibold text-navy-shell hover:bg-slate-100">Sponsor or Share a Hadiya</Link>
+            <Link href="/care/request?contact=WHATSAPP_VOICE" className="press inline-flex min-h-12 items-center justify-center rounded-full px-6 text-base font-semibold text-white ring-1 ring-white/50">Send Voice Note Request via WhatsApp</Link>
           </div>
           <p className="mt-4 text-sm text-slate-300">{COST_STRIP.join(" · ")}</p>
           <Link href="/care/status" className="mt-1 inline-flex min-h-12 items-center text-sm font-semibold text-white underline underline-offset-2">Check Hadiya Status</Link>
@@ -49,7 +52,7 @@ export default async function CareHome() {
       </section>
 
       <Section title="Community Care Services">
-        <div className="mb-4 max-w-xl"><CareSearch hubs={hubs} /></div>
+        <div className="mb-4"><CareSearch hubs={hubs} /></div>
         <ul role="list" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {SERVICES.map((s) => (
             <li key={s.title}>
@@ -65,16 +68,31 @@ export default async function CareHome() {
         </ul>
       </Section>
 
-      <Section title={WELLBEING.title} tint>
-        <ul role="list" className="flex flex-wrap gap-2">
-          {WELLBEING.cards.map((c) => <li key={c.title} className="rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-navy-shell">{c.title}</li>)}
+      <div id="hadiya" className="scroll-mt-24">
+        <Section title="Request Support or Sponsor a Hadiya" sub="Choose whether you need a confidential care package or wish to sponsor a gift for a neighbour across South Wales." tint>
+          <HadiyaTabs apiBase={publicApiBase()} packs={packsRes.ok ? packsRes.data.items : []} counters={counters} />
+        </Section>
+      </div>
+
+      <Section title={WELLBEING.title}>
+        <ul role="list" className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          {WELLBEING.cards.map((c, i) => (
+            <li key={c.title} className={`${card} flex flex-col`}>
+              <h3 className="font-semibold text-navy-shell">{c.title}</h3>
+              <p className="mt-1 flex-1 text-sm text-slate-600">{c.line}</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {i === 0 && <Link href={LISTENING_HREF} className={primaryBtn}>Request Listening Chat</Link>}
+                {i === 1 && WELLBEING.calls.map((x) => <a key={x.tel} href={x.tel} className="press inline-flex min-h-12 items-center rounded-full bg-red-700 px-5 text-sm font-semibold text-white hover:bg-red-800">{x.label}</a>)}
+                {i === 2 && <Link href="/care/warm-hubs" className={outlineBtn}>Find Nearest Drop-In</Link>}
+              </div>
+            </li>
+          ))}
         </ul>
-        <Link href="/care/wellbeing" className={`${primaryBtn} mt-5`}>Open Mental Wellbeing support</Link>
       </Section>
 
       {stats.some((s) => s.n > 0) && (
         <Section title="Our Shared Community Impact">
-          <ul role="list" className="grid grid-cols-3 gap-3">
+          <ul role="list" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {stats.map((s) => (
               <li key={s.l}>
                 <span className="block font-heading text-3xl font-bold text-teal-800">{s.n.toLocaleString("en-GB")}</span>

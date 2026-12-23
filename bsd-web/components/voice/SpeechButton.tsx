@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Mic } from "lucide-react";
 
 // Browser speech to text (Web Speech API). Nothing is recorded or sent to BayConnect: the browser turns the voice into
@@ -18,8 +18,12 @@ export default function SpeechButton({ onText, label = "Speak" }: { onText: (tex
   const [lang, setLang] = useState("en-GB");
   const [listening, setListening] = useState(false);
   const rec = useRef<Rec | null>(null);
-  const w = typeof window === "undefined" ? null : (window as unknown as { SpeechRecognition?: Ctor; webkitSpeechRecognition?: Ctor });
-  const Ctor = w?.SpeechRecognition ?? w?.webkitSpeechRecognition;
+  // Looked up after mount: the server has no window, and a button that only the browser renders breaks hydration (React 418).
+  const [Ctor, setCtor] = useState<Ctor | null>(null);
+  useEffect(() => {
+    const w = window as unknown as { SpeechRecognition?: Ctor; webkitSpeechRecognition?: Ctor };
+    setCtor(() => w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null);
+  }, []);
   if (!Ctor) return null;
 
   function toggle() {

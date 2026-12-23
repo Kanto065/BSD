@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { tile } from "@/components/care/ui";
 import { CourseCard } from "@/components/jobs/CourseCard";
 import { TRAINING_CHIPS, TRAINING_HEAD, trainingList } from "@/lib/jobs-api";
+import { JOB_GUIDES } from "@/lib/jobs-guides";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Skills & Training | BayConnect" };
@@ -31,7 +34,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
       ) : (
         <p role="status" className="mt-6 rounded-xl bg-white p-4 text-slate-700 ring-1 ring-slate-200">{res.ok ? "No courses are listed here yet." : "Courses could not be loaded just now."}</p>
       )}
-      <p role="note" className="mt-8 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-900">&#9888;&#65039; {TRAINING_HEAD.notice}</p>
+      <h2 className="mt-10 font-heading text-2xl font-bold text-navy-shell">Self-Help Guides</h2>
+      <ul role="list" className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-2">
+        {JOB_GUIDES.map((g) => (
+          <li key={g.slug}>
+            <Link href={`/jobs/training/guides/${g.slug}`} className={`${tile} hover:border-top-bar`}>
+              <span className="min-w-0 font-semibold text-navy-shell">{g.title}<span className="block text-sm font-normal text-slate-600">{g.summary}</span></span>
+              <ChevronRight className="size-5 shrink-0 text-slate-400" aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p role="note" className="mt-8 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-900">{TRAINING_HEAD.notice}</p>
     </main>
   );
 }

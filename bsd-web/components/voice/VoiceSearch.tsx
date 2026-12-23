@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Search } from "lucide-react";
+import DataSaverToggle from "@/components/hub/DataSaverToggle";
 import SpeechButton from "@/components/voice/SpeechButton";
 import { VOICE } from "@/lib/voice-api";
 
@@ -27,6 +28,7 @@ export default function VoiceSearch({ initial = "", category = "" }: { initial?:
       </label>
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" className="press min-h-12 rounded-full bg-top-bar px-6 text-base font-semibold text-white hover:bg-navy-shell">Search</button>
+        <DataSaverToggle />
         <SpeechButton label="Voice search" onText={(t) => setQ(t.slice(0, 100))} />
       </div>
     </form>

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import HubGate from "@/components/hub/HubGate";
 import { ApiError } from "@/lib/admin-session";
 import { apiCall } from "@/lib/member-api";
-import { COVER_COPY, CV_COPY, VAULT_COPY, coverLetter, cvText, emptyCv, letterErrors, lines, type Cv, type LetterInput } from "@/lib/jobs-extras";
+import { CV_COPY, VAULT_COPY, coverLetter, cvText, emptyCv, letterErrors, lines, type Cv, type LetterInput } from "@/lib/jobs-extras";
 
 const field = "mt-1 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900";
 const btn = "press min-h-12 rounded-full bg-top-bar px-6 font-semibold text-white hover:bg-navy-shell disabled:opacity-60";
@@ -176,7 +176,7 @@ function VaultBody({ apiBase }: { apiBase: string }) {
       {v && (
         <ul className="space-y-1 text-slate-900">
           <li>National Insurance number: {v.ni.set ? <>saved (ends {v.ni.hint}) <button type="button" className={ghost} onClick={() => reveal("ni")}>Show for 30 seconds</button></> : "not saved"}</li>
-          <li>Share code: {v.shareCode.set ? <>saved, wiped {v.shareCode.expiresAt ? new Date(v.shareCode.expiresAt).toLocaleString("en-GB") : ""} <button type="button" className={ghost} onClick={() => reveal("shareCode")}>Show for 30 seconds</button></> : "not saved"}</li>
+          <li>Share code: {v.shareCode.set ? <>saved, wiped {v.shareCode.expiresAt ? new Date(v.shareCode.expiresAt).toLocaleString("en-GB", { timeZone: "Europe/London" }) : ""} <button type="button" className={ghost} onClick={() => reveal("shareCode")}>Show for 30 seconds</button></> : "not saved"}</li>
         </ul>
       )}
       {shown && <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 font-mono text-lg text-amber-950 ring-1 ring-amber-300">{shown.value}</p>}
@@ -188,71 +188,5 @@ function VaultBody({ apiBase }: { apiBase: string }) {
       {msg && <p role="status" className="text-sm text-slate-900">{msg}</p>}
       <button type="button" className={ghost} onClick={async () => { if (window.confirm("Delete everything in your vault?")) { await apiCall(apiBase, "jobs/vault", { method: "DELETE" }).catch(() => undefined); setShown(null); await load(); } }}>Delete my vault</button>
     </div>
-  );
-}
-
-// ---- J7 emergency cover ----
-
-type Cover = { id: string; title: string; note: string; payPence: number; startsAt: string; postcodeDistrict: string; employer: { name: string; badge: string }; applicants: number };
-
-export function CoverBoard({ apiBase, items }: { apiBase: string; items: Cover[] }) {
-  const [note, setNote] = useState("");
-  async function apply(id: string) {
-    setNote("");
-    try {
-      await apiCall(apiBase, `jobs/cover/${id}/apply`, { method: "POST" });
-      setNote("Applied. The employer can see your name.");
-    } catch (e) {
-      setNote(e instanceof ApiError ? (e.code === "ukvi_locked" ? COVER_COPY.locked : e.message) : "Please sign in to apply.");
-    }
-  }
-  return (
-    <div className="space-y-3">
-      <ul role="list" className="space-y-3">
-        {items.map((c) => (
-          <li key={c.id} className="rounded-2xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-bold text-red-800">URGENT COVER · {c.postcodeDistrict}</p>
-            <p className="font-semibold text-navy-shell">{c.title} at {c.employer.name}</p>
-            <p className="text-slate-800">{c.note}</p>
-            <p className="text-sm text-slate-700">From {new Date(c.startsAt).toLocaleString("en-GB")} · £{(c.payPence / 100).toFixed(2)} an hour · {c.applicants} applied</p>
-            <button type="button" className={`${btn} mt-2`} onClick={() => apply(c.id)}>Apply for Cover</button>
-          </li>
-        ))}
-        {items.length === 0 && <li className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-slate-700">No cover requests right now.</li>}
-      </ul>
-      {note && <p role="status" className="text-sm font-medium text-slate-900">{note}</p>}
-    </div>
-  );
-}
-
-export function CoverPost({ apiBase }: { apiBase: string }) {
-  return <HubGate apiBase={apiBase} title="Sign in to request cover">{() => <PostForm apiBase={apiBase} />}</HubGate>;
-}
-
-function PostForm({ apiBase }: { apiBase: string }) {
-  const [f, setF] = useState({ title: "", note: "", pay: "", ageBand: "21_PLUS", startsAt: "" });
-  const [msg, setMsg] = useState("");
-  async function post(e: React.FormEvent) {
-    e.preventDefault();
-    try {
-      await apiCall(apiBase, "jobs/cover", { body: { title: f.title, note: f.note, payPence: Math.round(parseFloat(f.pay) * 100), ageBand: f.ageBand, startsAt: new Date(f.startsAt).toISOString() } });
-      setMsg("Posted. It stays up for 3 days or until you close it.");
-    } catch (err) {
-      setMsg(errText(err));
-    }
-  }
-  return (
-    <form onSubmit={post} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
-      <h2 className="font-heading text-xl font-bold text-navy-shell">Request cover (needs your business details on the Jobs hub)</h2>
-      <label className="block text-sm font-semibold">What do you need<input className={field} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} required /></label>
-      <label className="block text-sm font-semibold">Note<textarea className={field} rows={3} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} required minLength={10} /></label>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="text-sm font-semibold">Pay per hour (pounds)<input className={field} inputMode="decimal" value={f.pay} onChange={(e) => setF({ ...f, pay: e.target.value })} required /></label>
-        <label className="text-sm font-semibold">Worker age band<select className={field} value={f.ageBand} onChange={(e) => setF({ ...f, ageBand: e.target.value })}><option value="21_PLUS">21 and over</option><option value="18_20">18 to 20</option><option value="UNDER_18">Under 18</option></select></label>
-      </div>
-      <label className="block text-sm font-semibold">Starts<input className={field} type="datetime-local" value={f.startsAt} onChange={(e) => setF({ ...f, startsAt: e.target.value })} required /></label>
-      <button type="submit" className={btn}>Post cover request</button>
-      {msg && <p role="status" className="text-sm text-slate-900">{msg}</p>}
-    </form>
   );
 }

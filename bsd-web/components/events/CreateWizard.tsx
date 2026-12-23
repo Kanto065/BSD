@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { shrinkBanner } from "@/lib/shrink-image";
 import HubGate from "@/components/hub/HubGate";
 import {
   AMENITIES, CATEGORIES, COPY, LEGAL_TEXT, TICKET_HINT, TICKET_LABEL, WIZARD_STEPS, createEvent, emptyDraft, stepOfField, validateStep,
@@ -19,16 +20,16 @@ function Err({ msg }: { msg?: string }) {
   return msg ? <p role="alert" className="mt-1 text-sm text-red-700">{msg}</p> : null;
 }
 
-export default function CreateWizard({ apiBase }: { apiBase: string }) {
+export default function CreateWizard({ apiBase, idea }: { apiBase: string; /** A community idea to start from. */ idea?: { title: string; description: string } }) {
   return (
     <HubGate apiBase={apiBase} title="Sign in or create an account to host an event">
-      {(member) => <Flow apiBase={apiBase} phone={member.phone ?? ""} name={member.name} />}
+      {(member) => <Flow apiBase={apiBase} phone={member.phone ?? ""} name={member.name} idea={idea} />}
     </HubGate>
   );
 }
 
-function Flow({ apiBase, phone, name }: { apiBase: string; phone: string; name: string }) {
-  const [d, setD] = useState<EventDraft>(() => ({ ...emptyDraft(), organiserWhatsapp: phone, organiserName: name }));
+function Flow({ apiBase, phone, name, idea }: { apiBase: string; phone: string; name: string; idea?: { title: string; description: string } }) {
+  const [d, setD] = useState<EventDraft>(() => ({ ...emptyDraft(), organiserWhatsapp: phone, organiserName: name, ...idea }));
   const [file, setFile] = useState<File | null>(null);
   const [step, setStep] = useState(0);
   const [errs, setErrs] = useState<FieldErrs>({});
@@ -154,7 +155,7 @@ function Flow({ apiBase, phone, name }: { apiBase: string; phone: string; name: 
       {step === 3 && (
         <div className="space-y-4">
           <label className={label}>Banner image (optional)
-            <input type="file" accept="image/jpeg,image/png,image/webp" className={input} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <input type="file" accept="image/jpeg,image/png,image/webp" className={input} onChange={async (e) => { const f = e.target.files?.[0]; setFile(f ? await shrinkBanner(f) : null); }} />
             <span className="mt-1 block text-xs font-normal text-slate-600">JPEG, PNG or WebP. It is resized and marked for you.</span>
             <Err msg={errs.images} />
           </label>

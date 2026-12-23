@@ -75,7 +75,9 @@ describe("CV", () => {
     const g = await call("GET", "/jobs/cv", m.cookie);
     expect(g.body.data.fullName).not.toContain("<");
     expect(g.body.score).toBe(25);
-    await prisma.impactCreditLedger.create({ data: { userId: m.id, credits: 250, reason: "TEST", sourceId: "s1" } });
+    // Only verified reasons count as volunteer hours, so the first row adds nothing.
+    await prisma.impactCreditLedger.create({ data: { userId: m.id, credits: 900, reason: "TEST", sourceId: "s0" } });
+    await prisma.impactCreditLedger.create({ data: { userId: m.id, credits: 250, reason: "VOICE_BEST_SOLUTION", sourceId: "s1" } });
     expect((await call("GET", "/jobs/cv", m.cookie)).body.volunteerHours).toBe(2.5);
   });
 });

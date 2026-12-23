@@ -5,8 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Award, Bookmark, Flag, Lock, MessageCircle, ShieldCheck, ThumbsUp } from "lucide-react";
 import { ApiError } from "@/lib/admin-session";
 import { apiCall, memberCall, type Member } from "@/lib/member-api";
+import TimeAgo from "@/components/TimeAgo";
 import VoiceGate from "@/components/voice/VoiceGate";
-import { IMPACT_NOTE, REPORT_REASONS, TYPE_LABEL, categoryLabel, timeAgo, whatsappShareLink, type VoiceAnswer, type VoiceThread, type VoiceViewer } from "@/lib/voice-api";
+import { IMPACT_NOTE, REPORT_REASONS, TYPE_LABEL, categoryLabel, whatsappShareLink, type VoiceAnswer, type VoiceThread, type VoiceViewer } from "@/lib/voice-api";
 
 // Section 5 thread: the question, its answers and the actions Reply, Helpful, Best Solution, Save, Report and share.
 
@@ -33,6 +34,9 @@ export default function ThreadView({ thread, apiBase, origin }: { thread: VoiceT
     void reload();
   }, [apiBase, reload]);
 
+  // One view per open. The count is a number only, no visitor is recorded.
+  useEffect(() => { void fetch(`${apiBase}/voice/posts/${thread.ref}/view`, { method: "POST" }).catch(() => undefined); }, [apiBase, thread.ref]);
+
   async function call(path: string, method: "POST" | "PUT" | "DELETE", body?: unknown, ok = "") {
     setNote("");
     try {
@@ -51,10 +55,10 @@ export default function ThreadView({ thread, apiBase, origin }: { thread: VoiceT
     <div className="space-y-6">
       <article className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <p className="flex flex-wrap items-center gap-x-2 text-sm text-slate-700">
-          {t.author ? <span className="font-semibold text-navy-shell">{t.author.name} ({t.author.sector}){t.author.trusted && " · Trusted Contributor"}</span> : <span className="inline-flex items-center gap-1 font-semibold text-navy-shell"><Lock className="h-3.5 w-3.5" aria-hidden="true" />Anonymous Post ({t.sector})</span>}
-          <span aria-hidden="true">•</span><span>{timeAgo(t.createdAt)}</span>
+          {t.author ? <span className="font-semibold text-navy-shell">{t.author.name} ({t.author.sector}){t.author.trusted && " · Trusted Contributor"}{t.author.badges?.map((b) => ` · ${b}`)}</span> : <span className="inline-flex items-center gap-1 font-semibold text-navy-shell"><Lock className="h-3.5 w-3.5" aria-hidden="true" />Anonymous Post ({t.sector})</span>}
+          <span aria-hidden="true">•</span><span><TimeAgo iso={t.createdAt} /></span>
         </p>
-        <p className="mt-1 text-sm text-slate-700">Category: {categoryLabel(t.category)} · {TYPE_LABEL[t.type]} · {t.refLabel}</p>
+        <p className="mt-1 text-sm text-slate-700">Category: {categoryLabel(t.category)} · {TYPE_LABEL[t.type]} · {t.refLabel}{t.views !== undefined && ` · ${t.views.toLocaleString("en-GB")} ${t.views === 1 ? "View" : "Views"}`}</p>
         <h1 className="mt-2 font-heading text-2xl font-bold leading-snug text-navy-shell">{t.title}</h1>
         <p className="mt-3 whitespace-pre-line text-slate-800">{t.body}</p>
         {t.banners.map((b) => (
@@ -101,7 +105,7 @@ function AnswerItem({ a, refNo, viewer, canPick, onCall }: { a: VoiceAnswer; ref
       <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
         <span className="font-semibold text-navy-shell">{a.author ? `${a.author.name} (${a.author.sector})` : "Member"}</span>
         {a.author?.trusted && <span className="rounded-full bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-900 ring-1 ring-teal-200">Trusted Contributor</span>}
-        <span>{timeAgo(a.createdAt)}</span>
+        <span><TimeAgo iso={a.createdAt} /></span>
       </p>
       {a.best && <p className="mt-2 inline-flex items-center gap-1 text-sm font-bold text-green-800"><Award className="h-4 w-4" aria-hidden="true" />Best Solution</p>}
       {a.verified && <p className="mt-2 inline-flex items-center gap-1 text-sm font-bold text-green-800"><ShieldCheck className="h-4 w-4" aria-hidden="true" />VERIFIED BY: TRUSTED CONTRIBUTOR</p>}

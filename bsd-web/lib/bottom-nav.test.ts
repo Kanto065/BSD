@@ -13,6 +13,8 @@ describe("navKeys", () => {
     expect(navKeys("hub", "/housing")).toEqual(["home", "search", "add", "market", "profile"]);
     expect(navKeys("hub", "/portal/mentor")).toEqual(["home", "checklist", "pass", "community", "profile"]);
     expect(activeKey("hub", "/portal/checklist")).toBe("checklist");
+    expect(navKeys("hub", "/jobs/cv")).toEqual(["home", "search", "add", "jobs", "profile"]);
+    expect([activeKey("hub", "/jobs"), navHref("hub", "jobs")]).toEqual(["jobs", "/jobs"]);
     expect([showFloatingAdd("market", "/"), showFloatingAdd("hub", "/"), showFloatingAdd("hub", "/portal")]).toEqual([true, false, true]);
   });
 });

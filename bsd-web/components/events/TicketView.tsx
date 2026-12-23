@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import HubGate from "@/components/hub/HubGate";
 import { ApiError } from "@/lib/admin-session";
-import { COPY, TICKET_LABEL, cancelTicket, getTicket, getTicketToken, whenLabel, type TicketDetail } from "@/lib/events";
+import { COPY, TICKET_LABEL, cancelTicket, getTicket, getTicketToken, rideHref, whenLabel, type TicketDetail } from "@/lib/events";
 
 // One ticket. The QR is a 30 second rotating token (never a screenshot that keeps working). Offline: Print / Save as
 // PDF gives a one page sheet with the ticket code as a fixed QR, which the organiser can scan or type in.
@@ -123,7 +123,7 @@ function Ticket({ apiBase, id }: { apiBase: string; id: string }) {
       <div className="no-print mx-auto mt-5 flex max-w-sm flex-wrap justify-center gap-2">
         <button type="button" onClick={() => window.print()} className="press min-h-12 rounded-full bg-top-bar px-5 text-sm font-semibold text-white">Save Offline Ticket PDF</button>
         <a href={`${apiBase}/events/${t.event.ref}/calendar.ics`} className="press inline-flex min-h-12 items-center rounded-full px-5 text-sm font-semibold ring-1 ring-slate-300">Add To Calendar</a>
-        <Link href="/travel" className="press inline-flex min-h-12 items-center rounded-full px-5 text-sm font-semibold ring-1 ring-slate-300">Need A Ride?</Link>
+        <Link href={rideHref(t.event)} className="press inline-flex min-h-12 items-center rounded-full px-5 text-sm font-semibold ring-1 ring-slate-300">Need A Ride?</Link>
         {t.event.whatsappLink && <a href={t.event.whatsappLink} rel="noopener" className="press inline-flex min-h-12 items-center rounded-full px-5 text-sm font-semibold ring-1 ring-slate-300">WhatsApp the organiser</a>}
         {t.status === "ISSUED" && <button type="button" onClick={() => void cancel()} className="press min-h-12 rounded-full px-5 text-sm font-semibold text-red-800 ring-1 ring-red-300">Cancel ticket</button>}
         <Link href="/me/tickets" className="press inline-flex min-h-12 items-center rounded-full px-5 text-sm font-semibold ring-1 ring-slate-300">All my tickets</Link>

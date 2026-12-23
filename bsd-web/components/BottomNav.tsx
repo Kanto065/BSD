@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardCheck, Home, MessagesSquare, Plus, Search, Store, Ticket, User } from "lucide-react";
+import { Briefcase, ClipboardCheck, Home, MessagesSquare, Plus, Search, Store, Ticket, User } from "lucide-react";
 import { activeKey, navHref, navKeys, showBottomNav, type NavKey } from "@/lib/bottom-nav";
 import type { SiteKey } from "@/lib/site";
 import { SHELL } from "@/lib/hub-shell-i18n";
 import { t } from "@/lib/i18n";
 import { useLang } from "@/components/hub/LangProvider";
 
-const ICONS = { home: Home, search: Search, pass: Ticket, market: Store, profile: User, add: Plus, checklist: ClipboardCheck, community: MessagesSquare } satisfies Record<NavKey, typeof Home>;
+const ICONS = { home: Home, search: Search, pass: Ticket, market: Store, profile: User, add: Plus, checklist: ClipboardCheck, community: MessagesSquare, jobs: Briefcase } satisfies Record<NavKey, typeof Home>;
 
 const SAFE_HEIGHT = "h-[calc(4rem+env(safe-area-inset-bottom))]";
 

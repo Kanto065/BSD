@@ -206,3 +206,9 @@ export const FALLBACK_SETTINGS: Pick<TravelSettings, "nvrVerified" | "nvrFeeNote
     { key: "CWL", name: "Cardiff Airport", miles: 50 }, { key: "BRS", name: "Bristol Airport", miles: 85 }, { key: "CARDIFF", name: "Cardiff Central", miles: 42 }, { key: "OTHER", name: "Other destination", miles: 0 },
   ],
 };
+
+/** Day, time and place carried over from an event page. Anything malformed is dropped. */
+export function readTrip(sp: Record<string, string | string[] | undefined>): { at: string; place: string } | undefined {
+  const { at, place } = sp;
+  return typeof at === "string" && typeof place === "string" && place.trim() && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(at) ? { at, place: place.trim().slice(0, 80) } : undefined;
+}

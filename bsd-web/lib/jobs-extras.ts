@@ -75,4 +75,8 @@ export const COVER_COPY = {
   title: "Emergency Shift Cover & Community Micro-Gigs",
   tagline: "Need urgent shift cover at your store or looking for flexible short-term emergency work in South Wales?",
   locked: "UKVI Weekly Hour Limit Reached",
+  badges: ["Central SSO Verified Profiles", "Right to Work Share Code Ready", "NMW Protected", "Manager Approval / Instant Cover Ready"],
+  urgent: "URGENT COVER - Open to All Verified Local Talent",
+  managerQuestion: "Has your store manager approved this swap?",
+  managerYes: "Yes, Manager Approved",
 } as const;

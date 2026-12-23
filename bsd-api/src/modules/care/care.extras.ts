@@ -8,6 +8,7 @@ import { ImageRejected } from "../../common/images.js";
 import { sanitizeText } from "../../common/sanitize.js";
 import { sensitiveFindings } from "../../common/voice.js";
 import { idParams, invalid } from "../admin/admin.service.js";
+import { issueReferences } from "../impact/impact.routes.js";
 import { MarketError, readMultipart } from "../market/market.listings.js";
 import { CARE_CATEGORY_LIST, DELIVERY_CREDITS, gratitudeBadge, pinVisible, type Recipient } from "./care.rules.js";
 
@@ -179,6 +180,7 @@ const careExtras: FastifyPluginAsync = async (app) => {
       await tx.careRequest.update({ where: { id: job.requestId }, data: { status: "DELIVERED", scrubAt: new Date(now.getTime() + SCRUB_AFTER_DAYS * DAY) } });
       await tx.impactCreditLedger.createMany({ data: [{ userId: req.user!.id, credits: DELIVERY_CREDITS, reason: "CARE_DELIVERY", sourceId: j.id }], skipDuplicates: true });
     });
+    await issueReferences(db, req.user!.id);
     return { ok: true, credits: DELIVERY_CREDITS, pinGoneAt: new Date(now.getTime() + 15 * 60_000) };
   });
 

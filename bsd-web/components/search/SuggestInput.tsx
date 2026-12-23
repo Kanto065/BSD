@@ -6,13 +6,14 @@ import GatewayVoiceSearch from "@/components/portal/GatewayVoiceSearch";
 
 type Row = { key: string; label: string; note?: string; href: string; category?: boolean };
 type Hit = { slug: string; name: string; area: string };
-type Answer = { businesses?: Hit[]; items?: Hit[]; categories: { name: string; slug: string }[] };
+type Answer = { businesses?: Hit[]; items?: Hit[]; categories: { name: string; slug: string; note?: string }[] };
 
 // Where the suggestions come from and where they lead. Marketplace and Housing answer with `items`.
 const SOURCES = {
   directory: { path: "businesses/suggest", item: "/businesses/", category: "/categories/" },
   market: { path: "market/suggest", item: "/listing/", category: "/search?category=" },
   housing: { path: "housing/suggest", item: "/housing/listing/", category: "" },
+  jobs: { path: "jobs/suggest", item: "/jobs/", category: "" }, // employers and courses come as categories with their own link
 } as const;
 
 // The search box with suggestions while typing (listings with their area, then categories) and a microphone where the
@@ -36,14 +37,14 @@ export default function SuggestInput({ apiBase, id, label, placeholder, defaultV
         .then((d) => {
           setRows([
             ...(d.businesses ?? d.items ?? []).map((b) => ({ key: b.slug, label: b.name, note: b.area, href: origin + SOURCES[source].item + b.slug })),
-            ...d.categories.map((c) => ({ key: `c-${c.slug}`, label: c.name, href: origin + SOURCES[source].category + c.slug, category: true })),
+            ...d.categories.map((c) => ({ key: `c-${c.slug}`, label: c.name, note: c.note, href: origin + SOURCES[source].category + c.slug, category: true })),
           ]);
           setActive(-1);
         })
         .catch(() => { if (!ctl.signal.aborted) setRows([]); });
     }, 200);
     return () => { clearTimeout(t); ctl.abort(); };
-  }, [text, apiBase, origin]);
+  }, [text, apiBase, origin, source]);
 
   const shown = open && rows.length > 0;
   function onKeyDown(e: React.KeyboardEvent) {

@@ -5,12 +5,19 @@ import { Check, ChevronRight } from "lucide-react";
 import HeroScene from "@/components/hub/HeroScene";
 import { btnGhostDark, btnLight, btnOutline, Faq } from "@/components/hub/ui";
 import { Section, tile } from "@/components/care/ui";
+import EventCard from "@/components/events/EventCard";
+import HeritageTabs from "@/components/events/HeritageTabs";
+import VolunteerButtons from "@/components/events/VolunteerButtons";
+import PinsMap from "@/components/search/PinsMap";
 import FilterBar from "@/components/events/FilterBar";
 import { apiGet } from "@/lib/api";
+import { districtLabel } from "@/lib/areas";
 import { MODULES } from "@/lib/hub";
+import { pointFromPostcode, type Pin } from "@/lib/near-api";
+import type { Story } from "@/lib/voice-api";
 import {
-  CATEGORIES, COPY, FAQ, PARTNER_CATEGORIES, TICKET_LABEL, TOOLKIT, apiQuery, filterQuery, partnerHref, priceLabel, readFilters, whenLabel,
-  type EventItem, type EventPage,
+  CATEGORIES, COPY, FAQ, HERITAGE, PARTNER_CATEGORIES, TICKET_LABEL, TOOLKIT, VOLUNTEER, apiQuery, filterQuery, partnerHref, readFilters,
+  type EventItem, type EventPage, type HeritageItem,
 } from "@/lib/events";
 
 export const dynamic = "force-dynamic";
@@ -39,21 +46,32 @@ function EventRow({ href, title, line, active }: { href: string; title: string; 
     : <Link href={href} aria-current={active ? "true" : undefined} className={className}>{children}</Link>;
 }
 
-function EventRows({ items, list = false }: { items: EventItem[]; list?: boolean }) {
+function EventCards({ items, list = false }: { items: EventItem[]; list?: boolean }) {
   return (
-    <ul role="list" className={`grid gap-2 ${list ? "" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
-      {items.map((e) => (
-        <li key={e.ref}>
-          <EventRow href={`/events/${e.ref}`} title={e.title} line={`${whenLabel(e.startsAt)} · ${e.venueName} · ${priceLabel(e)}`} />
-        </li>
-      ))}
+    <ul role="list" className={`grid gap-4 ${list ? "" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
+      {items.map((e) => <li key={e.ref}><EventCard e={e} list={list} /></li>)}
     </ul>
   );
 }
 
+/** One pin per postcode sector, in the middle of the sector. A pin opens the events of that sector. */
+function venuePins(items: EventItem[]): Pin[] {
+  const by = new Map<string, EventItem[]>();
+  for (const e of items) by.set(e.postcodeDistrict, [...(by.get(e.postcodeDistrict) ?? []), e]);
+  return [...by].flatMap(([d, all]) => {
+    const p = pointFromPostcode(d);
+    return p ? [{ geometry: { coordinates: [p.lng, p.lat] as [number, number] }, properties: { id: d, slug: d, name: all.length === 1 ? all[0]!.title : `${all.length} events`, categoryName: districtLabel(d), verificationStatus: "NEWLY_LISTED" } }] : [];
+  });
+}
+
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const f = readFilters(await searchParams);
-  const [feed, featured] = await Promise.all([apiGet<EventPage>(`/events${apiQuery(f)}`), apiGet<{ items: EventItem[] }>("/events/featured")]);
+  const [feed, featured, heritage, voices] = await Promise.all([
+    apiGet<EventPage>(`/events${apiQuery(f)}`),
+    apiGet<{ items: EventItem[] }>("/events/featured"),
+    apiGet<{ items: HeritageItem[] }>("/events/heritage"),
+    apiGet<{ items: Story[] }>("/events/voices"),
+  ]);
   const items = feed.ok ? feed.data.items : [];
   const feedRefs = new Set(items.map((e) => e.ref));
   const spotlight = featured.ok ? featured.data.items.filter((e) => !feedRefs.has(e.ref)) : [];
@@ -85,7 +103,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           ) : items.length === 0 ? (
             <p role="status" className="mt-4 text-slate-700">No events match yet. Try fewer filters.</p>
           ) : (
-            <div className="mt-4"><EventRows items={items} list={f.view === "list"} /></div>
+            <div className="mt-4">
+              {f.view === "map" ? (
+                <>
+                  <PinsMap pins={venuePins(items)} label="Map of events by postcode sector" linkBase="/events?near=" />
+                  <p className="mt-2 text-sm text-slate-700">Each pin is the middle of a postcode sector. The full address is on the event page.</p>
+                </>
+              ) : <EventCards items={items} list={f.view === "list"} />}
+            </div>
           )}
           {totalPages > 1 && (
             <nav aria-label="Pages" className="mt-6 flex items-center justify-between gap-2">
@@ -109,7 +134,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </ul>
       </Section>
 
-      {spotlight.length > 0 && <Section title={COPY.featuredTitle}><EventRows items={spotlight} /></Section>}
+      {spotlight.length > 0 && <Section title={COPY.featuredTitle}><EventCards items={spotlight} /></Section>}
 
       <Section title={COPY.toolkitTitle}>
         <ul role="list" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -127,6 +152,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </ul>
         <p className="mt-4 text-sm text-slate-700">{COPY.payNote}</p>
         <Link href="/me/tickets" className={`${btnOutline} mt-4`}>My Tickets Dashboard</Link>
+      </Section>
+
+      <Section title={VOLUNTEER.title} sub={VOLUNTEER.tagline}>
+        <VolunteerButtons />
+      </Section>
+
+      <Section title={HERITAGE.title} sub={HERITAGE.tagline} tint>
+        <HeritageTabs today={heritage.ok ? heritage.data.items.slice(0, 2) : []} voices={voices.ok ? voices.data.items.slice(0, 2) : []} />
+        <Link href="/events/heritage" className={`${btnOutline} mt-4`}>{HERITAGE.cta}</Link>
       </Section>
 
       <Section title={COPY.faqTitle}>

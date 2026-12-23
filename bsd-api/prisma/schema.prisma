@@ -454,6 +454,11 @@ model User {
   jobCv                JobCv?
   jobVault             JobVault?
   jobCoverApplies      JobCoverApply[]
+  jobCoverSaves        JobCoverSave[]
+  jobStaff             JobStaff[]
+  jobSwaps             JobSwap[]
+  jobChats             JobChat[]
+  jobChatMessages      JobChatMessage[]
   notifications        Notification[]
   savedItems           SavedItem[]
   notifyEmail          NotificationGroup[]   @default([]) // My BayConnect settings: groups the member wants by email
@@ -1127,6 +1132,9 @@ model EmployerProfile {
   createdAt        DateTime      @default(now())
   jobs             Job[]
   covers           JobCover[]
+  staffCode        String?       @unique // the owner gives it to their staff, who use it once to register
+  staff            JobStaff[]
+  swaps            JobSwap[]
 }
 
 model Job {
@@ -1534,6 +1542,7 @@ model VoicePost {
   draftFor          String?
   claims        VoiceClaim[]
   supports      VoiceSupport[]
+  viewCount     Int              @default(0)
 
   @@index([status, type, createdAt])
   @@index([authorId])
@@ -2143,6 +2152,74 @@ model HousingVaultPhoto {
 // J7 emergency shift cover board.
 // ---------------------------------------------------------------------------------------------------------------
 
+model JobCoverSave {
+  coverId   String
+  cover     JobCover @relation(fields: [coverId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([coverId, userId])
+}
+
+// Internal shift swap: only registered staff of one employer see and answer it.
+model JobStaff {
+  employerId String
+  employer   EmployerProfile @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime        @default(now())
+
+  @@id([employerId, userId])
+  @@index([userId])
+}
+
+model JobSwap {
+  id         String          @id @default(cuid())
+  employerId String
+  employer   EmployerProfile @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shiftAt    DateTime
+  shiftText  String
+  wish       String
+  status     String          @default("OPEN") // OPEN, SWAPPED or CLOSED
+  createdAt  DateTime        @default(now())
+  chats      JobChat[]
+
+  @@index([employerId, status, shiftAt])
+}
+
+// In-app relay for a cover request or a swap. No phone number or email is passed on.
+model JobChat {
+  id        String           @id @default(cuid())
+  coverId   String?
+  cover     JobCover?        @relation(fields: [coverId], references: [id], onDelete: Cascade)
+  swapId    String?
+  swap      JobSwap?         @relation(fields: [swapId], references: [id], onDelete: Cascade)
+  memberId  String
+  member    User             @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  offeredAt DateTime? // swap only: set when the member confirmed the manager's approval and offered
+  createdAt DateTime         @default(now())
+  messages  JobChatMessage[]
+
+  @@unique([coverId, memberId])
+  @@unique([swapId, memberId])
+  @@index([memberId])
+}
+
+model JobChatMessage {
+  id        String   @id @default(cuid())
+  chatId    String
+  chat      JobChat  @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([chatId, createdAt])
+}
+
 model JobCv {
   userId    String   @id
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -2179,6 +2256,10 @@ model JobCover {
   expiresAt        DateTime
   createdAt        DateTime         @default(now())
   applies          JobCoverApply[]
+  hours            Float? // length of the shift
+  rightToWork      Boolean          @default(true)
+  saves            JobCoverSave[]
+  chats            JobChat[]
 
   @@index([status, expiresAt])
 }

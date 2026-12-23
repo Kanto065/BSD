@@ -98,6 +98,7 @@ const baseSelect = {
   prayerRoom: true, halalCatering: true, familyFriendly: true, wheelchairAccess: true, pramFriendly: true, separateSeating: true, newcomerFriendly: true, studentFriendly: true,
   imageKey: true, imageThumbKey: true, imageWidth: true, imageHeight: true,
   ticketTypes: { select: { id: true, kind: true, pricePence: true, discountPercent: true, quota: true, maxAdults: true, maxChildren: true } },
+  _count: { select: { volunteerRoles: true } },
 } satisfies Prisma.EventSelect;
 type BaseRow = Prisma.EventGetPayload<{ select: typeof baseSelect }>;
 
@@ -114,6 +115,7 @@ function toItem(e: BaseRow, claimed: number) {
     ref: e.ref, title: e.title, category: e.category, status: e.status, startsAt: e.startsAt, endsAt: e.endsAt, venueName: e.venueName, postcode: e.postcode, postcodeDistrict: e.postcodeDistrict,
     image: imageOf(e), amenities: amenityList(e),
     capacity: e.capacity, claimed, left: Math.max(0, e.capacity - claimed), percent: claimedPercent(claimed, e.capacity),
+    volunteerCredits: e._count.volunteerRoles > 0,
     free: !paid, fromPence: prices.length ? Math.min(...prices) : 0,
   };
 }
@@ -345,7 +347,7 @@ const eventsRoutes: FastifyPluginAsync = async (app) => {
     const file = raw.files[0];
     if (file) {
       try {
-        image = await processMarketImage(file.buffer);
+        image = await processMarketImage(file.buffer, "bayconnect.uk");
       } catch (err) {
         if (!(err instanceof ImageRejected)) throw err;
         errors.images = `${file.filename || "The image"}: ${err.message}.`;

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Contrast, Moon, Sun, TriangleAlert, Zap } from "lucide-react";
-import { THEME_COOKIE, UTILITY, applyDataSaver, readDataSaver, writeDataSaver } from "@/lib/hub";
+import { DATA_SAVER_EVENT, THEME_COOKIE, UTILITY, applyDataSaver, readDataSaver, setDataSaver } from "@/lib/hub";
 import { SHELL, tl } from "@/lib/hub-shell-i18n";
 import { t, type Lang } from "@/lib/i18n";
 import type { Weather, WeatherKind } from "@/lib/weather";
@@ -49,6 +49,9 @@ export default function UtilityBar({ weather = null, dark = false, lite = false 
     const on = readDataSaver();
     setSaver(on);
     applyDataSaver(on);
+    const sync = (e: Event) => setSaver((e as CustomEvent<boolean>).detail);
+    window.addEventListener(DATA_SAVER_EVENT, sync);
+    return () => window.removeEventListener(DATA_SAVER_EVENT, sync);
   }, []);
 
   const toggleTheme = () => {
@@ -83,11 +86,7 @@ export default function UtilityBar({ weather = null, dark = false, lite = false 
               aria-checked={saver}
               aria-label={s.dataSaver}
               className={`${cell} gap-1`}
-              onClick={() => {
-                writeDataSaver(!saver);
-                applyDataSaver(!saver);
-                setSaver(!saver);
-              }}
+              onClick={() => setDataSaver(!saver)}
             >
               <Zap className={`h-4 w-4 sm:hidden ${saver ? "fill-amber-300 text-amber-300" : ""}`} aria-hidden="true" />
               <span className="hidden sm:inline" aria-hidden="true">

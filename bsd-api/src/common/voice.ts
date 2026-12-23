@@ -37,6 +37,9 @@ export function initialStatus(type: string, earlierPosts: number): "PENDING" | "
   return earlierPosts < FIRST_POSTS_HELD ? "PENDING" : "ACTIVE";
 }
 
+/** A lost or found identity document (BRP, passport, visa card) is urgent, see Section 14. */
+export const isLostDocument = (text: string) => /\b(brp|passport|evisa|visa card|residence permit|driving licen[cs]e)\b/i.test(text);
+
 export type Banner = { key: "housing" | "jobs"; text: string; href: string };
 
 /** Smart banners from Section 5B. Plain keyword rules, no model. */
@@ -129,7 +132,7 @@ export function checkChallenge(stored: string, answer: string): boolean {
 /** Where a neighbourly help request points: Section 10B links. Plain keyword rules. */
 export function helpLink(text: string): { label: string; href: string } | null {
   if (/\b(desk|sofa|furniture|bike|bicycle|second ?hand|chair|table|fridge)\b/i.test(text)) return { label: "Marketplace", href: "/market" };
-  if (/\b(proofread|essay|tutor|homework|language practice)\b/i.test(text)) return { label: "Time-Bank", href: "/impact" };
+  if (/\b(proofread|essay|tutor|homework|language practice)\b/i.test(text)) return { label: "Time-Bank", href: "/volunteer/skills" };
   return null;
 }
 

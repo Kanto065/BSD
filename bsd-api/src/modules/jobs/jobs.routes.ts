@@ -2,6 +2,9 @@ import type { FastifyPluginAsync } from "fastify";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { badQuery } from "../../common/public.js";
+import { DISTRICT_CENTRES, districtsWithin } from "../../common/geo.js";
+import { cvSchema, cvScore } from "../../common/jobs-extras.js";
+import { approvedMinutes } from "../impact/impact.routes.js";
 import { checkPay, currentRates } from "../../common/nmw.js";
 import { parsePostcode, INVALID_POSTCODE_MESSAGE } from "../../common/postcode.js";
 import { sanitizeText } from "../../common/sanitize.js";
@@ -24,6 +27,8 @@ const listQuery = z.object({
   category: z.enum(CATEGORIES).optional(),
   zone: slug.optional(),
   district: z.string().trim().toUpperCase().regex(/^[A-Z]{1,2}\d[A-Z\d]?$/).optional(),
+  from: z.string().trim().toUpperCase().regex(/^[A-Z]{1,2}\d[A-Z\d]?$/).optional(),
+  miles: z.coerce.number().min(1).max(50).optional(),
   q: z.string().trim().max(100).optional(),
   visaSafe: z.enum(["true"]).optional(),
   hiringNow: z.enum(["true"]).optional(),
@@ -57,9 +62,11 @@ const hoursBody = z.object({
 }).strict();
 
 import jobsExtras from "./jobs.extras.js";
+import jobsSwap from "./jobs.swap.js";
 
 const jobsRoutes: FastifyPluginAsync = async (app) => {
   await app.register(jobsExtras);
+  await app.register(jobsSwap);
   app.addHook("onSend", async (_req, reply) => {
     reply.header("Cache-Control", "no-store");
   });
@@ -91,6 +98,25 @@ const jobsRoutes: FastifyPluginAsync = async (app) => {
     return { items };
   });
 
+  // Suggestions while typing: job titles, employers, then courses. Real rows only.
+  app.get("/suggest", { config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const q = z.object({ q: z.string().trim().min(2).max(60) }).safeParse(req.query);
+    if (!q.success) return reply.code(400).send(badQuery(q.error));
+    const has = { contains: q.data.q, mode: "insensitive" as const };
+    const [jobs, employers, courses] = await Promise.all([
+      app.prisma.job.findMany({ where: { AND: [liveWhere(), { OR: [{ title: has }, { postcodeDistrict: q.data.q.toUpperCase() }] }] }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, title: true, postcodeDistrict: true } }),
+      app.prisma.employerProfile.findMany({ where: { businessName: has, jobs: { some: liveWhere() } }, take: 3, select: { businessName: true } }),
+      app.prisma.trainingCourse.findMany({ where: { published: true, OR: [{ title: has }, { provider: has }] }, orderBy: { sortOrder: "asc" }, take: 3, select: { title: true, category: true } }),
+    ]);
+    return {
+      items: jobs.map((j) => ({ slug: j.id, name: j.title, area: j.postcodeDistrict })),
+      categories: [
+        ...employers.map((e) => ({ name: e.businessName, slug: `/jobs?q=${encodeURIComponent(e.businessName)}#feed`, note: "Employer" })),
+        ...courses.map((c) => ({ name: c.title, slug: `/jobs/training?category=${c.category}`, note: "Course" })),
+      ],
+    };
+  });
+
   app.get("/", async (req, reply) => {
     const q = listQuery.safeParse(req.query);
     if (!q.success) return reply.code(400).send(badQuery(q.error));
@@ -104,6 +130,8 @@ const jobsRoutes: FastifyPluginAsync = async (app) => {
       const zone = await app.prisma.coverageZone.findUnique({ where: { slug: f.zone }, select: { postcodeDistricts: true } });
       and.push({ postcodeDistrict: { in: zone?.postcodeDistricts ?? [] } });
     }
+    const centre = f.from ? DISTRICT_CENTRES[f.from] : undefined;
+    if (centre && f.miles) and.push({ postcodeDistrict: { in: districtsWithin(centre[0], centre[1], f.miles) } });
     if (f.visaSafe) and.push({ visaSafe: true });
     if (f.hiringNow) and.push({ createdAt: { gte: new Date(now.getTime() - HIRING_NOW_DAYS * DAY) } });
     if (f.trust) and.push({ employer: { badge: { not: "NONE" } } });
@@ -129,16 +157,28 @@ const jobsRoutes: FastifyPluginAsync = async (app) => {
   app.get("/me", { preHandler: member }, async (req) => {
     const userId = req.user!.id;
     const now = new Date();
-    const [user, badge, employer, applications, saved, week] = await Promise.all([
+    const [user, badge, employer, applications, saved, week, cvRow, vault, minutes, applied, hired] = await Promise.all([
       app.prisma.user.findUnique({ where: { id: userId }, select: { postcodeDistrict: true } }),
       app.prisma.userBadge.findUnique({ where: { userId_badge: { userId, badge: "STUDENT" } }, select: { badge: true } }),
       app.prisma.employerProfile.findUnique({ where: { userId }, select: { id: true, businessName: true, badge: true } }),
       app.prisma.jobApplication.count({ where: { userId, status: { in: ["SENT", "VIEWED", "SHORTLISTED"] } } }),
       app.prisma.jobSave.count({ where: { userId } }),
       memberWeek(app.prisma, userId, now),
+      app.prisma.jobCv.findUnique({ where: { userId }, select: { data: true } }),
+      app.prisma.jobVault.findUnique({ where: { userId }, select: { niHint: true, shareExpiresAt: true } }),
+      approvedMinutes(app.prisma, userId),
+      app.prisma.jobApplication.count({ where: { userId } }),
+      app.prisma.jobApplication.count({ where: { userId, status: "HIRED" } }),
     ]);
+    const cv = cvRow ? cvSchema.safeParse(cvRow.data) : null;
+    const share = !!vault?.shareExpiresAt && vault.shareExpiresAt > now;
     const personas: ("STUDENT" | "RESIDENT" | "EMPLOYER")[] = [badge ? "STUDENT" : "RESIDENT"];
-    const out: Record<string, unknown> = { personas, activeApplications: applications, saved };
+    const out: Record<string, unknown> = {
+      personas, activeApplications: applications, saved,
+      cvScore: cv?.success ? cvScore(cv.data).score : null, niReady: !!vault?.niHint, shareCodeReady: share, volunteerHours: Math.round((minutes / 60) * 10) / 10,
+      // Section 2.2, in the order of the journey: CV, profile, opportunities, apply, skills, grow. Each is read from what the member did.
+      journey: [!!cv?.success, !!badge || !!vault?.niHint || share, saved > 0 || applied > 0, applied > 0, minutes > 0, hired > 0],
+    };
     if (badge) out.student = { week, limit: WEEKLY_LIMIT, disclaimer: UKVI_DISCLAIMER };
     else {
       out.resident = {

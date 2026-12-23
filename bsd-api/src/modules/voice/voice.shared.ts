@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { bannersFor, excerpt, petitionProgress, refLabel, shortName } from "../../common/voice.js";
+import { badgesFor, bannersFor, excerpt, petitionProgress, refLabel, shortName, type VoiceCategoryKey } from "../../common/voice.js";
 import { cleanWord, expandedFrom, normaliseTerm } from "../../common/search.js";
 
 // Selects and mappers shared by the public Voice routes. The rule "an anonymous post never shows its author" lives
@@ -32,7 +32,7 @@ const topAnswer = {
 };
 
 export const cardSelect = {
-  ref: true, type: true, category: true, sector: true, title: true, body: true, anonymous: true, status: true, pinned: true, createdAt: true, bestAnswerId: true,
+  ref: true, type: true, category: true, sector: true, title: true, body: true, anonymous: true, status: true, pinned: true, createdAt: true, bestAnswerId: true, viewCount: true, authorId: true,
   author: authorSelect,
   answers: topAnswer,
   _count: { select: { answers: { where: { hidden: false } }, signatures: true } },
@@ -54,6 +54,8 @@ export function toCard(p: CardRow) {
     status: p.status,
     pinned: p.pinned,
     createdAt: p.createdAt,
+    views: p.viewCount,
+    solved: !!p.bestAnswerId,
     author: toAuthor(p.author, p.anonymous),
     answerCount: p._count.answers,
     banners: bannersFor(`${p.title} ${p.body}`),
@@ -73,6 +75,24 @@ export function toPetition(p: CardRow & { closesAt: Date | null }) {
     closed,
     ...petitionProgress(count),
   };
+}
+
+/** Adds the contributor badges to the author line. Badges come from Best Solutions; an anonymous post has no author, so no badges. */
+export async function withBadges<T extends { ref: number; author: object | null }>(prisma: PrismaClient, rows: { ref: number; authorId: string; anonymous: boolean }[], cards: T[]) {
+  const ids = [...new Set(rows.filter((r) => !r.anonymous).map((r) => r.authorId))];
+  if (!ids.length) return cards;
+  const [users, wins] = await Promise.all([
+    prisma.userBadge.findMany({ where: { userId: { in: ids } }, select: { userId: true, badge: true } }),
+    prisma.voiceAnswer.findMany({ where: { authorId: { in: ids }, post: { creditsAwarded: { gt: 0 } } }, select: { id: true, authorId: true, post: { select: { category: true, bestAnswerId: true } } } }),
+  ]);
+  const badges = new Map(ids.map((id) => {
+    const bestByCategory: Partial<Record<VoiceCategoryKey, number>> = {};
+    for (const w of wins) if (w.authorId === id && w.post.bestAnswerId === w.id) bestByCategory[w.post.category] = (bestByCategory[w.post.category] ?? 0) + 1;
+    const has = (b: string) => users.some((u) => u.userId === id && u.badge === b);
+    return [id, badgesFor({ studentVerified: has("STUDENT"), volunteer: has("VOLUNTEER"), bestByCategory, topRank: false })];
+  }));
+  const byRef = new Map(rows.map((r) => [r.ref, r.authorId]));
+  return cards.map((c) => (c.author ? { ...c, author: { ...c.author, badges: badges.get(byRef.get(c.ref)!) ?? [] } } : c));
 }
 
 export const petitionSelect = { ...cardSelect, closesAt: true } satisfies Prisma.VoicePostSelect;

@@ -16,7 +16,7 @@ const CHIPS = [
 
 function Hidden({ f, skip }: { f: Filters; skip: string[] }) {
   const pairs: [string, string | undefined][] = [
-    ["q", f.q], ["category", f.category], ["chip", f.chip], ["near", f.near], ["amenities", f.amenities?.join(",")], ["view", f.view === "list" ? "list" : undefined],
+    ["q", f.q], ["category", f.category], ["chip", f.chip], ["near", f.near], ["amenities", f.amenities?.join(",")], ["view", f.view === "grid" ? undefined : f.view],
   ];
   return <>{pairs.filter(([k, v]) => v && !skip.includes(k)).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}</>;
 }
@@ -75,12 +75,13 @@ export default function FilterBar({ f }: { f: Filters }) {
             </form>
           </div>
         </details>
-        <span className="ml-auto flex gap-1" role="group" aria-label="Layout">
-          <Link href={`/events${filterQuery({ ...keep, view: "grid" })}#feed`} aria-current={f.view !== "list" ? "true" : undefined} className={chip(f.view !== "list")}>Grid View</Link>
+        <span className="flex flex-wrap gap-1 sm:ml-auto" role="group" aria-label="Layout">
+          <Link href={`/events${filterQuery({ ...keep, view: "grid" })}#feed`} aria-current={!f.view || f.view === "grid" ? "true" : undefined} className={chip(!f.view || f.view === "grid")}>Grid View</Link>
           <Link href={`/events${filterQuery({ ...keep, view: "list" })}#feed`} aria-current={f.view === "list" ? "true" : undefined} className={chip(f.view === "list")}>List View</Link>
+          <Link href={`/events${filterQuery({ ...keep, view: "map" })}#feed`} aria-current={f.view === "map" ? "true" : undefined} className={chip(f.view === "map")}>Map View</Link>
         </span>
       </div>
-      {any && (
+      {!!any && (
         <Link href={`/events${filterQuery({ view: f.view })}#feed`} className="press inline-flex min-h-12 items-center text-sm font-semibold text-top-bar underline">Clear all</Link>
       )}
     </div>

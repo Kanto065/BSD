@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { A } from "@/components/hub/ui";
 import HubGate from "@/components/hub/HubGate";
 import { ApiError } from "@/lib/admin-session";
 import { apiCall } from "@/lib/member-api";
@@ -15,6 +16,10 @@ type Me = {
   personas: ("STUDENT" | "RESIDENT" | "EMPLOYER")[];
   activeApplications: number;
   saved: number;
+  cvScore: number | null;
+  niReady: boolean;
+  shareCodeReady: boolean;
+  volunteerHours: number;
   student?: { week: Week };
   resident?: { newLocalJobs: number };
   employer?: { businessName: string; badge: string; activeVacancies: number; totalApplicants: number; fastResponder: boolean };
@@ -24,6 +29,9 @@ const panel = "rounded-2xl bg-canvas-light p-4 ring-1 ring-slate-200 sm:p-5";
 const field = "min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base";
 const cta = "press inline-flex min-h-12 items-center justify-center rounded-full bg-top-bar px-5 text-base font-semibold text-white hover:bg-navy-shell disabled:opacity-60";
 const BAR = { SAFE: "bg-status-green", AMBER: "bg-amber-600", LOCKED: "bg-red-700" } as const;
+
+const tool = "press inline-flex min-h-12 items-center rounded-full bg-white px-4 text-sm font-semibold text-navy-shell ring-1 ring-inset ring-slate-300 hover:ring-top-bar";
+const Tools = ({ items }: { items: [string, string][] }) => <div className="mt-4 flex flex-wrap gap-2">{items.map(([text, href]) => <A key={text} href={href} className={tool}>{text}</A>)}</div>;
 
 function Tracker({ apiBase, initial }: { apiBase: string; initial: Week }) {
   const [week, setWeek] = useState<Week>(initial);
@@ -95,6 +103,7 @@ function Tracker({ apiBase, initial }: { apiBase: string; initial: Week }) {
           ))}
         </ul>
       )}
+      <Tools items={[["Share Code Vault", "/jobs/vault"], ["NI Number Setup", "https://www.gov.uk/apply-national-insurance-number"], ["Term vs. Vacation Guide", "/jobs/training/guides/term-vs-vacation"]]} />
       <p className="mt-4 text-xs leading-relaxed text-slate-700">{UKVI_DISCLAIMER}</p>
     </div>
   );
@@ -109,22 +118,22 @@ function Body({ apiBase }: { apiBase: string }) {
   return (
     <div className="space-y-4">
       {me.student && <Tracker apiBase={apiBase} initial={me.student.week} />}
-      {me.resident && (me.resident.newLocalJobs > 0 || me.activeApplications > 0 || me.saved > 0) && (
+      {me.resident && (
         <div className={panel}>
           <h3 className="font-heading text-sm font-bold tracking-wide text-navy-shell">{DASHBOARD.residentTitle}</h3>
-          <p className="mt-2 text-base text-slate-900">Recommended Local Jobs: {me.resident.newLocalJobs} New | Active Applications: {me.activeApplications} | Saved: {me.saved}</p>
+          <p className="mt-2 text-base text-slate-900">Recommended Local Jobs: {me.resident.newLocalJobs} New | ATS CV Status: {me.cvScore === null ? "Not started" : `${me.cvScore}% Score`} | {me.niReady && me.shareCodeReady ? "NI & Share Code Ready" : me.niReady ? "NI Ready" : me.shareCodeReady ? "Share Code Ready" : "NI & Share Code not saved"} | Active Applications: {me.activeApplications}</p>
+          <Tools items={[["Build ATS CV", "/jobs/cv"], ["View Matched Jobs", "/jobs#feed"], ["Connect Volunteer Hours", "/volunteer"]]} />
         </div>
       )}
       {me.student && !me.resident && (me.activeApplications > 0 || me.saved > 0) && (
         <p className="text-base text-slate-900">Active Applications: {me.activeApplications} | Saved: {me.saved}</p>
       )}
-      {me.employer && (me.employer.activeVacancies > 0 || me.employer.totalApplicants > 0 || me.employer.fastResponder) && (
+      {me.employer && (
         <div className={panel}>
           <h3 className="font-heading text-sm font-bold tracking-wide text-navy-shell">{DASHBOARD.employerTitle}</h3>
-          {(me.employer.activeVacancies > 0 || me.employer.totalApplicants > 0) && (
-            <p className="mt-2 text-base text-slate-900">Active Vacancies: {me.employer.activeVacancies} | Total Applicants: {me.employer.totalApplicants}</p>
-          )}
+          <p className="mt-2 text-base text-slate-900">Active Vacancies: {me.employer.activeVacancies} | Total Applicants: {me.employer.totalApplicants}</p>
           {me.employer.fastResponder && <p className="mt-2 text-base text-slate-900">SLA Rating: Fast Responder (24h)</p>}
+          <Tools items={[["Post a New Job Vacancy (3-Step Quick Wizard - Free)", "/jobs/post"], ["Manage Applicants", "/jobs/employer"]]} />
         </div>
       )}
     </div>

@@ -144,10 +144,12 @@ const voiceExtras: FastifyPluginAsync = async (app) => {
   // ---- V5 neighbourhood feed: admin typed alerts and neighbourly help ----
 
   app.get("/feed", async (req, reply) => {
-    const q = z.object({ sector: z.string().trim().toUpperCase().regex(SECTOR).optional() }).safeParse(req.query);
+    const q = z.object({ sector: z.string().trim().toUpperCase().regex(/^([A-Z]{1,2}\d[A-Z\d]?|SA14-SA34)$/).optional() }).safeParse(req.query);
     if (!q.success) return reply.code(400).send(badQuery(q.error));
     const now = new Date();
-    const sectorWhere = q.data.sector ? { sector: { in: [q.data.sector, "ALL"] } } : {};
+    // The last pill of Section 10 is a range, SA14 to SA34.
+    const sectors = q.data.sector === "SA14-SA34" ? Array.from({ length: 21 }, (_, i) => `SA${i + 14}`) : [q.data.sector ?? ""];
+    const sectorWhere = q.data.sector ? { sector: { in: [...sectors, "ALL"] } } : {};
     const [alerts, help] = await Promise.all([
       db.voiceAlert.findMany({ where: { ...sectorWhere, OR: [{ activeUntil: null }, { activeUntil: { gt: now } }] }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, kind: true, sector: true, text: true, createdAt: true } }),
       db.voicePost.findMany({ where: { type: "HELP", status: "ACTIVE", ...sectorWhere }, orderBy: { createdAt: "desc" }, take: 12, select: { ...cardSelect, helpKind: true } }),

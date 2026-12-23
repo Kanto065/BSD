@@ -71,6 +71,7 @@ const HUB_REDIRECTS: Record<string, string> = {
   "/directory": SITES.bsd.origin,
   "/market": SITES.market.origin,
   "/support-hub": "/care",
+  "/voice": "/community-voice",
 };
 const BSD_TO_HUB: Record<string, string> = {
   "/housing": "/housing",

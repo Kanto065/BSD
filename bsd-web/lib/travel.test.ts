@@ -31,7 +31,7 @@ describe("travel helpers", () => {
 describe("policy hubs", () => {
   it("have the sections the document names and no em dashes", () => {
     expect(LEGAL_HUB.sections.map((s) => s.id)).toEqual(["terms", "gdpr", "cookies", "disclaimer"]);
-    expect(TERMS_HUB.sections.map((s) => s.id)).toEqual(["marketplace", "housing", "ride", "pass"]);
+    expect(TERMS_HUB.sections.map((s) => s.id)).toEqual(["marketplace", "housing", "ride", "pass", "events", "ticketing"]);
     expect(GOVERNANCE_HUB.sections.map((s) => s.id)).toContain("safeguarding");
     for (const h of [LEGAL_HUB, TERMS_HUB, GOVERNANCE_HUB]) expect(JSON.stringify(h)).not.toContain("\u2014");
   });

@@ -28,6 +28,8 @@ beforeAll(async () => {
   await prisma.adminUser.create({ data: { name: "Mod", email: "mod@test.example", role: "MODERATOR", passwordHash: await hashPassword(PASSWORD) } });
   const { buildApp } = await import("../src/server.js");
   app = buildApp({ storage: new MemoryStorage() });
+  // Event creation has returned a rare 500 here that could not be reproduced on demand. Print the cause if it comes back.
+  app.addHook("onError", async (_req, _reply, err) => { if ((err.statusCode ?? 500) >= 500) console.error("events.test 500:", err); });
   await app.ready();
   const r = await app.inject({ method: "POST", url: "/admin/login", payload: { email: "mod@test.example", password: PASSWORD } });
   admin = JSON.parse(r.body).accessToken;

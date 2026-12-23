@@ -138,6 +138,8 @@ export type EventItem = {
   percent: number;
   free: boolean;
   fromPence: number;
+  /** The event has open volunteer roles that credit hours. */
+  volunteerCredits?: boolean;
 };
 export type TicketTypeInfo = { id: string; kind: TicketKind; pricePence: number; discountPercent: number | null; price: number; quota: number; left: number; maxAdults: number | null; maxChildren: number | null };
 export type EventDetail = EventItem & { description: string; organiserName: string; cancelReason: string | null; bookableUntil: string; whatsappLink: string | null; ticketTypes: TicketTypeInfo[] };
@@ -192,6 +194,12 @@ export function whenLabel(startsAt: string): string {
   return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Europe/London" }).format(new Date(startsAt));
 }
 
+/** The ride board for one event: its day and venue are carried over, so a ride can be found or offered in one step. */
+export function rideHref(e: Pick<EventItem, "startsAt" | "venueName" | "postcode">): string {
+  const at = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/London" }).format(new Date(e.startsAt)).replace(" ", "T");
+  return `/travel/rides?${new URLSearchParams({ at, place: `${e.venueName} (${e.postcode})`.slice(0, 80) })}`;
+}
+
 export type Filters = { q?: string; category?: string; chip?: string; near?: string; amenities?: string[]; view?: string; page?: number };
 
 /** The query string of the discovery page. Empty values are left out so the address stays short. */
@@ -202,7 +210,7 @@ export function filterQuery(f: Filters): string {
   if (f.chip) p.set("chip", f.chip);
   if (f.near) p.set("near", f.near);
   if (f.amenities?.length) p.set("amenities", f.amenities.join(","));
-  if (f.view === "list") p.set("view", "list");
+  if (f.view === "list" || f.view === "map") p.set("view", f.view);
   if (f.page && f.page > 1) p.set("page", String(f.page));
   const s = p.toString();
   return s ? `?${s}` : "";
@@ -217,7 +225,7 @@ export function readFilters(sp: Record<string, string | string[] | undefined>): 
   const amRaw = Array.isArray(sp.amenities) ? sp.amenities.join(",") : one("amenities");
   const amenities = amRaw.split(",").filter((k) => AMENITIES.some((a) => a.key === k));
   const page = Number(one("page"));
-  return { q: one("q").slice(0, 100) || undefined, category, chip, near, amenities, view: one("view") === "list" ? "list" : "grid", page: Number.isInteger(page) && page > 1 ? page : 1 };
+  return { q: one("q").slice(0, 100) || undefined, category, chip, near, amenities, view: one("view") === "list" || one("view") === "map" ? one("view") : "grid", page: Number.isInteger(page) && page > 1 ? page : 1 };
 }
 
 /** The API query for a set of filters (the view is a display choice only). */
@@ -375,12 +383,14 @@ export type HeritageItem = { id: string; month: number; day: number; year: numbe
 export const VOLUNTEER = {
   title: "Event Volunteer Recruitment & Hours Logging",
   tagline: "Support local events or earn verified volunteer hours and UK reference badges.",
-  // CLIENT-REVIEW: the document says volunteers scan the organiser QR code. Here the organiser types the volunteer code, which cannot be copied from a screenshot.
-  howTo: "Sign up for a role and you get a code. Show it to the organiser at the event. When they check you in, the hours are added to your Impact credits (100 credits = 1 hour).",
+  // CLIENT-REVIEW: ours. The volunteer scans the organiser's QR (the document's way), or the organiser scans the volunteer's code.
+  howTo: "Sign up for a role. At the event, scan the QR on the organiser's screen, or show them your code. The hours are then added to your Impact credits (100 credits = 1 hour).",
+  buttons: { request: "Request Event Volunteers", browse: "Browse Volunteer Roles", scan: "Scan Event Volunteer QR", badge: "Download Verified Hours Badge" },
 } as const;
 export const HERITAGE = {
   title: "Community Stories & Heritage Archive",
   tagline: "Celebrating past community milestones, diaspora history, and member arrival stories.",
   today: "On This Day in Swansea Bay",
   voices: "Member Voices",
+  cta: "Explore Full Heritage Archive",
 } as const;

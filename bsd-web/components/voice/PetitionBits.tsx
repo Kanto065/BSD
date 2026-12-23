@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { PenLine } from "lucide-react";
 import { ApiError } from "@/lib/admin-session";
 import { apiCall } from "@/lib/member-api";
@@ -23,7 +24,9 @@ export function ProgressBar({ p }: { p: Pick<Petition, "count" | "next" | "progr
   );
 }
 
-export function SignPanel({ apiBase, petition, origin }: { apiBase: string; petition: Petition; origin: string }) {
+/** `compact` is the hub card: no sign in form there, a visitor is sent to the petition page instead. */
+export function SignPanel({ apiBase, petition, origin, compact = false }: { apiBase: string; petition: Petition; origin: string; compact?: boolean }) {
+  const router = useRouter();
   const [count, setCount] = useState(petition.count);
   const [signed, setSigned] = useState<boolean | null>(null);
   const [error, setError] = useState("");
@@ -38,6 +41,7 @@ export function SignPanel({ apiBase, petition, origin }: { apiBase: string; peti
       setSigned(true);
     } catch (e) {
       if (e instanceof ApiError && e.status === 409 && /already/.test(e.message)) setSigned(true);
+      if (compact && e instanceof ApiError && (e.status === 401 || e.status === 403)) return router.push(`/community-voice/petitions/${petition.ref}`);
       setError(e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
     } finally {
       setBusy(false);
@@ -45,18 +49,21 @@ export function SignPanel({ apiBase, petition, origin }: { apiBase: string; peti
   }
 
   const link = `${origin}/community-voice/petitions/${petition.ref}`;
+  const signButton = (
+    <button type="button" disabled={busy || signed === true} onClick={sign} className="press inline-flex min-h-12 items-center gap-2 rounded-full bg-top-bar px-6 text-base font-semibold text-white hover:bg-navy-shell disabled:opacity-60">
+      <PenLine className="h-4 w-4" aria-hidden="true" />{signed ? "You have signed" : busy ? "Signing..." : "Sign Petition with 1-Tap"}
+    </button>
+  );
   return (
     <div className="space-y-3">
       <ProgressBar p={milestoneState(count)} />
       {petition.closed ? (
         <p className="rounded-xl bg-slate-100 p-3 text-sm font-medium text-slate-800">This petition is closed to new signatures.</p>
-      ) : (
+      ) : compact ? signButton : (
         <VoiceGate apiBase={apiBase} title="Sign in to sign this petition">
           {() => (
             <div>
-              <button type="button" disabled={busy || signed === true} onClick={sign} className="press inline-flex min-h-12 items-center gap-2 rounded-full bg-top-bar px-6 text-base font-semibold text-white hover:bg-navy-shell disabled:opacity-60">
-                <PenLine className="h-4 w-4" aria-hidden="true" />{signed ? "You have signed" : busy ? "Signing..." : "Sign Petition with 1-Tap"}
-              </button>
+              {signButton}
               <p className="mt-1 text-sm text-slate-700">Your postcode area comes from your account. One signature per member.</p>
             </div>
           )}

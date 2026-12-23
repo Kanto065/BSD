@@ -9,10 +9,11 @@ import { COPY, gbp, getRides, rideContact, whenLabel, type Destination, type Rid
 // Public ride list with filters. The phone number is never in this data: Contact asks the API, which answers only a
 // signed in member, and opens WhatsApp with a prepared message.
 
-export default function RideBoard({ apiBase, destinations }: { apiBase: string; destinations: Destination[] }) {
+export default function RideBoard({ apiBase, destinations, trip }: { apiBase: string; destinations: Destination[]; /** Set when the member comes from an event. */ trip?: { at: string; place: string } }) {
   const [to, setTo] = useState("");
   const [zone, setZone] = useState("");
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(trip?.at.slice(0, 10) ?? "");
+  const postHref = `/travel/rides/new${trip ? `?${new URLSearchParams(trip)}` : ""}`;
   const [page, setPage] = useState(1);
   const [data, setData] = useState<RidePage | null>(null);
   const [error, setError] = useState("");
@@ -31,6 +32,7 @@ export default function RideBoard({ apiBase, destinations }: { apiBase: string; 
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   return (
     <div>
+      {trip && <p className={`${card} mb-4 text-slate-800`}>Going to <strong>{trip.place}</strong>? These are the rides on that day. Driving there yourself? <Link href={postHref} className="font-semibold text-top-bar underline">Offer seats for this event</Link>.</p>}
       <form onSubmit={(e) => e.preventDefault()} className="grid gap-3 sm:grid-cols-3">
         <div>
           <label className={label} htmlFor="rb-to">Going to</label>
@@ -52,7 +54,7 @@ export default function RideBoard({ apiBase, destinations }: { apiBase: string; 
       <div aria-live="polite" className="mt-5">
         {error && <p role="alert" className="text-red-700">{error}</p>}
         {!data && !error && <div aria-busy="true" className="h-40 animate-pulse rounded-2xl bg-slate-200/60" />}
-        {data && data.items.length === 0 && <p className={`${card} text-slate-700`}>No rides match yet. Be the first: <Link href="/travel/rides/new" className="font-semibold text-top-bar underline">post a fuel-cap ride</Link>.</p>}
+        {data && data.items.length === 0 && <p className={`${card} text-slate-700`}>No rides match yet. Be the first: <Link href={postHref} className="font-semibold text-top-bar underline">post a fuel-cap ride</Link>.</p>}
         <ul role="list" className="space-y-3">
           {data?.items.map((r) => <li key={r.ref}><RideCard apiBase={apiBase} r={r} /></li>)}
         </ul>

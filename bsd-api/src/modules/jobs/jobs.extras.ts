@@ -7,6 +7,7 @@ import { checkPay } from "../../common/nmw.js";
 import { sanitizeText } from "../../common/sanitize.js";
 import { LOCKED_MESSAGE, londonDate } from "../../common/ukvi.js";
 import { idParams, invalid } from "../admin/admin.service.js";
+import { approvedMinutes } from "../impact/impact.routes.js";
 import { DAY, memberWeek, readRates } from "./jobs.shared.js";
 
 // J3 CV builder, J4 right to work vault, J7 emergency shift cover. Registered inside jobs.routes.ts, paths are /jobs/...
@@ -32,6 +33,8 @@ const coverBody = z.object({
   payPence: z.number().int().min(1, "Enter the pay per hour.").max(100_000),
   ageBand: z.string().trim().regex(/^[A-Z0-9_]{1,30}$/, "Choose the worker age band."),
   startsAt: z.coerce.date({ errorMap: () => ({ message: "Choose when cover starts." }) }),
+  hours: z.number().min(0.5, "Enter the length of the shift.").max(16, "A shift cannot be longer than 16 hours.").optional(),
+  rightToWork: z.boolean().default(true),
 }).strict();
 
 const jobsExtras: FastifyPluginAsync = async (app) => {
@@ -47,13 +50,12 @@ const jobsExtras: FastifyPluginAsync = async (app) => {
 
   app.get("/cv", { preHandler: member }, async (req) => {
     const userId = req.user!.id;
-    const [row, ledger] = await Promise.all([
+    const [row, minutes] = await Promise.all([
       db.jobCv.findUnique({ where: { userId } }),
-      db.impactCreditLedger.aggregate({ where: { userId }, _sum: { credits: true } }),
+      approvedMinutes(db, userId),
     ]);
     const parsed = row ? cvSchema.safeParse(row.data) : null;
-    const credits = ledger._sum.credits ?? 0;
-    return { data: parsed?.success ? parsed.data : null, ...(parsed?.success ? cvScore(parsed.data) : { score: 0, tips: [] as string[] }), volunteerHours: Math.round((credits / 100) * 10) / 10 };
+    return { data: parsed?.success ? parsed.data : null, ...(parsed?.success ? cvScore(parsed.data) : { score: 0, tips: [] as string[] }), volunteerHours: Math.round((minutes / 60) * 10) / 10 };
   });
 
   app.put("/cv", { preHandler: member }, async (req, reply) => {
@@ -115,7 +117,7 @@ const jobsExtras: FastifyPluginAsync = async (app) => {
     const now = new Date();
     const rows = await db.jobCover.findMany({
       where: { status: "OPEN", expiresAt: { gt: now } }, orderBy: { createdAt: "desc" }, take: 50,
-      select: { id: true, title: true, note: true, payPence: true, startsAt: true, postcodeDistrict: true, createdAt: true, employer: { select: { businessName: true, badge: true } }, _count: { select: { applies: true } } },
+      select: { id: true, title: true, note: true, payPence: true, startsAt: true, postcodeDistrict: true, createdAt: true, hours: true, rightToWork: true, employer: { select: { businessName: true, badge: true } }, _count: { select: { applies: true } } },
     });
     return { items: rows.map(({ employer, _count, ...r }) => ({ ...r, employer: { name: employer.businessName, badge: employer.badge }, applicants: _count.applies })) };
   });
@@ -131,7 +133,7 @@ const jobsExtras: FastifyPluginAsync = async (app) => {
     const now = new Date();
     if ((await db.jobCover.count({ where: { employerId: profile.id, status: "OPEN", expiresAt: { gt: now } } })) >= MAX_ACTIVE_COVERS) return reply.code(409).send({ error: `You can have up to ${MAX_ACTIVE_COVERS} open cover requests.` });
     const row = await db.jobCover.create({
-      data: { employerId: profile.id, title: sanitizeText(b.data.title), note: sanitizeText(b.data.note), payPence: b.data.payPence, startsAt: b.data.startsAt, postcodeDistrict: profile.postcodeDistrict, expiresAt: new Date(now.getTime() + COVER_DAYS * DAY) },
+      data: { employerId: profile.id, title: sanitizeText(b.data.title), note: sanitizeText(b.data.note), payPence: b.data.payPence, startsAt: b.data.startsAt, hours: b.data.hours ?? null, rightToWork: b.data.rightToWork, postcodeDistrict: profile.postcodeDistrict, expiresAt: new Date(now.getTime() + COVER_DAYS * DAY) },
       select: { id: true },
     });
     return reply.code(201).send({ ok: true, id: row.id });
@@ -140,9 +142,42 @@ const jobsExtras: FastifyPluginAsync = async (app) => {
   app.get("/cover/mine", { preHandler: member }, async (req) => {
     const rows = await db.jobCover.findMany({
       where: { employer: { userId: req.user!.id } }, orderBy: { createdAt: "desc" }, take: 50,
-      select: { id: true, title: true, status: true, startsAt: true, expiresAt: true, applies: { orderBy: { createdAt: "asc" }, select: { user: { select: { name: true } } } } },
+      select: { id: true, title: true, status: true, startsAt: true, expiresAt: true, applies: { orderBy: { createdAt: "asc" }, select: { user: { select: { name: true, badges: { where: { badge: "STUDENT" }, select: { badge: true } }, jobVault: { select: { shareExpiresAt: true } } } } } } },
     });
-    return { items: rows.map(({ applies, ...r }) => ({ ...r, applicants: applies.map((a) => a.user.name) })) };
+    const now = new Date();
+    return {
+      items: rows.map(({ applies, ...r }) => ({
+        ...r, applicants: applies.map((a) => a.user.name),
+        // The employer sees whether a share code is ready, never the code. The applicant shares it in the chat or in person.
+        people: applies.map(({ user }) => ({ name: user.name, student: user.badges.length > 0, shareCodeReady: !!user.jobVault?.shareExpiresAt && user.jobVault.shareExpiresAt > now })),
+      })),
+    };
+  });
+
+  // What the signed in member did on the open requests, and whether the UKVI lock is on before they tap Apply.
+  app.get("/cover/state", { preHandler: member }, async (req) => {
+    const userId = req.user!.id;
+    const cover = { status: "OPEN", expiresAt: { gt: new Date() } };
+    const [saves, applies, week] = await Promise.all([
+      db.jobCoverSave.findMany({ where: { userId, cover }, select: { coverId: true } }),
+      db.jobCoverApply.findMany({ where: { userId, cover }, select: { coverId: true } }),
+      memberWeek(db, userId),
+    ]);
+    return { saved: saves.map((s) => s.coverId), applied: applies.map((a) => a.coverId), locked: week.status === "LOCKED" };
+  });
+
+  app.post("/cover/:id/save", { preHandler: member }, async (req, reply) => {
+    const p = idParams.safeParse(req.params);
+    const cover = p.success ? await db.jobCover.findFirst({ where: { id: p.data.id, status: "OPEN" }, select: { id: true } }) : null;
+    if (!cover) return nf(reply);
+    await db.jobCoverSave.createMany({ data: [{ coverId: cover.id, userId: req.user!.id }], skipDuplicates: true });
+    return { ok: true };
+  });
+  app.delete("/cover/:id/save", { preHandler: member }, async (req, reply) => {
+    const p = idParams.safeParse(req.params);
+    if (!p.success) return nf(reply);
+    await db.jobCoverSave.deleteMany({ where: { coverId: p.data.id, userId: req.user!.id } });
+    return { ok: true };
   });
 
   app.post("/cover/:id/status", { preHandler: member }, async (req, reply) => {

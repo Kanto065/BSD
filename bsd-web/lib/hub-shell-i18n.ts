@@ -34,7 +34,7 @@ type Shell = {
   installIos: string;
   installOther: string;
   legalNotices: string;
-  nav: { home: string; search: string; pass: string; market: string; profile: string; checklist: string; community: string; sections: string };
+  nav: { home: string; search: string; pass: string; market: string; profile: string; checklist: string; community: string; jobs: string; sections: string };
 };
 
 export const SHELL: Dict<Shell> = {
@@ -68,7 +68,7 @@ export const SHELL: Dict<Shell> = {
     installIos: "On iPhone or iPad: tap Share, then Add to Home Screen.",
     installOther: "Open your browser menu and choose Install app or Add to Home Screen.",
     legalNotices: "Legal notices",
-    nav: { home: "Home", search: "Search", pass: "Pass", market: "Market", profile: "Profile", checklist: "Checklist", community: "Community", sections: "App sections" },
+    nav: { home: "Home", search: "Search", pass: "Pass", market: "Market", profile: "Profile", checklist: "Checklist", community: "Community", jobs: "Jobs", sections: "App sections" },
   },
   bn: {
     place: "সোয়ানসি SA1",
@@ -100,7 +100,7 @@ export const SHELL: Dict<Shell> = {
     installIos: "iPhone বা iPad-এ: Share চাপুন, তারপর Add to Home Screen বেছে নিন।",
     installOther: "ব্রাউজারের মেনু খুলে Install app বা Add to Home Screen বেছে নিন।",
     legalNotices: "আইনি নোটিশ",
-    nav: { home: "হোম", search: "খুঁজুন", pass: "পাস", market: "মার্কেট", profile: "প্রোফাইল", checklist: "চেকলিস্ট", community: "কমিউনিটি", sections: "অ্যাপের অংশ" },
+    nav: { home: "হোম", search: "খুঁজুন", pass: "পাস", market: "মার্কেট", profile: "প্রোফাইল", checklist: "চেকলিস্ট", community: "কমিউনিটি", jobs: "চাকরি", sections: "অ্যাপের অংশ" },
   },
 };
 
@@ -199,6 +199,13 @@ export const BN: Record<string, string> = {
   "Request Care": "সাহায্য চান",
   "Submit Story / Blog": "গল্প বা ব্লগ পাঠান",
   "WhatsApp Support": "WhatsApp সহায়তা",
+  "Post Vacancy": "চাকরির বিজ্ঞাপন দিন",
+  "Ask Community Question": "কমিউনিটিকে প্রশ্ন করুন",
+  "Report Lost & Found": "হারানো বা পাওয়া জিনিস জানান",
+  "Start Civic Petition": "নাগরিক পিটিশন শুরু করুন",
+  "Post Marketplace Item": "মার্কেটপ্লেসে জিনিস দিন",
+  "Host an Event": "ইভেন্ট আয়োজন করুন",
+  "Offer Ride Share": "রাইড শেয়ার দিন",
   // Footer
   "South Wales' premier community empowerment portal serving Greater Swansea (SA1-SA7), Neath Port Talbot (SA8-SA13) & Carmarthenshire (SA14-SA34).":
     "সাউথ ওয়েলসের কমিউনিটির পাশে থাকার প্রধান অনলাইন প্ল্যাটফর্ম। আমরা কাজ করি গ্রেটার সোয়ানসি (SA1-SA7), নিথ পোর্ট ট্যালবট (SA8-SA13) আর কারমারথেনশায়ার (SA14-SA34) জুড়ে।",
@@ -209,6 +216,13 @@ export const BN: Record<string, string> = {
   "30-Day Newcomer Guide": "নতুনদের 30 দিনের গাইড",
   "NVR Helper": "NVR সহায়ক",
   "Print Book Order": "ছাপা বই অর্ডার",
+  "CV Builder": "CV তৈরি করুন",
+  "Event & Ticketing Terms": "ইভেন্ট ও টিকিটের শর্ত",
+  "Event Terms, Ticketing Terms": "ইভেন্টের শর্ত, টিকিটের শর্ত",
+  "Community Standards / Moderation Policy": "কমিউনিটির নিয়ম ও মডারেশন নীতি",
+  "What you can post and how reports are handled": "কী পোস্ট করা যায় আর রিপোর্ট কীভাবে দেখা হয়",
+  "Safeguarding & Volunteer Policy": "সুরক্ষা ও স্বেচ্ছাসেবক নীতি",
+  "Safeguarding, Volunteering Rules": "সুরক্ষা, স্বেচ্ছাসেবার নিয়ম",
   "Legal & Privacy Hub": "আইন ও প্রাইভেসি হাব",
   "Terms, GDPR, Cookie Policy, Legal Disclaimer": "শর্তাবলি, GDPR, কুকি নীতি, আইনি সতর্কতা",
   "Community & Platform Terms Hub": "কমিউনিটি ও প্ল্যাটফর্মের শর্তাবলি",

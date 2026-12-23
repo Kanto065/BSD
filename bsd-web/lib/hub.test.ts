@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
-  CREDIT_STRIP, NONPROFIT_LINE, DATA_SAVER_KEY, EXTRA_PAGES, FAB_ACTIONS, FAB_WHATSAPP, FOOTER, HEADER_ACTIONS, LEGAL_BLOCKS, LEGAL_NOTICES,
+  CREDIT_STRIP, NONPROFIT_LINE, DATA_SAVER_KEY, EXTRA_PAGES, FAB_ACTIONS, FAB_WHATSAPP, fabActions, FOOTER, HEADER_ACTIONS, LEGAL_BLOCKS, LEGAL_NOTICES,
   LOCAL_MODULES, MEGA_MENU, MODULES, SOS, TIERS, UTILITY, applyDataSaver, readDataSaver, writeDataSaver,
 } from "./hub";
 
@@ -71,6 +71,10 @@ describe("FAB sheet", () => {
   it("has the six actions of the document and WhatsApp Support only inside the sheet", () => {
     expect(FAB_ACTIONS.map((a) => a.label)).toEqual(["Post Business", "Post Item", "Post Housing", "Post Job", "Ask Community", "Request Care", "Submit Story / Blog"]);
     expect(FAB_WHATSAPP.label).toBe("WhatsApp Support");
+    expect(fabActions("/events/new")[0]!.label).toBe("Host an Event");
+    expect(fabActions("/community-voice")).toHaveLength(6);
+    expect(fabActions("/jobs").map((a) => a.label)).toEqual(["Post Vacancy", "Post Housing", "Post Item", "Ask Community"]);
+    expect(fabActions("/housing")).toBe(FAB_ACTIONS);
     const fab = read("components/hub/HubFab.tsx");
     expect(fab).toContain("bottom-[calc(80px+env(safe-area-inset-bottom))] right-5");
     expect(fab.match(/<dialog/g)).toHaveLength(1);
@@ -83,14 +87,14 @@ describe("FAB sheet", () => {
 });
 
 describe("footer and legal banner", () => {
-  it("has 12 hubs in the document order, the six utilities and the four governance links", () => {
+  it("has 12 hubs in the document order, the utilities and the governance links", () => {
     const hubs = FOOTER.hubCodes.map((c) => MODULES.find((m) => m.code === c)?.name);
     expect(hubs).toEqual([
       "Newcomer & Student Portal", "BSD Wales Directory", "Privilege Pass & Deals", "Community Marketplace", "Housing & Sublet Shield", "Jobs, Skills & Career",
       "Travel & Mobility Guide", "Events & Culture", "Community Voice & Q&A", "Community Care & Support Hub", "Resources & Heritage", "Impact & Volunteer Hub",
     ]);
-    expect(FOOTER.utilities.map((u) => u.label)).toEqual(["Smart Bin Day", "DVLA Ride Share", "Privilege Pass & Local Deals", "30-Day Newcomer Guide", "NVR Helper", "Print Book Order"]);
-    expect(FOOTER.governance.map((g) => g.href.replace(/^https?:\/\/[^/]+/, ""))).toEqual(["/legal", "/terms", "/governance", "/contact"]);
+    expect(FOOTER.utilities.map((u) => u.label)).toEqual(["Smart Bin Day", "DVLA Ride Share", "Privilege Pass & Local Deals", "30-Day Newcomer Guide", "NVR Helper", "Print Book Order", "CV Builder"]);
+    expect(FOOTER.governance.map((g) => g.href.replace(/^https?:\/\/[^/]+/, ""))).toEqual(["/legal", "/terms", "/governance", "/terms#events", "/governance#standards", "/governance#safeguarding", "/contact"]);
     expect(FOOTER.socials).toHaveLength(8);
     expect(FOOTER.about).toContain("(SA1-SA7)");
   });

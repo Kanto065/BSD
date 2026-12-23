@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CREDIT_STRIP, FAB_ACTIONS, FAB_WHATSAPP, FOOTER, HEADER_ACTIONS, PORTAL_FAB_ACTIONS, PORTAL_FAB_WHATSAPP, LEGAL_NOTICES, MEGA_MENU, MODULES, NONPROFIT_LINE, UTILITY } from "./hub";
+import { CREDIT_STRIP, FAB_ACTIONS, FAB_WHATSAPP, FOOTER, HEADER_ACTIONS, MODULE_FAB, PORTAL_FAB_ACTIONS, PORTAL_FAB_WHATSAPP, LEGAL_NOTICES, MEGA_MENU, MODULES, NONPROFIT_LINE, UTILITY } from "./hub";
 import { BN, SHELL, tl } from "./hub-shell-i18n";
 import { activeKey } from "./bottom-nav";
 import { resolveRoute } from "./site";
@@ -11,6 +11,7 @@ describe("hub shell Bangla", () => {
       ...MEGA_MENU.flatMap((m) => [m.label, ...m.sub.flatMap((s) => [s.label, ...(s.sub ?? []).map((d) => d.label)])]),
       ...HEADER_ACTIONS.map((a) => a.label),
       ...FAB_ACTIONS.map((a) => a.label),
+      ...Object.values(MODULE_FAB).flat().map((a) => a.label),
       FAB_WHATSAPP.label,
       ...PORTAL_FAB_ACTIONS.map((a) => a.label),
       PORTAL_FAB_WHATSAPP.label,

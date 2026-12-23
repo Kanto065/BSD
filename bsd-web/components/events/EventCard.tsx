@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { amenityLabel, categoryLabel, priceLabel, scarcityLabel, showScarcity, whenLabel, type EventItem } from "@/lib/events";
+import { BadgeCheck, Car, HandHeart } from "lucide-react";
+import { amenityLabel, categoryLabel, priceLabel, rideHref, scarcityLabel, showScarcity, whenLabel, type EventItem } from "@/lib/events";
 
 // One event in the feed. The scarcity bar is drawn from the real ticket counts the API sends.
 
@@ -18,7 +19,7 @@ const btn = "press inline-flex min-h-12 items-center justify-center rounded-full
 
 export default function EventCard({ e, list = false }: { e: EventItem; list?: boolean }) {
   return (
-    <article className={`flex overflow-hidden rounded-2xl border border-slate-200 bg-white ${list ? "flex-col sm:flex-row" : "flex-col"}`}>
+    <article className={`flex h-full overflow-hidden rounded-2xl border border-slate-200 bg-white ${list ? "flex-col sm:flex-row" : "flex-col"}`}>
       <Link href={`/events/${e.ref}`} className={`block bg-slate-100 ${list ? "sm:w-56 sm:shrink-0" : ""}`} tabIndex={-1} aria-hidden="true">
         {e.image ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -37,6 +38,12 @@ export default function EventCard({ e, list = false }: { e: EventItem; list?: bo
         </h3>
         <p className="text-sm text-slate-700">{e.venueName} ({e.postcode})</p>
         <p className="text-sm font-semibold text-slate-900">{priceLabel(e)}</p>
+        {/* Verified: the team approved the event. Credits: it has open volunteer roles that log hours. */}
+        <ul role="list" className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-slate-800">
+          <li className="inline-flex items-center gap-1"><BadgeCheck className="size-4 text-emerald-700" aria-hidden="true" />Verified</li>
+          {e.volunteerCredits && <li className="inline-flex items-center gap-1"><HandHeart className="size-4 text-teal-700" aria-hidden="true" />Community Impact Credits</li>}
+          <li className="inline-flex items-center gap-1"><Car className="size-4 text-top-bar" aria-hidden="true" />Ride Match Ready</li>
+        </ul>
         {e.amenities.length > 0 && (
           <ul role="list" className="flex flex-wrap gap-1.5">
             {e.amenities.slice(0, 4).map((a) => (
@@ -47,7 +54,7 @@ export default function EventCard({ e, list = false }: { e: EventItem; list?: bo
         {showScarcity(e) && <ScarcityBar e={e} />}
         <div className="mt-auto flex flex-wrap gap-2 pt-2">
           <Link href={`/events/${e.ref}`} className={`${btn} bg-top-bar text-white hover:bg-navy-shell`}>Book Ticket</Link>
-          <Link href="/travel" className={`${btn} border border-slate-300 text-slate-800 hover:bg-slate-50`}>Need A Ride?</Link>
+          <Link href={rideHref(e)} className={`${btn} border border-slate-300 text-slate-800 hover:bg-slate-50`}>Need A Ride?</Link>
           <Link href="/me/tickets" className={`${btn} border border-slate-300 text-slate-800 hover:bg-slate-50`}>Offline Ticket PDF</Link>
         </div>
       </div>

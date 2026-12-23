@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiGet, publicApiBase } from "@/lib/api";
-import { COPY, amenityLabel, categoryLabel, priceLabel, whenLabel, type EventDetail } from "@/lib/events";
+import { COPY, amenityLabel, categoryLabel, priceLabel, rideHref, whenLabel, type EventDetail } from "@/lib/events";
 import { ScarcityBar } from "@/components/events/EventCard";
 import BookPanel from "@/components/events/BookPanel";
 
@@ -48,7 +48,7 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
 
       <div className="mt-8 flex flex-wrap gap-2">
         {!cancelled && <a href={`${apiBase}/events/${e.ref}/calendar.ics`} className={link}>Add To Calendar</a>}
-        <Link href="/travel" className={link}>Need A Ride?</Link>
+        <Link href={rideHref(e)} className={link}>Need A Ride?</Link>
         {e.whatsappLink && <a href={e.whatsappLink} className={link} rel="noopener">Message the organiser on WhatsApp</a>}
       </div>
       <p className="mt-6 max-w-[65ch] text-sm text-slate-700">{COPY.payNote}</p>

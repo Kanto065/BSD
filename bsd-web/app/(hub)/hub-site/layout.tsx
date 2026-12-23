@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Montserrat } from "next/font/google";
 import "../../globals.css";
+import { publicApiBase } from "@/lib/api";
 import { SITES } from "@/lib/site";
 import BottomNav from "@/components/BottomNav";
 import UtilityBar from "@/components/hub/UtilityBar";
 import MegaMenu from "@/components/hub/MegaMenu";
+import AreaAlert from "@/components/hub/AreaAlert";
 import HubFab from "@/components/hub/HubFab";
 import LegalBanner from "@/components/hub/LegalBanner";
 import Footer from "@/components/hub/Footer";
@@ -49,6 +51,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         <Footer lang={lang} hidden={hidden} />
         <LegalBanner lang={lang} />
         <HubFab />
+        <AreaAlert apiBase={publicApiBase()} />
         <BottomNav site="hub" />
         <HubOffline />
         </LangProvider>

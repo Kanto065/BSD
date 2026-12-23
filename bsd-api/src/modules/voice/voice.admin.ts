@@ -3,7 +3,9 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { rolesFrom } from "../../plugins/auth.js";
 import { sanitizeText } from "../../common/sanitize.js";
-import { DRAFT_TARGETS, IDEA_DRAFT_THRESHOLD, PETITION_DAYS, refLabel } from "../../common/voice.js";
+import { randomBytes } from "node:crypto";
+import { DRAFT_TARGETS, IDEA_DRAFT_THRESHOLD, PETITION_DAYS, excerpt, isLostDocument, refLabel, type VoiceCategoryKey } from "../../common/voice.js";
+import { GUIDE_CATEGORIES } from "../../common/portal.js";
 import { audit, idParams, invalid, page, pageQuery } from "../admin/admin.service.js";
 
 // Voice moderation, mounted at /admin/voice. Moderators and above; the Trusted Contributor flag is ADMIN. Every change
@@ -11,6 +13,8 @@ import { audit, idParams, invalid, page, pageQuery } from "../admin/admin.servic
 
 const reason = z.string().trim().min(3, "Give a reason the member can read.").max(300);
 const DAY = 24 * 60 * 60_000;
+const ALERT_MEMBERS = 500;
+const GUIDE_CATEGORY: Partial<Record<VoiceCategoryKey, (typeof GUIDE_CATEGORIES)[number]>> = { HOUSING: "HOUSING", JOBS: "JOBS_UKVI", HEALTH_GP: "GP_NHS", FAMILY_SCHOOLS: "SCHOOL" };
 
 const adminVoiceRoutes: FastifyPluginAsync = async (app) => {
   const moderator = { preHandler: app.requireRole(...rolesFrom("MODERATOR")) };
@@ -63,7 +67,7 @@ const adminVoiceRoutes: FastifyPluginAsync = async (app) => {
     return { anonymous: post.anonymous, author: post.author };
   });
 
-  const act = (name: string, from: Prisma.VoicePostWhereInput["status"], action: string, body: z.ZodTypeAny | null, data: (b: any, p: { bestAnswerId: string | null; type: string }) => Prisma.VoicePostUpdateInput) =>
+  const act = (name: string, from: Prisma.VoicePostWhereInput["status"], action: string, body: z.ZodTypeAny | null, data: (b: any, p: { bestAnswerId: string | null; type: string }) => Prisma.VoicePostUpdateInput, after?: (id: string) => Promise<void>) =>
     app.post(`/posts/:id/${name}`, moderator, async (req, reply) => {
       const p = idParams.safeParse(req.params);
       const b = body ? body.safeParse(req.body) : null;
@@ -75,8 +79,21 @@ const adminVoiceRoutes: FastifyPluginAsync = async (app) => {
         db.voicePost.update({ where: { id: post.id }, data: data(b?.data, post) }),
         audit(db, req.admin!.id, action, "VoicePost", post.id, { from: post.status, ...(b?.data?.reason ? { reason: b.data.reason } : {}) }),
       ]);
+      await after?.(post.id);
       return { ok: true };
     });
+
+  // Section 14: a lost passport or BRP goes to the bell of the members who live in the same postcode area. This is an
+  // in-app notice by area. A push to phones within a mile needs a push service and live location, which we do not have.
+  async function alertNeighbours(id: string) {
+    const post = await db.voicePost.findUnique({ where: { id }, select: { ref: true, type: true, title: true, body: true, sector: true, authorId: true } });
+    if (!post || (post.type !== "LOST" && post.type !== "FOUND") || !isLostDocument(`${post.title} ${post.body}`)) return;
+    const href = `/community-voice/q/${post.ref}`;
+    if (await db.notification.findFirst({ where: { href, group: "CARE_SOS" }, select: { id: true } })) return; // a post that was held and approved again alerts once
+    // ponytail: one insert for up to 500 neighbours, move to a job queue if an area grows past that.
+    const near = await db.user.findMany({ where: { postcodeDistrict: post.sector, deletedAt: null, id: { not: post.authorId }, modules: { some: { module: "HUB" } } }, take: ALERT_MEMBERS, select: { id: true } });
+    await db.notification.createMany({ data: near.map((u) => ({ userId: u.id, group: "CARE_SOS" as const, title: `${post.type === "LOST" ? "Lost" : "Found"} document in ${post.sector}`, body: post.title.slice(0, 300), href })) });
+  }
 
   // Approve clears the reports so the same three people cannot hold it again with the old reports. A petition gets its
   // closing date when it goes public.
@@ -84,11 +101,24 @@ const adminVoiceRoutes: FastifyPluginAsync = async (app) => {
     status: p.bestAnswerId ? "RESOLVED" : "ACTIVE", reportCount: 0, rejectReason: null,
     ...(p.type === "PETITION" ? { closesAt: new Date(Date.now() + PETITION_DAYS * DAY) } : {}),
     reports: { deleteMany: {} },
-  }));
+  }), alertNeighbours);
   act("reject", { in: ["PENDING", "ACTIVE", "RESOLVED"] }, "VOICE_REJECT", z.object({ reason }).strict(), (b) => ({ status: "REJECTED", rejectReason: sanitizeText(b.reason), pinned: false }));
   act("pin", { in: ["ACTIVE", "RESOLVED"] }, "VOICE_PIN", z.object({ pinned: z.boolean() }).strict(), (b) => ({ pinned: b.pinned }));
-  // Guide placeholder: the thread is marked as converted and listed in the knowledge base. The Resources hub article comes later.
-  act("convert", { in: ["ACTIVE", "RESOLVED"] }, "VOICE_CONVERT", null, () => ({ status: "CONVERTED", convertedAt: new Date(), pinned: false }));
+  // "Push to Resource": the thread is marked as converted and a draft guide is made from the question and its best answer.
+  // The draft is not published and never names the author. An editor finishes it under Portal guides.
+  app.post("/posts/:id/convert", moderator, async (req, reply) => {
+    const p = idParams.safeParse(req.params);
+    const post = p.success ? await db.voicePost.findFirst({ where: { id: p.data.id, status: { in: ["ACTIVE", "RESOLVED"] } }, include: { answers: { where: { hidden: false }, orderBy: [{ verified: "desc" }, { createdAt: "asc" }], select: { id: true, body: true } } } }) : null;
+    if (!post) return notFound(reply);
+    const best = post.answers.find((a) => a.id === post.bestAnswerId) ?? post.answers[0];
+    const slug = `${post.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "guide"}-${randomBytes(3).toString("hex")}`;
+    const [, guide] = await db.$transaction([
+      db.voicePost.update({ where: { id: post.id }, data: { status: "CONVERTED", convertedAt: new Date(), pinned: false } }),
+      db.guideArticle.create({ data: { slug, category: GUIDE_CATEGORY[post.category] ?? "OTHER", title: post.title, summary: excerpt(post.body, 200), body: `${post.body}\n\n${best?.body ?? ""}`.trim(), tags: [refLabel(post.ref)], published: false }, select: { id: true, slug: true } }),
+      audit(db, req.admin!.id, "VOICE_CONVERT", "VoicePost", post.id, { from: post.status, guide: slug }),
+    ]);
+    return { ok: true, guideId: guide.id, slug: guide.slug };
+  });
 
   // ---- answers ----
 
@@ -182,10 +212,19 @@ const adminVoiceRoutes: FastifyPluginAsync = async (app) => {
     const b = z.object({ target: z.enum(DRAFT_TARGETS).nullable() }).strict().safeParse(req.body);
     if (!p.success) return notFound(reply);
     if (!b.success) return invalid(reply, b.error);
-    const r = await db.voicePost.updateMany({ where: { id: p.data.id, type: "IDEA" }, data: { draftFor: b.data.target } });
-    if (r.count === 0) return notFound(reply);
-    await audit(db, req.admin!.id, "VOICE_IDEA_DRAFT", "VoicePost", p.data.id, { target: b.data.target });
-    return { ok: true };
+    const idea = await db.voicePost.findFirst({ where: { id: p.data.id, type: "IDEA" }, select: { id: true, ref: true, title: true, body: true, sector: true, draftFor: true } });
+    if (!idea) return notFound(reply);
+    const target = b.data.target;
+    await db.voicePost.update({ where: { id: idea.id }, data: { draftFor: target } });
+    // Care and Impact: a closed volunteer opportunity an admin finishes and opens. Events: the event form, filled in,
+    // because an event needs an organiser, a venue and a date that the idea does not have.
+    if ((target === "CARE" || target === "IMPACT") && idea.draftFor !== target) {
+      await db.volOpportunity.create({
+        data: { title: idea.title.slice(0, 120), pathway: target === "CARE" ? "CARE" : "COMMUNITY", role: target === "CARE" ? "care" : "logistics", zone: idea.sector, organisation: "BayConnect", task: idea.body.slice(0, 1000), requirements: `From community idea ${refLabel(idea.ref)}`, creditMinutes: 60, qrToken: randomBytes(18).toString("base64url"), open: false },
+      });
+    }
+    await audit(db, req.admin!.id, "VOICE_IDEA_DRAFT", "VoicePost", idea.id, { target });
+    return { ok: true, href: target === "EVENTS" ? `/events/new?idea=${idea.ref}` : target ? "/admin/impact" : null };
   });
 };
 

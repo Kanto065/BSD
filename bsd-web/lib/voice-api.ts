@@ -3,7 +3,7 @@ import { apiGet } from "@/lib/api";
 // Community Voice (MOD-007) client. Wording comes from the master document, Section 9. Text marked CLIENT-REVIEW is ours.
 
 export type VoiceType = "QUESTION" | "LOST" | "FOUND" | "PETITION" | "IDEA" | "HELP";
-export type VoiceAuthor = { name: string; sector: string; trusted: boolean; student: boolean } | null;
+export type VoiceAuthor = { name: string; sector: string; trusted: boolean; student: boolean; badges?: string[] } | null;
 export type Banner = { key: "housing" | "jobs"; text: string; href: string };
 
 export type VoiceCard = {
@@ -22,6 +22,8 @@ export type VoiceCard = {
   answerCount: number;
   banners: Banner[];
   topAnswer: { body: string; verified: boolean } | null;
+  views?: number;
+  solved?: boolean;
 };
 
 export type VoiceAnswer = { id: string; body: string; verified: boolean; best: boolean; helpful: number; createdAt: string; author: VoiceAuthor };
@@ -95,14 +97,23 @@ export const SUBMODULES = [
 ] as const;
 
 export const BADGES = ["Student Mentor", "Housing Contributor", "Career Contributor", "Community Volunteer", "Community Contributor", "Top Contributor"] as const;
-export const GUIDE_TITLES = [
-  "NHS GP Registration Guide (SA1–SA34)",
-  "Finding Safe Student & Family Housing",
-  "NINO (National Insurance) Application Walkthrough",
-  "Opening UK Bank Account in 10 Minutes",
-  "School Admission Process for Dependents in Swansea",
-  "Student Council Tax Exemption Certificate Guide",
+// Each title opens the Portal guide with the same title once one is published. Until then it opens the official page.
+export const FEATURED_GUIDES = [
+  { title: "NHS GP Registration Guide (SA1–SA34)", href: "https://111.wales.nhs.uk/" },
+  { title: "Finding Safe Student & Family Housing", href: "/housing" },
+  { title: "NINO (National Insurance) Application Walkthrough", href: "https://www.gov.uk/apply-national-insurance-number" },
+  { title: "Opening UK Bank Account in 10 Minutes", href: "https://www.moneyhelper.org.uk/en/everyday-money/banking" },
+  { title: "School Admission Process for Dependents in Swansea", href: "https://www.swansea.gov.uk/schooladmissions" },
+  { title: "Student Council Tax Exemption Certificate Guide", href: "https://www.gov.uk/council-tax/discounts-for-full-time-students" },
 ] as const;
+export const guideLinks = (published: { slug: string; title: string }[]) =>
+  FEATURED_GUIDES.map((g) => {
+    const own = published.find((p) => p.title.trim().toLowerCase() === g.title.toLowerCase());
+    return { title: g.title, href: own ? `/portal/guides/${own.slug}` : g.href };
+  });
+
+export const STORIES = { title: "Community Stories & Success Moments", tagline: "Real stories of warmth, support, and success from South Wales residents." } as const;
+export type Story = { id: string; message: string; sector: string };
 
 // Section 14. The answer to the report question says moderator review only: there is no AI review.
 export const FAQ: { q: string; a: string }[] = [
@@ -145,6 +156,10 @@ export function timeAgo(iso: string, now = Date.now()): string {
   const days = Math.floor(hrs / 24);
   return `${days} day${days === 1 ? "" : "s"} ago`;
 }
+
+/** The area of the feed: one postcode area or the Carmarthenshire range. Anything else means every area. */
+export const feedArea = (v: string | undefined) => (v === "SA14-SA34" ? v : /^[A-Za-z]{1,2}\d[A-Za-z\d]?$/.test(v ?? "") ? v!.toUpperCase() : undefined);
+export const areaLabel = (a: string) => a.replace("-", "–");
 
 /** Same milestone rule as the API (100, 500, 1,000), so the bar moves at once after a signature. */
 export function milestoneState(count: number): Pick<Petition, "count" | "next" | "progress" | "remaining"> {
@@ -215,7 +230,7 @@ export const FEED = {
   tagline: "Real-time local updates and neighbourly help requests across SA1–SA34.",
   alerts: "Local Intelligence Alerts",
   exchange: "Neighbourly Help Exchange",
-  areas: ["SA1", "SA2", "SA5", "SA8", "SA14"],
+  areas: ["SA1", "SA2", "SA5", "SA8", "SA14-SA34"],
   note: "Alerts are typed in by BayConnect moderators. Always check your council for official collection and road notices.",
 } as const;
 

@@ -29,6 +29,9 @@ export const TERMS_HUB: PolicyHub = {
     { id: "housing", title: "Housing", body: ["Listings are posted by members. Never pay a deposit or rent before you have viewed a property and checked who owns it. Public pages show the postcode district only."] },
     { id: "ride", title: "Ride Share (Section 9)", body: ["Section 9: ride sharing is strictly non-commercial cost sharing for fuel and tolls only. The system sets a maximum price per seat and no driver may ask for more.", "Drivers accept full liability for their vehicle tax, MOT and insurance. Passengers accept liability for their belongings. Solo unaccompanied parcels are prohibited.", "Ride Share is not covered by BayConnect insurance."] },
     { id: "pass", title: "Privilege Pass", body: ["The Pass gives discounts at partner businesses. Offers are set by the partner and can change or end. A Pass may not be shared."] },
+    // CLIENT-REVIEW: the two sections below are ours. The Events document names the policies without giving their text.
+    { id: "events", title: "Event Terms", body: ["Hosting is free. The organiser is responsible for the event, the venue, its insurance and any licence it needs. BayConnect checks new events before they appear and can remove one that is misleading or unsafe."] },
+    { id: "ticketing", title: "Ticketing Terms", body: ["Tickets are free to book on BayConnect. Any price shown is paid to the organiser directly, so refunds are agreed with the organiser. A live ticket QR changes every 30 seconds and each ticket checks in once.", "Cancel a ticket you cannot use so that someone else can have the place."] },
   ],
 };
 
@@ -40,6 +43,8 @@ export const GOVERNANCE_HUB: PolicyHub = {
     { id: "cic", title: "CIC Roadmap", body: ["BayConnect is a non-profit community initiative. CIC incorporation is in progress."] }, // CLIENT-REVIEW: in progress vs registered
     { id: "merchants", title: "Merchant Rules", body: ["Partners must be genuine local businesses or services, give accurate details and honour the offers they publish."] },
     { id: "safeguarding", title: "Safeguarding", body: ["Care requests go only to designated safeguarding staff. Volunteers receive a ticket number and a postcode zone, never a name.", "Anyone worried about a child or an adult at risk should call 999 in an emergency or NHS 111 for urgent advice."] }, // CLIENT-REVIEW: Safeguarding Lead name and DBS process not supplied
+    // CLIENT-REVIEW: ours. The Voice document names Community Standards and a Moderation Policy without giving their text.
+    { id: "standards", title: "Community Standards & Moderation Policy", body: ["Be respectful, stay on topic and do not post private details, spam or anything unlawful.", "Members can report any post or answer. A moderator reads every report and can hide, edit or remove a post. Lost and found posts, petitions and local alerts are checked by a moderator."] },
     { id: "disputes", title: "Dispute Resolution", body: ["If something goes wrong, contact the Helpdesk with the reference of the post. A moderator reviews it and replies with the outcome."] },
     { id: "volunteering", title: "Volunteering Rules", body: ["Volunteering on the Impact Hub is flexible and carries no contractual hours or mandatory shifts. Term-time student work is capped at 20 hours a week, and the Hub warns you at 17 hours and locks new field tasks at 19.5 hours."] },
   ],

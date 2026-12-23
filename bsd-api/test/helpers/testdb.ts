@@ -43,6 +43,8 @@ export async function startTestDb(): Promise<TestDb> {
     db,
     stop: async () => {
       await server.stop();
+      // The server finishes each closed socket a moment later and still reads the database then. Closing at once crashes at random.
+      await new Promise((r) => setTimeout(r, 100));
       await db.close();
     },
   };

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { TRAINING_CATEGORY_LABEL, TRAINING_HEAD, type Course } from "@/lib/jobs-api";
 
 export function CourseCard({ c }: { c: Course }) {
@@ -11,6 +12,7 @@ export function CourseCard({ c }: { c: Course }) {
       <a href={c.applyUrl} target="_blank" rel="noopener noreferrer" className="press mt-3 inline-flex min-h-12 items-center rounded-full bg-top-bar px-5 font-semibold text-white hover:bg-navy-shell">
         {TRAINING_HEAD.apply} &rarr;
       </a>
+      <Link href="/community-voice/ask" className="press mt-1 flex min-h-12 w-fit items-center text-sm font-semibold text-top-bar underline">Ask the community about this course</Link>
     </li>
   );
 }

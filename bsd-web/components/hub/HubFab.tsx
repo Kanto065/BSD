@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MessageCircle, Plus, X } from "lucide-react";
 import { showFloatingAdd } from "@/lib/bottom-nav";
-import { FAB_ACTIONS, FAB_WHATSAPP, PORTAL_FAB_ACTIONS, PORTAL_FAB_WHATSAPP } from "@/lib/hub";
+import { FAB_WHATSAPP, fabActions, PORTAL_FAB_ACTIONS, PORTAL_FAB_WHATSAPP } from "@/lib/hub";
 import { SHELL, tl } from "@/lib/hub-shell-i18n";
 import { t } from "@/lib/i18n";
 import { useLang } from "@/components/hub/LangProvider";
@@ -23,7 +23,7 @@ export default function HubFab({ origin = "" }: { origin?: string }) {
   // On the hub the + sits in the bottom bar. The Portal has its own bar, so there it floats above the middle.
   const floating = showFloatingAdd(origin ? "bsd" : "hub", pathname);
   const portal = !origin && floating;
-  const actions = portal ? PORTAL_FAB_ACTIONS : FAB_ACTIONS;
+  const actions = portal ? PORTAL_FAB_ACTIONS : fabActions(origin ? "/" : pathname);
   const whatsapp = portal ? PORTAL_FAB_WHATSAPP : FAB_WHATSAPP;
   const s = t(SHELL, lang);
   return (

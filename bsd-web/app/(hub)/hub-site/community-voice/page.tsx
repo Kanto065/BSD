@@ -3,16 +3,22 @@ import { ChevronRight } from "lucide-react";
 import { tile } from "@/components/care/ui";
 import HeroScene from "@/components/hub/HeroScene";
 import { A, Block, Faq, btnGhostDark, btnLight, btnOutline, btnPrimary } from "@/components/hub/ui";
+import { SignPanel } from "@/components/voice/PetitionBits";
+import StoryRow from "@/components/voice/StoryRow";
+import VoiceCardView from "@/components/voice/VoiceCardView";
 import VoiceSearch from "@/components/voice/VoiceSearch";
+import { apiGet, publicApiBase } from "@/lib/api";
 import { MODULES } from "@/lib/hub";
+import { SITES } from "@/lib/site";
 import {
-  CATEGORIES, FAQ, FEED, IDEAS, IMPACT_NOTE, VOICE, categoryLabel, feedHref, threadPath, voiceChampions, voiceIdeas, voicePetitions, voicePosts, voicePulse,
+  ALERT_ICON, CATEGORIES, FAQ, FEED, IDEAS, IMPACT_NOTE, STORIES, VOICE, areaLabel, feedArea, feedHref, guideLinks, threadPath, voiceChampions, voiceFeed, voiceIdeas, voicePetitions, voicePosts, voicePulse,
+  type Story,
 } from "@/lib/voice-api";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Community Voice & Q&A | BayConnect" };
 
-type Props = { searchParams: Promise<{ category?: string; q?: string; page?: string }> };
+type Props = { searchParams: Promise<{ category?: string; q?: string; page?: string; area?: string }> };
 
 const chip = (on: boolean) => `press inline-flex min-h-12 shrink-0 items-center rounded-full px-4 text-sm font-semibold ${on ? "bg-top-bar text-white" : "bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50"}`;
 
@@ -21,7 +27,9 @@ export default async function Page({ searchParams }: Props) {
   const category = CATEGORIES.some((c) => c.key === sp.category) ? sp.category : undefined;
   const q = sp.q?.trim().slice(0, 100) || undefined;
   const pageNo = Math.max(1, Number(sp.page) || 1);
-  const [pulse, feed, lost, found, pets, champs, guides, ideas] = await Promise.all([
+  const area = feedArea(sp.area);
+  const apiBase = publicApiBase();
+  const [pulse, feed, lost, found, pets, champs, guides, ideas, local, stories, portalGuides] = await Promise.all([
     voicePulse(),
     voicePosts({ category, q, page: String(pageNo), limit: "10" }),
     voicePosts({ type: "LOST", limit: "2" }),
@@ -30,6 +38,9 @@ export default async function Page({ searchParams }: Props) {
     voiceChampions(),
     voicePosts({ guides: "true", limit: "6" }),
     voiceIdeas(),
+    voiceFeed(area),
+    apiGet<{ items: Story[] }>("/events/voices"),
+    apiGet<{ items: { slug: string; title: string }[] }>("/portal/guides"),
   ]);
   const discussions = feed.ok ? feed.data.items : [];
   const linked = new Set(discussions.map(threadPath));
@@ -73,8 +84,8 @@ export default async function Page({ searchParams }: Props) {
           </p>
         )}
         {discussions.length > 0 && (
-          <ul role="list" className="mt-4 space-y-2">
-            {discussions.map((c) => <li key={c.ref}><VoiceRow href={threadPath(c)} title={c.title} line={categoryLabel(c.category)} /></li>)}
+          <ul role="list" className="mt-4 space-y-3">
+            {discussions.map((c) => <li key={c.ref}><VoiceCardView c={c} /></li>)}
           </ul>
         )}
         {!feed.ok && <p className="mt-4 text-slate-700">Discussions could not be loaded. Please try again shortly.</p>}
@@ -94,7 +105,7 @@ export default async function Page({ searchParams }: Props) {
         {([["Recent Lost", recentLost], ["Recent Found", recentFound]] as const).map(([title, items]) => items.length > 0 && (
           <div key={title} className="mt-4">
             <h3 className="font-semibold text-navy-shell">{title}</h3>
-            <ul role="list" className="mt-2 grid gap-2 sm:grid-cols-2">
+            <ul role="list" className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {items.map((c) => <li key={c.ref}><VoiceRow href={threadPath(c)} title={c.title} /></li>)}
             </ul>
           </div>
@@ -108,24 +119,62 @@ export default async function Page({ searchParams }: Props) {
           <A href="/community-voice/petitions" className={btnOutline}>Browse Petitions</A>
         </div>
         {petitions.length > 0 && (
-          <ul role="list" className="mt-4 grid gap-2 sm:grid-cols-3">
-            {petitions.map((p) => <li key={p.ref} className="min-w-0"><VoiceRow href={threadPath(p)} title={p.title} line={`${p.sector} · ${p.count.toLocaleString("en-GB")} signatures`} /></li>)}
+          <ul role="list" className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+            {petitions.map((p) => (
+              <li key={p.ref} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4">
+                <h3 className="font-heading text-lg font-bold text-navy-shell"><A href={threadPath(p)} className="inline-flex min-h-12 items-center hover:underline">{p.title}</A></h3>
+                <p className="mb-2 text-sm text-slate-700">Postcode Scope: {p.sector}{p.daysRemaining !== null && ` | Days Remaining: ${p.daysRemaining} Days`}</p>
+                <SignPanel apiBase={apiBase} petition={p} origin={SITES.hub.origin} compact />
+              </li>
+            ))}
           </ul>
         )}
       </Block>
 
-      {converted.length > 0 && (
-        <Block id="guides" title="Community Knowledge Base" tint>
+      <Block id="guides" title="Community Knowledge Base" tint>
           <ul role="list" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {guideLinks(portalGuides.ok ? portalGuides.data.items : []).map((g) => <li key={g.title}><VoiceRow href={g.href} title={g.title} /></li>)}
             {converted.map((c) => <li key={c.ref}><VoiceRow href={threadPath(c)} title={c.title} /></li>)}
           </ul>
-        </Block>
-      )}
+      </Block>
+
+      <Block id="feed" title={FEED.title} sub={FEED.tagline}>
+        <ul role="list" className="flex gap-2 overflow-x-auto px-1 pb-2 pt-1">
+          <li><A href="/community-voice#feed" className={chip(!area)}>All areas</A></li>
+          {FEED.areas.map((a) => <li key={a}><A href={`/community-voice?area=${a}#feed`} className={chip(area === a)}>{areaLabel(a)}</A></li>)}
+        </ul>
+        <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div>
+            <h3 className="font-semibold text-navy-shell">{FEED.alerts}</h3>
+            <ul role="list" className="mt-2 space-y-2">
+              {local.ok && local.data.alerts.slice(0, 4).map((a) => <li key={a.id} className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-800"><span className="font-semibold text-navy-shell">{ALERT_ICON[a.kind]}</span> ({a.sector}): {a.text}</li>)}
+              {local.ok && local.data.alerts.length === 0 && <li className="text-slate-700">No local alerts right now.</li>}
+              {!local.ok && <li className="text-slate-700">Alerts could not be loaded. Please try again shortly.</li>}
+            </ul>
+          </div>
+          <div>
+            <h3 className="font-semibold text-navy-shell">{FEED.exchange}</h3>
+            <ul role="list" className="mt-2 space-y-2">
+              {local.ok && local.data.help.slice(0, 4).map((h) => <li key={h.ref}><VoiceRow href={threadPath(h)} title={h.title} line={`${h.helpKind === "OFFER" ? "Offering help" : "Looking for advice or help"} (${h.sector})`} /></li>)}
+              {local.ok && local.data.help.length === 0 && <li className="text-slate-700">No help posts in this area yet.</li>}
+            </ul>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <A href="/community-voice/ask?type=HELP&kind=OFFER" className={btnPrimary}>Offer Help</A>
+              <A href="/community-voice/ask?type=HELP&kind=REQUEST" className={btnOutline}>Request Small Advice / Help</A>
+            </div>
+          </div>
+        </div>
+        <A href={`/community-voice/feed${area ? `?sector=${area}` : ""}`} className="press mt-4 inline-flex min-h-12 items-center font-semibold text-top-bar underline">See the full feed</A>
+      </Block>
+
+      <Block id="stories" title={STORIES.title} sub={STORIES.tagline} tint>
+        <StoryRow items={stories.ok ? stories.data.items : []} />
+        <A href="/events/heritage#share" className={`${btnOutline} mt-4`}>Share Your Story</A>
+      </Block>
 
       <Block id="ideas" title={IDEAS.title}>
         <div className="flex flex-wrap gap-3">
           <A href="/community-voice/ideas" className={btnPrimary}>{IDEAS.suggest}</A>
-          <A href="/community-voice/feed" className={btnOutline}>{FEED.title}</A>
         </div>
         {recentIdeas.length > 0 && (
           <ul role="list" className="mt-4 grid gap-2 sm:grid-cols-3">

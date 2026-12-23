@@ -9,7 +9,8 @@ import {
   type VoiceCategoryKey,
 } from "../../common/voice.js";
 import voiceExtras from "./voice.extras.js";
-import { PUBLIC_STATUS, cardSelect, petitionSelect, searchWhere, toAuthor, toCard, toPetition } from "./voice.shared.js";
+import { PUBLIC_STATUS, cardSelect, petitionSelect, searchWhere, toAuthor, toCard, toPetition, withBadges } from "./voice.shared.js";
+import { issueReferences } from "../impact/impact.routes.js";
 
 // Community Voice API (MOD-007). Reading is public. Writing needs a signed-in member who has joined the hub (HUB).
 // A post owned by someone else is never shown while it is held, and an anonymous post never shows its author.
@@ -108,7 +109,7 @@ const voiceRoutes: FastifyPluginAsync = async (app) => {
       db.voicePost.count({ where }),
       db.voicePost.findMany({ where, select: cardSelect, orderBy: [{ pinned: "desc" }, { createdAt: "desc" }], skip: (f.page - 1) * f.limit, take: f.limit }),
     ]);
-    return { total, page: f.page, pageSize: f.limit, items: rows.map(toCard) };
+    return { total, page: f.page, pageSize: f.limit, items: await withBadges(db, rows, rows.map(toCard)) };
   });
 
   app.get("/posts/:ref", async (req, reply) => {
@@ -133,7 +134,7 @@ const voiceRoutes: FastifyPluginAsync = async (app) => {
     });
     if (!post) return reply.code(404).send({ error: "Not found." });
     const { answers, ...rest } = post;
-    const card = toCard({ ...rest, answers: [] });
+    const [card] = await withBadges(db, [post], [toCard({ ...rest, answers: [] })]);
     const list = answers
       .map((a) => ({
         id: a.id,
@@ -147,6 +148,13 @@ const voiceRoutes: FastifyPluginAsync = async (app) => {
       // The best solution first, then verified answers, then the rest in time order.
       .sort((x, y) => Number(y.best) - Number(x.best) || Number(y.verified) - Number(x.verified));
     return { ...card, body: post.body, answerCount: list.length, answers: list };
+  });
+
+  // The page calls this once when a person opens a thread, so crawlers and server renders are not counted.
+  app.post("/posts/:ref/view", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const p = refParams.safeParse(req.params);
+    const r = p.success ? await db.voicePost.updateMany({ where: visible(p.data.ref), data: { viewCount: { increment: 1 } } }) : { count: 0 };
+    return r.count ? { ok: true } : reply.code(404).send({ error: "Not found." });
   });
 
   app.get("/petitions", async () => {
@@ -322,6 +330,7 @@ const voiceRoutes: FastifyPluginAsync = async (app) => {
       return true;
     });
     if (!won) return reply.code(409).send({ error: "A Best Solution was already chosen for this question." });
+    await issueReferences(db, answer.authorId);
     return { ok: true, credits: BEST_SOLUTION_CREDITS };
   });
 

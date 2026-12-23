@@ -4,6 +4,8 @@ import { z } from "zod";
 import { sanitizeText } from "../../common/sanitize.js";
 import { creditsForMinutes, normaliseVolunteerCode, onThisDay, volunteerCode } from "../../common/events.js";
 import { sensitiveFindings } from "../../common/voice.js";
+import { makePassToken, passSecretConfigured, passTokenCardId, qrSeconds, verifyPassToken } from "../../common/pass-token.js";
+import { issueReferences } from "../impact/impact.routes.js";
 import { idParams, invalid } from "../admin/admin.service.js";
 
 // E4 event volunteers (roles, sign up, check in that credits hours) and E5 heritage (on this day, member voices, annual
@@ -131,6 +133,46 @@ const eventsExtras: FastifyPluginAsync = async (app) => {
     return { credits, hours: Math.round((credits / 100) * 10) / 10, items: rows.map((r) => ({ id: r.id, roleId: r.roleId, code: r.code, checkedIn: !!r.checkedInAt, role: r.role.title, minutes: r.role.minutes, event: r.role.event })) };
   });
 
+  /** Checks a volunteer in and credits the hours, once. */
+  async function creditSignup(s: { id: string; userId: string; minutes: number }) {
+    const credits = creditsForMinutes(s.minutes);
+    const won = await db.$transaction(async (tx) => {
+      const r = await tx.eventVolunteerSignup.updateMany({ where: { id: s.id, checkedInAt: null }, data: { checkedInAt: new Date() } });
+      if (r.count === 0) return false;
+      await tx.impactCreditLedger.create({ data: { userId: s.userId, credits, reason: "EVENT_VOLUNTEER", sourceId: s.id } });
+      return true;
+    });
+    if (won) await issueReferences(db, s.userId);
+    return won ? credits : null;
+  }
+
+  // "Scan Event Volunteer QR": the organiser shows a QR that changes every 30 seconds, the volunteer scans it. The event id
+  // is the card and the server secret signs it, so a photo of an old code does not work.
+  const qrCard = (id: string) => ({ id, secret: `event-volunteer:${id}`, deviceHash: null });
+  app.get("/:id/volunteer-qr", { preHandler: member, config: { rateLimit: { max: 40, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const e = await ownEvent(req, reply);
+    if (!e) return;
+    if (e.status !== "PUBLISHED") return reply.code(409).send({ error: "This event is not published." });
+    if (!passSecretConfigured()) return reply.code(503).send({ error: "Check in is not available right now." });
+    const now = Date.now();
+    return { token: makePassToken(qrCard(e.id), now), expiresInSeconds: qrSeconds() - (Math.floor(now / 1000) % qrSeconds()) };
+  });
+
+  app.post("/volunteer/scan", { preHandler: member, config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const b = z.object({ token: z.string().min(10).max(200) }).strict().safeParse(req.body);
+    const id = b.success ? passTokenCardId(b.data.token) : null;
+    if (!id || !verifyPassToken(b.data!.token, qrCard(id))) return reply.code(400).send({ error: "That code has expired or is not a volunteer code. Scan the organiser's screen again." });
+    const near = Date.now();
+    const rows = await db.eventVolunteerSignup.findMany({
+      where: { userId: req.user!.id, role: { event: { id, status: "PUBLISHED", startsAt: { gt: new Date(near - 24 * 3_600_000), lt: new Date(near + 3 * 3_600_000) } } } }, orderBy: { createdAt: "asc" },
+      select: { id: true, userId: true, checkedInAt: true, role: { select: { title: true, minutes: true } } },
+    });
+    if (!rows.length) return reply.code(409).send({ error: "You have no volunteer role at this event today. Sign up for a role first." });
+    const next = rows.find((r) => !r.checkedInAt);
+    const credits = next ? await creditSignup({ id: next.id, userId: next.userId, minutes: next.role.minutes }) : null;
+    return credits === null ? { result: "already" } : { result: "checked_in", role: next!.role.title, minutes: next!.role.minutes, credits };
+  });
+
   // The organiser types the volunteer's code on the day. The conditional update credits the hours once.
   app.post("/:id/volunteer-checkin", { preHandler: member, config: { rateLimit: { max: 120, timeWindow: "1 minute" } } }, async (req, reply) => {
     const e = await ownEvent(req, reply);
@@ -141,14 +183,8 @@ const eventsExtras: FastifyPluginAsync = async (app) => {
     if (!s) return { result: "invalid" };
     if (s.role.eventId !== e.id) return { result: "wrong_event" };
     const who = { name: s.user.name, role: s.role.title, minutes: s.role.minutes };
-    const credits = creditsForMinutes(s.role.minutes);
-    const won = await db.$transaction(async (tx) => {
-      const r = await tx.eventVolunteerSignup.updateMany({ where: { id: s.id, checkedInAt: null }, data: { checkedInAt: new Date() } });
-      if (r.count === 0) return false;
-      await tx.impactCreditLedger.create({ data: { userId: s.userId, credits, reason: "EVENT_VOLUNTEER", sourceId: s.id } });
-      return true;
-    });
-    return won ? { result: "checked_in", who, credits } : { result: "already", who };
+    const credits = await creditSignup({ id: s.id, userId: s.userId, minutes: s.role.minutes });
+    return credits !== null ? { result: "checked_in", who, credits } : { result: "already", who };
   });
 
   // ---- E5 heritage ----

@@ -12,17 +12,18 @@ import { COPY, capPreview, getMyRides, gbp, patchRide, postRide, type Ride, type
 const input = field;
 
 /** Post a ride. The cap is worked out by the server; the preview here only helps the driver choose a fair price. */
-export function PostRide({ apiBase }: { apiBase: string }) {
+type Trip = { at: string; place: string };
+export function PostRide({ apiBase, trip }: { apiBase: string; trip?: Trip }) {
   return (
     <HubGate apiBase={apiBase} title="Sign in to post a ride">
-      {() => <Form apiBase={apiBase} />}
+      {() => <Form apiBase={apiBase} trip={trip} />}
     </HubGate>
   );
 }
 
-function Form({ apiBase }: { apiBase: string }) {
+function Form({ apiBase, trip }: { apiBase: string; trip?: Trip }) {
   const [s, setS] = useState<TravelSettings | null>(null);
-  const [f, setF] = useState({ destinationKey: "LHR_T5", destinationName: "", miles: "", originZone: "SA1", departureAt: "", totalSeats: "3", toll: "", asked: "", luggage: "MEDIUM_SUITCASE", vehicle: "Car", whatsapp: "", consent: false });
+  const [f, setF] = useState({ destinationKey: trip ? "OTHER" : "LHR_T5", destinationName: trip?.place ?? "", miles: "", originZone: "SA1", departureAt: trip?.at ?? "", totalSeats: "3", toll: "", asked: "", luggage: "MEDIUM_SUITCASE", vehicle: "Car", whatsapp: "", consent: false });
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ ref: string; cap: number } | null>(null);

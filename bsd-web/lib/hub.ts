@@ -178,6 +178,21 @@ export const FAB_ACTIONS = [
 ] as const;
 export const FAB_WHATSAPP = { label: "WhatsApp Support", href: WHATSAPP_SUPPORT_URL } as const;
 
+// Jobs, Community Voice and Events list their own actions in the same sheet (each document's Mobile-First PWA Rules).
+const ASK = { label: "Ask Community Question", href: "/community-voice/ask" };
+const HOUSING = { label: "Post Housing", href: "/housing/post" };
+const JOB = { label: "Post Job", href: "/jobs/post" };
+const MARKET_POST = `${SITES.market.origin}/post-listing`;
+export const MODULE_FAB: Record<string, readonly { label: string; href: string }[]> = {
+  "/jobs": [{ label: "Post Vacancy", href: "/jobs/post" }, HOUSING, { label: "Post Item", href: MARKET_POST }, { label: "Ask Community", href: "/community-voice/ask" }],
+  "/community-voice": [
+    ASK, { label: "Report Lost & Found", href: "/community-voice/ask?type=LOST" }, { label: "Start Civic Petition", href: "/community-voice/petitions/new" },
+    HOUSING, { label: "Post Marketplace Item", href: MARKET_POST }, JOB,
+  ],
+  "/events": [{ label: "Host an Event", href: "/events/new" }, { label: "Offer Ride Share", href: "/travel/rides/new" }, HOUSING, JOB, ASK],
+};
+export const fabActions = (pathname: string) => MODULE_FAB[`/${pathname.split("/")[1]}`] ?? FAB_ACTIONS;
+
 // The Portal has its own sheet (Portal document, Mobile-First PWA Rules).
 export const PORTAL_FAB_ACTIONS = [
   { label: "List a Room / Sublet", href: "/housing/post" },
@@ -205,11 +220,15 @@ export const FOOTER = {
     { label: "30-Day Newcomer Guide", href: "/portal/checklist" },
     { label: "NVR Helper", href: "/travel#bangladesh" },
     { label: "Print Book Order", href: bsd("/download-pdf") },
+    { label: "CV Builder", href: "/jobs/cv" },
   ],
   governance: [
     { label: "Legal & Privacy Hub", note: "Terms, GDPR, Cookie Policy, Legal Disclaimer", href: "/legal" },
     { label: "Community & Platform Terms Hub", note: "Marketplace, Housing, Ride Disclaimers, Privilege Pass", href: "/terms" },
     { label: "Governance & Trust Hub", note: "CIC Roadmap, Merchant Rules, Safeguarding, Dispute Resolution", href: "/governance" },
+    { label: "Event & Ticketing Terms", note: "Event Terms, Ticketing Terms", href: "/terms#events" },
+    { label: "Community Standards / Moderation Policy", note: "What you can post and how reports are handled", href: "/governance#standards" },
+    { label: "Safeguarding & Volunteer Policy", note: "Safeguarding, Volunteering Rules", href: "/governance#safeguarding" },
     { label: "Contact & Support", note: "Helpdesk, Direct Support & Inquiries", href: bsd("/contact") },
   ],
 } as const;
@@ -306,4 +325,12 @@ export function writeDataSaver(on: boolean, store?: KV | null): void {
 /** Sets the data-saver class on the page. globals.css hides non-essential images under it. */
 export function applyDataSaver(on: boolean, root: { classList: Pick<DOMTokenList, "toggle"> } = document.documentElement): void {
   root.classList.toggle("data-saver", on);
+}
+
+/** Two switches show the same setting (the top bar and the Voice search), so a change is announced to both. */
+export const DATA_SAVER_EVENT = "bc-data-saver";
+export function setDataSaver(on: boolean): void {
+  writeDataSaver(on);
+  applyDataSaver(on);
+  window.dispatchEvent(new CustomEvent(DATA_SAVER_EVENT, { detail: on }));
 }

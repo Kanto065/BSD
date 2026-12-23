@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import VoiceCardView from "@/components/voice/VoiceCardView";
-import { ALERT_ICON, FEED, voiceFeed } from "@/lib/voice-api";
+import { ALERT_ICON, FEED, areaLabel, feedArea, voiceFeed } from "@/lib/voice-api";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Neighbourhood Feed | BayConnect Community Voice" };
@@ -10,7 +10,7 @@ const pill = (on: boolean) => `press inline-flex min-h-12 shrink-0 items-center 
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ sector?: string }> }) {
   const sp = await searchParams;
-  const sector = /^[A-Za-z]{1,2}\d[A-Za-z\d]?$/.test(sp.sector ?? "") ? sp.sector!.toUpperCase() : undefined;
+  const sector = feedArea(sp.sector);
   const res = await voiceFeed(sector);
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       <p className="mt-2 text-slate-800">{FEED.tagline}</p>
       <ul role="list" className="mt-4 flex gap-2 overflow-x-auto pb-2">
         <li><Link href="/community-voice/feed" className={pill(!sector)}>All areas</Link></li>
-        {FEED.areas.map((a) => <li key={a}><Link href={`/community-voice/feed?sector=${a}`} className={pill(sector === a)}>{a === "SA14" ? "SA14–SA34" : a}</Link></li>)}
+        {FEED.areas.map((a) => <li key={a}><Link href={`/community-voice/feed?sector=${a}`} className={pill(sector === a)}>{areaLabel(a)}</Link></li>)}
       </ul>
 
       <section aria-labelledby="alerts" className="mt-6">

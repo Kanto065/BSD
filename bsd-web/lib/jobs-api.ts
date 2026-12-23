@@ -75,6 +75,43 @@ export const ZONES = [
 
 export const JOURNEY = { title: "Your Career Journey", tagline: "Follow a simple pathway from opportunity to employment.", steps: ["Build CV", "Verify Profile", "Find Opportunities", "Apply", "Build Skills", "Grow Career"] };
 
+/** Where each journey step leads, in the order of JOURNEY.steps. */
+export const JOURNEY_HREFS = ["/jobs/cv", "/jobs/vault", "/jobs#feed", "/jobs#feed", "/jobs/training", "/volunteer"];
+
+// Section 2.7.
+export const TOOLS = {
+  title: "UK ATS CV & Career Tools",
+  tagline: "Create, save and manage your career documents securely.",
+  cards: [
+    { label: "ATS CV Builder", line: "Build professional UK standard CVs instantly.", href: "/jobs/cv" },
+    { label: "My BayConnect Vault", line: "Secure central storage.", href: "/jobs/vault" },
+    { label: "Cover Letter Builder", line: "Tailor professional application letters.", href: "/jobs/cover-letter" },
+    { label: "Share Code Storage", line: "Encrypted Right to Work credential vault.", href: "/jobs/vault" },
+  ],
+  powered: "Powered by My BayConnect Profile & Central SSO",
+};
+
+// Section 2.8. The document says "AI ATS CV generator"; no model is used, so the word AI is left out.
+export const CAREER_CENTRE = {
+  title: "Start Your UK Career Journey.",
+  tagline: "Student-safe jobs, graduate opportunities and visa-compliant work support.",
+  cards: [
+    { label: "Student Jobs", line: "Direct link to part-time & flexible SA1–SA34 roles", href: "/jobs?track=STUDENT_PART_TIME#feed" },
+    { label: "Graduate Opportunities", line: "Placements, graduate schemes & higher apprenticeships", href: "/jobs?track=GRADUATE#feed" },
+    { label: "UKVI Compliance", line: "Real-time 20-hour tracker & term-time safety guides", href: "/jobs/training/guides/term-vs-vacation" },
+    { label: "Career Readiness", line: "ATS CV generator & Right to Work vault", href: "/jobs/cv" },
+    { label: "First Professional Job", line: "Full-time and career roles near you", href: "/jobs?track=FULL_TIME#feed" }, // CLIENT-REVIEW: our line
+  ],
+};
+
+// Section 2.10.
+export const PATHWAY = {
+  title: "Turn Community Experience into Career Success.",
+  tagline: "Transform volunteering into recognised skills, verified UK references, and career opportunities.",
+  note: "Volunteer achievements are synchronised from the BayConnect Impact & Volunteer Hub.",
+  milestones: ["10 Hours (Bronze)", "25 Hours (Silver)", "50 Hours (Gold)", "Verified Career Reference"],
+};
+
 export const CATEGORY_CARDS = {
   tagline: "Discover opportunities tailored to your skills, experience and goals.",
   cards: [

@@ -27,7 +27,7 @@ export default async function Page() {
         {v.ok && v.data.items.map((i) => <li key={i.id} className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-slate-800">&ldquo;{i.message}&rdquo;</p><p className="mt-1 text-sm text-slate-700">Member in {i.sector}</p></li>)}
         {v.ok && v.data.items.length === 0 && <li className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-slate-700">No stories yet. Share yours below.</li>}
       </ul>
-      <div className="mt-6"><VoiceForm apiBase={publicApiBase()} /></div>
+      <div id="share" className="mt-6 scroll-mt-24"><VoiceForm apiBase={publicApiBase()} /></div>
     </main>
   );
 }

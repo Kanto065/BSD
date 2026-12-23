@@ -6,6 +6,7 @@ import ScannerCamera, { type CameraProblem } from "@/components/card/ScannerCame
 import { ApiError } from "@/lib/admin-session";
 import { apiCall } from "@/lib/member-api";
 import { isVolunteerCode } from "@/lib/events";
+import { Qr } from "@/components/events/TicketView";
 
 // Organiser side: add volunteer roles, see the roster, and check a volunteer in by scanning the QR they show (Events to
 // Impact, MOD-008 to MOD-011: the check-in credits their hours) or by typing the code under it.
@@ -17,6 +18,32 @@ const btn = "press min-h-12 rounded-full bg-top-bar px-6 font-semibold text-whit
 
 export default function OrganiserVolunteers({ apiBase, eventId }: { apiBase: string; eventId: string }) {
   return <HubGate apiBase={apiBase} title="Sign in to manage volunteers">{() => <Desk apiBase={apiBase} eventId={eventId} />}</HubGate>;
+}
+
+/** The QR volunteers scan at the event. It changes every 30 seconds, so a photo of it does not work later. */
+function VolunteerQr({ apiBase, eventId }: { apiBase: string; eventId: string }) {
+  const [on, setOn] = useState(false);
+  const [token, setToken] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!on) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let stop = false;
+    const tick = () => apiCall<{ token: string; expiresInSeconds: number }>(apiBase, `events/${eventId}/volunteer-qr`)
+      .then((r) => { if (stop) return; setToken(r.token); setError(""); timer = setTimeout(tick, Math.max(2, r.expiresInSeconds) * 1000); })
+      .catch((e) => { if (stop) return; setToken(""); setError(e instanceof ApiError ? e.message : "No connection. Trying again."); timer = setTimeout(tick, 8000); });
+    void tick();
+    return () => { stop = true; clearTimeout(timer); };
+  }, [on, apiBase, eventId]);
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-4">
+      <h2 className="font-heading text-xl font-bold text-navy-shell">Let volunteers check themselves in</h2>
+      <p className="mt-1 text-sm text-slate-700">Show this screen at the volunteer desk. Volunteers scan it from their BayConnect account.</p>
+      <button type="button" onClick={() => setOn(!on)} className={`${btn} mt-3`}>{on ? "Hide QR" : "Show volunteer QR"}</button>
+      {on && token && <Qr text={token} label="Volunteer check-in QR" className="mt-3" />}
+      {on && error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+    </section>
+  );
 }
 
 function Desk({ apiBase, eventId }: { apiBase: string; eventId: string }) {
@@ -84,6 +111,7 @@ function Desk({ apiBase, eventId }: { apiBase: string; eventId: string }) {
         <label className="mt-2 block text-sm font-semibold">Volunteer code<input className={field} value={code} onChange={(e) => setCode(e.target.value)} placeholder="VOL-XXXXXX" required /></label>
         <button type="submit" className={`${btn} mt-3`}>Check in</button>
       </form>
+      <VolunteerQr apiBase={apiBase} eventId={eventId} />
       {msg && <p role="status" className="rounded-lg bg-slate-100 px-4 py-3 text-sm font-medium text-slate-900">{msg}</p>}
       {r?.roles.map((x) => (
         <section key={x.id} className="rounded-2xl border border-slate-200 bg-white p-4">

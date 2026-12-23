@@ -32,9 +32,16 @@ export async function starterCredits(db: Pick<PrismaClient, "siteSetting">): Pro
   return Number.isInteger(v) && v! >= 0 && v! <= 20 ? v! : DEFAULT_STARTER_CREDITS;
 }
 
+// Credits earned in Voice, Events and Care count as hours. Mentor points stay out until the client gives a rule.
+const HOUR_REASONS = ["VOICE_BEST_SOLUTION", "EVENT_VOLUNTEER", "CARE_DELIVERY"] as const;
+const r0 = (n: number | null) => n ?? 0;
+
 export async function approvedMinutes(db: Db, userId: string): Promise<number> {
-  const r = await db.volLog.aggregate({ where: { userId, status: "APPROVED" }, _sum: { minutes: true } });
-  return r._sum.minutes ?? 0;
+  const [logs, ledger] = await Promise.all([
+    db.volLog.aggregate({ where: { userId, status: "APPROVED" }, _sum: { minutes: true } }),
+    db.impactCreditLedger.aggregate({ where: { userId, reason: { in: [...HOUR_REASONS] } }, _sum: { credits: true } }),
+  ]);
+  return (r0(logs._sum.minutes) + Math.round(r0(ledger._sum.credits) * 0.6)); // 100 credits = 1 hour
 }
 
 /** Makes sure every reference tier the member has reached exists, and gives the VOLUNTEER badge from the first approved hour. */
